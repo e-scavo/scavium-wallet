@@ -82,7 +82,7 @@ Phase 10 adds:
 - `lib/features/faucet/presentation/faucet_screen.dart`
 - Faucet route and Settings entry point
 - `AppConfig` Faucet environment configuration
-- focused Faucet model/repository tests
+- focused Faucet model/client/proof/repository tests
 - agent prompts for the Phase 10 execution flow
 
 ## Configuration
@@ -132,7 +132,7 @@ The Phase 10 Faucet screen exposes:
 - active account address;
 - configured Faucet base URL;
 - wallet-proof enabled/disabled state;
-- optional token/campaign/invitation/captcha/fingerprint inputs;
+- optional token/campaign/invitation/captcha/fingerprint inputs with bounded UI lengths;
 - claim submission button;
 - latest claim response summary.
 
@@ -155,7 +155,12 @@ Phase 10 includes focused tests for:
 - serializing real claim JSON with proof fields;
 - omitting blank optional fields;
 - parsing accepted claim responses;
+- posting the real challenge path and `address` body;
+- mapping invalid challenge, origin rejection, timeout, proxy/non-JSON 5xx, and invalid success JSON;
+- signing the exact returned challenge message without local reconstruction;
+- rejecting address mismatch and expired challenges before signing;
 - retrying invalid challenge once;
+- submitting directly through legacy flow when wallet proof is disabled;
 - not retrying invalid signatures.
 
 Recommended follow-up manual validation:

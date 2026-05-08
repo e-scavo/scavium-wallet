@@ -1,4 +1,4 @@
-# Agent Step 10.2 — Implement Faucet Client, Models, Errors, and Repository
+# Agent Step 10.2.0 — Implement Faucet Client, Models, Errors, and Repository
 
 Scope:
 - Implement `lib/features/faucet/` domain/data/application layers.

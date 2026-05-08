@@ -1,4 +1,4 @@
-# Agent Step 10.3 — Wire Faucet UX and Routing
+# Agent Step 10.3.0 — Wire Faucet UX and Routing
 
 Scope:
 - Add Faucet route.

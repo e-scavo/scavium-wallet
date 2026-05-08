@@ -1,4 +1,4 @@
-# Agent Step 10.1 — Document Faucet Phase 30 Integration Contract
+# Agent Step 10.1.0 — Document Faucet Phase 30 Integration Contract
 
 Scope:
 - Read `docs/phase10_scavium_wallet.md`.

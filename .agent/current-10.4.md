@@ -1,4 +1,4 @@
-# Agent Step 10.4 — Close Phase 10 Validation
+# Agent Step 10.4.0 — Close Phase 10 Validation
 
 Scope:
 - Run formatter and focused tests.

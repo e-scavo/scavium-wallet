@@ -20,10 +20,14 @@ final faucetClientProvider = Provider<FaucetClient>((ref) {
   );
 });
 
-final faucetWalletProofServiceProvider = Provider<FaucetWalletProofService>((ref) {
+final faucetWalletProofServiceProvider = Provider<FaucetWalletProofService>((
+  ref,
+) {
   return FaucetWalletProofService(
     client: ref.read(faucetClientProvider),
-    walletRepository: ref.read(walletRepositoryProvider),
+    signer: RepositoryFaucetWalletMessageSigner(
+      walletRepository: ref.read(walletRepositoryProvider),
+    ),
   );
 });
 
@@ -77,9 +81,10 @@ class FaucetRepository {
   }
 }
 
-final faucetClaimControllerProvider = AsyncNotifierProvider<FaucetClaimController, FaucetClaimResponse?>(
-  FaucetClaimController.new,
-);
+final faucetClaimControllerProvider =
+    AsyncNotifierProvider<FaucetClaimController, FaucetClaimResponse?>(
+      FaucetClaimController.new,
+    );
 
 class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
   @override

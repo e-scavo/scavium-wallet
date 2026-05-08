@@ -46,10 +46,15 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
         captchaToken: _captchaController.text,
         fingerprint: _fingerprintController.text,
       );
-      final result = await ref.read(faucetClaimControllerProvider.notifier).claim(request);
+      final result = await ref
+          .read(faucetClaimControllerProvider.notifier)
+          .claim(request);
 
       if (!mounted) return;
-      AppSnackbar.showSuccess(context, 'Faucet claim submitted: ${result.status}');
+      AppSnackbar.showSuccess(
+        context,
+        'Faucet claim submitted: ${result.status}',
+      );
     } catch (error) {
       if (!mounted) return;
       AppSnackbar.showError(context, faucetUserMessage(error));
@@ -76,23 +81,43 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(LucideIcons.droplets, size: ScavoIconSize.section, color: theme.colorScheme.primary),
+                    Icon(
+                      LucideIcons.droplets,
+                      size: ScavoIconSize.section,
+                      color: theme.colorScheme.primary,
+                    ),
                     const SizedBox(width: ScavoSpacing.xs),
                     Text(
                       'Wallet proof claim',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: ScavoSpacing.xs),
                 Text(
                   'SCAVIUM Wallet requests a Faucet challenge, signs the exact returned message with the active account, and submits a single-use proof with the claim.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: ScavoSpacing.md),
-                _InfoRow(label: 'Faucet', value: AppConfig.current.faucetBaseUrl),
-                _InfoRow(label: 'Wallet proof', value: AppConfig.current.faucetEnableWalletProof ? 'enabled' : 'disabled'),
-                _InfoRow(label: 'Active account', value: account?.address ?? 'No wallet loaded'),
+                _InfoRow(
+                  label: 'Faucet',
+                  value: AppConfig.current.faucetBaseUrl,
+                ),
+                _InfoRow(
+                  label: 'Wallet proof',
+                  value:
+                      AppConfig.current.faucetEnableWalletProof
+                          ? 'enabled'
+                          : 'disabled',
+                ),
+                _InfoRow(
+                  label: 'Active account',
+                  value: account?.address ?? 'No wallet loaded',
+                ),
               ],
             ),
           ),
@@ -101,20 +126,53 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Optional claim metadata', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  'Optional claim metadata',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: ScavoSpacing.sm),
-                _FaucetTextField(controller: _tokenController, label: 'Token ID', hint: 'default token when empty'),
+                _FaucetTextField(
+                  controller: _tokenController,
+                  label: 'Token ID',
+                  hint: 'default token when empty',
+                  maxLength: 96,
+                ),
                 const SizedBox(height: ScavoSpacing.sm),
-                _FaucetTextField(controller: _campaignController, label: 'Campaign ID', hint: 'optional'),
+                _FaucetTextField(
+                  controller: _campaignController,
+                  label: 'Campaign ID',
+                  hint: 'optional',
+                  maxLength: 96,
+                ),
                 const SizedBox(height: ScavoSpacing.sm),
-                _FaucetTextField(controller: _invitationController, label: 'Invitation code', hint: 'optional'),
+                _FaucetTextField(
+                  controller: _invitationController,
+                  label: 'Invitation code',
+                  hint: 'optional',
+                  maxLength: 128,
+                ),
                 const SizedBox(height: ScavoSpacing.sm),
-                _FaucetTextField(controller: _captchaController, label: 'Captcha token', hint: 'required only if Faucet policy requires it'),
+                _FaucetTextField(
+                  controller: _captchaController,
+                  label: 'Captcha token',
+                  hint: 'required only if Faucet policy requires it',
+                  maxLength: 4096,
+                ),
                 const SizedBox(height: ScavoSpacing.sm),
-                _FaucetTextField(controller: _fingerprintController, label: 'Fingerprint', hint: 'optional abuse-control fingerprint'),
+                _FaucetTextField(
+                  controller: _fingerprintController,
+                  label: 'Fingerprint',
+                  hint: 'optional abuse-control fingerprint',
+                  maxLength: 256,
+                ),
                 const SizedBox(height: ScavoSpacing.md),
                 ScaviumPrimaryButton(
-                  onPressed: account == null || claimState.isLoading ? null : () => _claim(account.address),
+                  onPressed:
+                      account == null || claimState.isLoading
+                          ? null
+                          : () => _claim(account.address),
                   text: 'Request Faucet claim',
                   isLoading: claimState.isLoading,
                 ),
@@ -127,14 +185,23 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Latest Faucet response', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    'Latest Faucet response',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: ScavoSpacing.sm),
                   _InfoRow(label: 'Claim ID', value: result.claimId),
                   _InfoRow(label: 'Status', value: result.status),
-                  if (result.amountWei.isNotEmpty) _InfoRow(label: 'Amount wei', value: result.amountWei),
-                  if (result.txHash != null) _InfoRow(label: 'Tx hash', value: result.txHash!),
-                  if (result.tokenSymbol != null) _InfoRow(label: 'Token', value: result.tokenSymbol!),
-                  if (result.reason != null) _InfoRow(label: 'Reason', value: result.reason!),
+                  if (result.amountWei.isNotEmpty)
+                    _InfoRow(label: 'Amount wei', value: result.amountWei),
+                  if (result.txHash != null)
+                    _InfoRow(label: 'Tx hash', value: result.txHash!),
+                  if (result.tokenSymbol != null)
+                    _InfoRow(label: 'Token', value: result.tokenSymbol!),
+                  if (result.reason != null)
+                    _InfoRow(label: 'Reason', value: result.reason!),
                 ],
               ),
             ),
@@ -161,32 +228,45 @@ class _InfoRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 112,
-            child: Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
-          Expanded(child: SelectableText(value, style: theme.textTheme.bodySmall)),
+          Expanded(
+            child: SelectableText(value, style: theme.textTheme.bodySmall),
+          ),
         ],
       ),
     );
   }
 }
 
-
 class _FaucetTextField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final String hint;
+  final int maxLength;
 
   const _FaucetTextField({
     required this.controller,
     required this.label,
     required this.hint,
+    required this.maxLength,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      decoration: InputDecoration(labelText: label, hintText: hint),
+      maxLength: maxLength,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        counterText: '',
+      ),
     );
   }
 }
