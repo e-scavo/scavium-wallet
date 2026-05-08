@@ -1,0 +1,120 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
+
+class FaucetClient {
+  final http.Client client;
+  final String baseUrl;
+  final Duration timeout;
+
+  const FaucetClient({
+    required this.client,
+    required this.baseUrl,
+    this.timeout = const Duration(seconds: 15),
+  });
+
+  Future<FaucetChallengeResponse> createChallenge(FaucetChallengeRequest request) async {
+    final json = await _postJson('/api/v1/wallet/challenge', request.toJson(), expectedStatuses: const {201, 200});
+    return FaucetChallengeResponse.fromJson(json);
+  }
+
+  Future<FaucetClaimResponse> submitClaim(FaucetClaimRequest request) async {
+    final json = await _postJson('/api/v1/claim', request.toJson(), expectedStatuses: const {202, 200, 201});
+    return FaucetClaimResponse.fromJson(json);
+  }
+
+  Future<Map<String, dynamic>> _postJson(
+    String path,
+    Map<String, dynamic> body, {
+    required Set<int> expectedStatuses,
+  }) async {
+    final uri = _uri(path);
+
+    late final http.Response response;
+    try {
+      response = await client
+          .post(
+            uri,
+            headers: const <String, String>{'Content-Type': 'application/json', 'Accept': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const FaucetTimeoutError('Faucet request timed out');
+    } on http.ClientException catch (error) {
+      throw FaucetNetworkError('Faucet network error: ${error.message}');
+    } catch (_) {
+      throw const FaucetNetworkError('Faucet network error');
+    }
+
+    final decoded = _decodeObject(response.body);
+    if (!expectedStatuses.contains(response.statusCode)) {
+      throw _mapHttpError(response.statusCode, decoded);
+    }
+    return decoded;
+  }
+
+  Uri _uri(String path) {
+    final trimmed = baseUrl.trim();
+    if (trimmed.isEmpty) {
+      throw const FaucetInvalidResponseError('Faucet base URL is not configured');
+    }
+    final base = Uri.parse(trimmed);
+    final normalizedPath = '${base.path.replaceAll(RegExp(r'/+$'), '')}$path';
+    return base.replace(path: normalizedPath);
+  }
+
+  Map<String, dynamic> _decodeObject(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      throw const FaucetInvalidResponseError('Faucet returned a non-object JSON response');
+    } on FaucetInvalidResponseError {
+      rethrow;
+    } catch (_) {
+      throw const FaucetInvalidResponseError('Faucet returned invalid JSON');
+    }
+  }
+
+  FaucetException _mapHttpError(int statusCode, Map<String, dynamic> body) {
+    final code = body['code'] is String ? body['code'] as String : null;
+    final message = body['message'] is String ? body['message'] as String : 'Faucet request failed';
+    final details = body['details'] is Map ? Map<String, dynamic>.from(body['details'] as Map) : <String, dynamic>{};
+    final reason = details['reason'] is String ? details['reason'] as String : '';
+    final normalized = '${code ?? ''} $message $reason'.toLowerCase();
+
+    if (code == 'origin_not_allowed' || statusCode == 403 && normalized.contains('origin')) {
+      return FaucetOriginNotAllowedError('Faucet origin not allowed', code: code, statusCode: statusCode, details: details);
+    }
+    if (normalized.contains('invalid_wallet_challenge')) {
+      return FaucetInvalidChallengeError('Faucet wallet challenge is invalid or already used', code: code, statusCode: statusCode, details: details);
+    }
+    if (normalized.contains('expired')) {
+      return FaucetExpiredChallengeError('Faucet wallet challenge expired', code: code, statusCode: statusCode, details: details);
+    }
+    if (normalized.contains('wallet_signature') || normalized.contains('signature')) {
+      return FaucetInvalidSignatureError('Faucet wallet signature was rejected', code: code, statusCode: statusCode, details: details);
+    }
+    if (code == 'daily_budget_exceeded' || normalized.contains('budget')) {
+      return FaucetBudgetExceededError('Faucet daily budget exceeded', code: code, statusCode: statusCode, details: details);
+    }
+    if (code == 'captcha_failed' || normalized.contains('captcha')) {
+      return FaucetCaptchaRequiredError('Faucet captcha failed or is required', code: code, statusCode: statusCode, details: details);
+    }
+    if (code == 'rate_limited' || statusCode == 429) {
+      if (normalized.contains('cooldown')) {
+        return FaucetCooldownError('Faucet cooldown is active', code: code, statusCode: statusCode, details: details);
+      }
+      return FaucetRateLimitedError('Faucet rate limit is active', code: code, statusCode: statusCode, details: details);
+    }
+    if (statusCode >= 500) {
+      return FaucetServerError('Faucet server error', code: code, statusCode: statusCode, details: details);
+    }
+    return FaucetException(message, code: code, statusCode: statusCode, details: details);
+  }
+}

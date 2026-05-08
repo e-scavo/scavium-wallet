@@ -49,9 +49,11 @@ void main() {
     expect(find.text('Export encrypted backup'), findsOneWidget);
     expect(find.text('Signing'), findsOneWidget);
     expect(find.text('Sign message'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.drag(find.byType(ListView), const Offset(0, -650));
     await tester.pumpAndSettle();
 
+    expect(find.text('Faucet'), findsOneWidget);
+    expect(find.text('Claim from Faucet'), findsOneWidget);
     expect(find.text('Diagnostics'), findsOneWidget);
     expect(
       find.text('Inspect network health without changing wallet data.'),
@@ -61,7 +63,7 @@ void main() {
     expect(find.text('Danger zone'), findsOneWidget);
     expect(find.text('Reset wallet'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await tester.drag(find.byType(ListView), const Offset(0, -850));
     await tester.pumpAndSettle();
 
     expect(find.text('About'), findsOneWidget);

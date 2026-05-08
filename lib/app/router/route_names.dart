@@ -14,6 +14,7 @@ abstract final class RouteNames {
   static const send = '/send';
   static const receive = '/receive';
   static const signing = '/signing';
+  static const faucet = '/faucet';
 
   static const assets = '/assets';
   static const addToken = '/add-token';

@@ -88,6 +88,27 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           SettingsSectionCard(
+            title: 'Faucet',
+            icon: LucideIcons.droplets,
+            subtitle:
+                'Request testnet funds using a single-use wallet proof challenge.',
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Claim from Faucet'),
+                subtitle: const Text(
+                  'Request a challenge, sign the exact Faucet message, and submit a protected claim with the active account.',
+                ),
+                trailing: const Icon(
+                  LucideIcons.droplets,
+                  size: ScavoIconSize.section,
+                ),
+                onTap: () => context.push(RouteNames.faucet),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SettingsSectionCard(
             title: 'Diagnostics',
             icon: LucideIcons.activity,
             subtitle: 'Inspect network health without changing wallet data.',

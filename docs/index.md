@@ -29,6 +29,8 @@
 - Phase 9 — Application Identity, Versioning, and Visual Theme Maturity  
   phase9_scavium_wallet.md
 
+- [Phase 10 — SCAVIUM Faucet Phase 30 Wallet Proof Integration](phase10_scavium_wallet.md)
+
 ---
 
 ## Current Phase 8 status
@@ -284,4 +286,3 @@ Phase 9.6 is closed as the Settings/About UX alignment and visual-coherence sequ
 - 9.6.5 — Settings/About UX Validation and Documentation Closure — closed/documentation-only
 
 The closed 9.6 result keeps runtime appearance ownership exactly where 9.5 placed it: `MaterialApp.router` consumes `ThemeModeController`, Settings exposes `ThemeModeSelector`, and About consumes the app identity provider. The final visual adjustments align the app with the SCAVIUM brand by using orange as the primary action/selection color, keeping green reserved for semantic success, preserving a dark-first identity, improving light-mode legibility, replacing dense iconography with Lucide icons, and centralizing icon sizes in `ScavoIconSize`. This closes 9.6 without changing wallet custody, account, asset, transaction, signing, backup, diagnostics, routing, release, CI, or generated-artifact behavior.
-

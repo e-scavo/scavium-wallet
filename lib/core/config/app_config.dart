@@ -8,6 +8,9 @@ class AppConfig {
   final int chainId;
   final String nativeSymbol;
   final int nativeDecimals;
+  final String faucetBaseUrl;
+  final bool faucetEnableWalletProof;
+  final bool faucetChallengeRetryOnExpired;
 
   const AppConfig({
     required this.flavor,
@@ -17,6 +20,9 @@ class AppConfig {
     required this.chainId,
     required this.nativeSymbol,
     required this.nativeDecimals,
+    required this.faucetBaseUrl,
+    required this.faucetEnableWalletProof,
+    required this.faucetChallengeRetryOnExpired,
   });
 
   /// Compatibilidad total con el código existente.
@@ -42,5 +48,17 @@ class AppConfig {
     chainId: 1987374788,
     nativeSymbol: 'SCV',
     nativeDecimals: 18,
+    faucetBaseUrl: String.fromEnvironment(
+      'FAUCET_BASE_URL',
+      defaultValue: 'https://faucet.testnet.scavium.network',
+    ),
+    faucetEnableWalletProof: bool.fromEnvironment(
+      'FAUCET_ENABLE_WALLET_PROOF',
+      defaultValue: true,
+    ),
+    faucetChallengeRetryOnExpired: bool.fromEnvironment(
+      'FAUCET_CHALLENGE_RETRY_ON_EXPIRED',
+      defaultValue: true,
+    ),
   );
 }

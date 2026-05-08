@@ -41,6 +41,10 @@ void main() {
         AppRouteCategory.action,
       );
       expect(
+        AppRouteClassifier.categoryFor(RouteNames.faucet),
+        AppRouteCategory.action,
+      );
+      expect(
         AppRouteClassifier.categoryFor(RouteNames.assetDetail),
         AppRouteCategory.detail,
       );
@@ -57,6 +61,7 @@ void main() {
       expect(AppRouteClassifier.isShellEligible(RouteNames.send), isFalse);
       expect(AppRouteClassifier.isShellEligible(RouteNames.receive), isFalse);
       expect(AppRouteClassifier.isShellEligible(RouteNames.signing), isFalse);
+      expect(AppRouteClassifier.isShellEligible(RouteNames.faucet), isFalse);
       expect(
         AppRouteClassifier.isShellEligible(RouteNames.rpcDiagnostics),
         isFalse,

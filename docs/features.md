@@ -448,3 +448,31 @@ Implemented visual-system features:
 - primary-tinted asset avatars and improved unlock/light-mode text contrast.
 
 The feature remains bounded to application identity and visual maturity. Phase 9.6 does not add WalletConnect, dApp connectivity, new transaction flows, new signing semantics, analytics, telemetry, remote preferences, white-labeling, backup payload changes, diagnostics behavior changes, or release tooling behavior.
+
+---
+
+## 💧 Phase 10 Faucet Wallet Proof Integration
+
+Phase 10 adds SCAVIUM Faucet integration using the Faucet Phase 30 wallet-proof challenge flow.
+
+Implemented user-visible capability:
+
+- Settings exposes a Faucet entry point;
+- Wallet can request a Faucet challenge for the active account;
+- Wallet signs the exact challenge message returned by Faucet;
+- Wallet submits a claim with `wallet_challenge_id` and `wallet_signature`;
+- optional Faucet claim metadata can be provided for token, campaign, invitation, captcha, and fingerprint flows;
+- claim result status is shown after submission;
+- recoverable challenge errors retry once with a fresh challenge;
+- origin, rate-limit, cooldown, budget, captcha, signature, timeout, network, and server failures are mapped to safe user-facing messages.
+
+Implemented non-user-facing capability:
+
+- Faucet integration boundary under `lib/features/faucet/`;
+- typed Faucet request/response models aligned with `scavium-netgen/cmd/scavium-faucet`;
+- typed Faucet error model;
+- compile-time Faucet environment configuration through `FAUCET_BASE_URL`, `FAUCET_ENABLE_WALLET_PROOF`, and `FAUCET_CHALLENGE_RETRY_ON_EXPIRED`;
+- repository orchestration for challenge → exact-message signature → claim → controlled retry;
+- focused model and repository tests.
+
+Phase 10 does not add WalletConnect, dApp connectivity, analytics, telemetry, or changes to wallet secret persistence.

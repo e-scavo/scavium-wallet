@@ -17,6 +17,7 @@ import 'package:scavium_wallet/features/blockchain/presentation/receive_screen.d
 import 'package:scavium_wallet/features/blockchain/presentation/rpc_diagnostics_screen.dart';
 import 'package:scavium_wallet/features/blockchain/presentation/send_screen.dart';
 import 'package:scavium_wallet/features/home/presentation/home_screen.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_screen.dart';
 import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/features/lock/presentation/lock_screen.dart';
 import 'package:scavium_wallet/features/onboarding/presentation/onboarding_screen.dart';
@@ -106,6 +107,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.signing,
         builder: (_, _) => const SigningScreen(),
       ),
+      GoRoute(path: RouteNames.faucet, builder: (_, _) => const FaucetScreen()),
       GoRoute(
         path: RouteNames.addToken,
         builder: (_, _) => const AddTokenScreen(),
