@@ -52,8 +52,8 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -650));
     await tester.pumpAndSettle();
 
-    expect(find.text('Faucet'), findsOneWidget);
-    expect(find.text('Claim from Faucet'), findsOneWidget);
+    expect(find.text('Faucet'), findsNothing);
+    expect(find.text('Claim from Faucet'), findsNothing);
     expect(find.text('Diagnostics'), findsOneWidget);
     expect(
       find.text('Inspect network health without changing wallet data.'),

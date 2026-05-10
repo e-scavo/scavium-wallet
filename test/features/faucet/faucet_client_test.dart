@@ -106,6 +106,30 @@ void main() {
     },
   );
 
+  test(
+    'maps expired wallet challenge before generic challenge errors',
+    () async {
+      final client = FaucetClient(
+        client: MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'code': 'claim_rejected',
+              'message': 'wallet challenge expired',
+              'details': {'reason': 'invalid_wallet_challenge_expired'},
+            }),
+            403,
+          );
+        }),
+        baseUrl: 'https://faucet.test',
+      );
+
+      await expectLater(
+        client.submitClaim(const FaucetClaimRequest(walletAddress: address)),
+        throwsA(isA<FaucetExpiredChallengeError>()),
+      );
+    },
+  );
+
   test('maps invalid token claim rejection explicitly', () async {
     final client = FaucetClient(
       client: MockClient((_) async {
