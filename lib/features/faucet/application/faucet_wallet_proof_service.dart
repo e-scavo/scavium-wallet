@@ -38,7 +38,7 @@ class RepositoryFaucetWalletMessageSigner implements FaucetWalletMessageSigner {
     }
 
     final credentials = await walletRepository.credentialsForActiveAccount();
-    final signature = await credentials.signPersonalMessageToUint8List(
+    final signature = credentials.signPersonalMessageToUint8List(
       Uint8List.fromList(utf8.encode(message)),
     );
 

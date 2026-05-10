@@ -11,6 +11,7 @@ import 'package:scavium_wallet/shared/widgets/feedback/app_snackbar.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_primary_button.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
+import 'package:scavium_wallet/shared/widgets/scavium_secondary_button.dart';
 
 class FaucetScreen extends ConsumerStatefulWidget {
   const FaucetScreen({super.key});
@@ -20,15 +21,14 @@ class FaucetScreen extends ConsumerStatefulWidget {
 }
 
 class _FaucetScreenState extends ConsumerState<FaucetScreen> {
-  final _tokenController = TextEditingController();
   final _campaignController = TextEditingController();
   final _invitationController = TextEditingController();
   final _captchaController = TextEditingController();
   final _fingerprintController = TextEditingController();
+  String? _selectedTokenId;
 
   @override
   void dispose() {
-    _tokenController.dispose();
     _campaignController.dispose();
     _invitationController.dispose();
     _captchaController.dispose();
@@ -40,7 +40,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
     try {
       final request = FaucetClaimRequest(
         walletAddress: address,
-        tokenId: _tokenController.text,
+        tokenId: _selectedTokenId,
         campaignId: _campaignController.text,
         invitationCode: _invitationController.text,
         captchaToken: _captchaController.text,
@@ -65,6 +65,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   Widget build(BuildContext context) {
     final profileState = ref.watch(walletControllerProvider);
     final claimState = ref.watch(faucetClaimControllerProvider);
+    final tokensState = ref.watch(faucetTokenCatalogProvider);
     final profile = profileState.valueOrNull;
     final account = profile?.activeAccount;
     final result = claimState.valueOrNull;
@@ -88,16 +89,16 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                     ),
                     const SizedBox(width: ScavoSpacing.xs),
                     Text(
-                      'Wallet proof claim',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      'SCAVIUM Faucet',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: ScavoSpacing.xs),
                 Text(
-                  'SCAVIUM Wallet requests a Faucet challenge, signs the exact returned message with the active account, and submits a single-use proof with the claim.',
+                  'Request public testnet funds for development, wallet testing and transaction validation. The Wallet loads the Faucet token catalog dynamically, lets you choose the asset, signs the exact challenge message returned by the Faucet and submits a single-use wallet proof with the claim.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -127,17 +128,68 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                  'Token to request',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: ScavoSpacing.xs),
+                Text(
+                  'Select one enabled Faucet token. When no catalog item is selected, the claim omits token_id and the Faucet applies its default legacy/native behavior.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: ScavoSpacing.md),
+                tokensState.when(
+                  data:
+                      (tokens) => _TokenPicker(
+                        tokens: tokens,
+                        selectedTokenId: _selectedTokenId,
+                        onChanged:
+                            (value) => setState(() => _selectedTokenId = value),
+                        onRefresh:
+                            () => ref.invalidate(faucetTokenCatalogProvider),
+                      ),
+                  loading:
+                      () => const Row(
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          SizedBox(width: ScavoSpacing.sm),
+                          Text('Loading Faucet token catalog...'),
+                        ],
+                      ),
+                  error:
+                      (error, _) => _TokenCatalogError(
+                        error: error,
+                        onRefresh:
+                            () => ref.invalidate(faucetTokenCatalogProvider),
+                      ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          ScaviumCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   'Optional claim metadata',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: ScavoSpacing.sm),
-                _FaucetTextField(
-                  controller: _tokenController,
-                  label: 'Token ID',
-                  hint: 'default token when empty',
-                  maxLength: 96,
+                const SizedBox(height: ScavoSpacing.xs),
+                Text(
+                  'Use these fields only when the Faucet deployment requires campaigns, invitations, captcha or abuse-control fingerprinting.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: ScavoSpacing.sm),
                 _FaucetTextField(
@@ -198,8 +250,17 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                     _InfoRow(label: 'Amount wei', value: result.amountWei),
                   if (result.txHash != null)
                     _InfoRow(label: 'Tx hash', value: result.txHash!),
+                  if (result.tokenId != null)
+                    _InfoRow(label: 'Token ID', value: result.tokenId!),
                   if (result.tokenSymbol != null)
                     _InfoRow(label: 'Token', value: result.tokenSymbol!),
+                  if (result.tokenType != null)
+                    _InfoRow(label: 'Type', value: result.tokenType!),
+                  if (result.tokenDecimals != null)
+                    _InfoRow(
+                      label: 'Decimals',
+                      value: '${result.tokenDecimals}',
+                    ),
                   if (result.reason != null)
                     _InfoRow(label: 'Reason', value: result.reason!),
                 ],
@@ -208,6 +269,149 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _TokenPicker extends StatelessWidget {
+  final List<FaucetToken> tokens;
+  final String? selectedTokenId;
+  final ValueChanged<String?> onChanged;
+  final VoidCallback onRefresh;
+
+  const _TokenPicker({
+    required this.tokens,
+    required this.selectedTokenId,
+    required this.onChanged,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final selected = _selectedToken(tokens, selectedTokenId);
+
+    if (tokens.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Token catalog is empty. The claim will use the Faucet default token by omitting token_id.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: ScavoSpacing.sm),
+          ScaviumSecondaryButton(onPressed: onRefresh, text: 'Refresh catalog'),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DropdownButtonFormField<String?>(
+          initialValue: selectedTokenId,
+          decoration: const InputDecoration(labelText: 'Faucet token'),
+          items: [
+            const DropdownMenuItem<String?>(
+              value: null,
+              child: Text('Default Faucet token (legacy/native fallback)'),
+            ),
+            ...tokens.map(
+              (token) => DropdownMenuItem<String?>(
+                value: token.id,
+                child: Text(token.displayName),
+              ),
+            ),
+          ],
+          onChanged: onChanged,
+        ),
+        const SizedBox(height: ScavoSpacing.sm),
+        if (selected != null)
+          _SelectedTokenDetails(token: selected)
+        else
+          Text(
+            'No explicit token_id will be sent. This preserves compatibility with existing Faucet deployments and uses the backend default.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        const SizedBox(height: ScavoSpacing.sm),
+        ScaviumSecondaryButton(
+          onPressed: onRefresh,
+          text: 'Refresh token catalog',
+        ),
+      ],
+    );
+  }
+}
+
+FaucetToken? _selectedToken(List<FaucetToken> tokens, String? selectedTokenId) {
+  if (selectedTokenId == null) return null;
+  for (final token in tokens) {
+    if (token.id == selectedTokenId) return token;
+  }
+  return null;
+}
+
+class _SelectedTokenDetails extends StatelessWidget {
+  final FaucetToken token;
+
+  const _SelectedTokenDetails({required this.token});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _InfoRow(label: 'Token ID', value: token.id),
+        _InfoRow(label: 'Symbol', value: token.symbol),
+        _InfoRow(label: 'Name', value: token.name),
+        _InfoRow(label: 'Type', value: token.type),
+        _InfoRow(label: 'Decimals', value: '${token.decimals}'),
+        if (token.amountWei.isNotEmpty)
+          _InfoRow(label: 'Amount wei', value: token.amountWei),
+        if (token.dailyBudgetWei != null)
+          _InfoRow(label: 'Daily budget', value: token.dailyBudgetWei!),
+        if (token.address != null)
+          _InfoRow(label: 'Address', value: token.address!),
+      ],
+    );
+  }
+}
+
+class _TokenCatalogError extends StatelessWidget {
+  final Object error;
+  final VoidCallback onRefresh;
+
+  const _TokenCatalogError({required this.error, required this.onRefresh});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Token catalog unavailable. You can still request the default Faucet token using the legacy/native fallback.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.error,
+          ),
+        ),
+        const SizedBox(height: ScavoSpacing.xs),
+        Text(
+          faucetUserMessage(error),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: ScavoSpacing.sm),
+        ScaviumSecondaryButton(
+          onPressed: onRefresh,
+          text: 'Retry token catalog',
+        ),
+      ],
     );
   }
 }

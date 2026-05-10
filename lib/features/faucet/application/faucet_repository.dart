@@ -31,6 +31,12 @@ final faucetWalletProofServiceProvider = Provider<FaucetWalletProofService>((
   );
 });
 
+final faucetTokenCatalogProvider = FutureProvider<List<FaucetToken>>((
+  ref,
+) async {
+  return ref.read(faucetClientProvider).listTokens();
+});
+
 final faucetRepositoryProvider = Provider<FaucetRepository>((ref) {
   return FaucetRepository(
     client: ref.read(faucetClientProvider),

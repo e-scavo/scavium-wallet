@@ -215,6 +215,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onTap: () => context.push(RouteNames.history),
                     ),
                     _QuickAction(
+                      title: 'Faucet',
+                      icon: LucideIcons.droplets,
+                      onTap: () => context.push(RouteNames.faucet),
+                    ),
+                    _QuickAction(
                       title: 'Copy',
                       icon: LucideIcons.copy,
                       onTap: () async {

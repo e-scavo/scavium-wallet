@@ -11,6 +11,44 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 void main() {
   const address = '0x52908400098527886E0F7030069857D2E4169EE7';
 
+  test(
+    'loads public Faucet token catalog from the real Phase 30 path',
+    () async {
+      late Uri seenUri;
+      final client = FaucetClient(
+        client: MockClient((request) async {
+          seenUri = request.url;
+          expect(request.method, 'GET');
+          return http.Response(
+            jsonEncode({
+              'tokens': [
+                {
+                  'id': 'native',
+                  'symbol': 'SCAV',
+                  'type': 'native',
+                  'decimals': 18,
+                  'amount_wei': '1000000000000000000',
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        baseUrl: 'https://faucet.testnet.scavium.network',
+      );
+
+      final tokens = await client.listTokens();
+
+      expect(
+        seenUri.toString(),
+        'https://faucet.testnet.scavium.network/api/v1/tokens',
+      );
+      expect(tokens.single.id, 'native');
+      expect(tokens.single.symbol, 'SCAV');
+    },
+  );
+
   test('posts challenge request to the real Faucet Phase 30 path', () async {
     late Uri seenUri;
     late Map<String, dynamic> seenBody;
@@ -36,29 +74,61 @@ void main() {
       const FaucetChallengeRequest(walletAddress: address),
     );
 
-    expect(seenUri.toString(), 'https://faucet.testnet.scavium.network/base/api/v1/wallet/challenge');
+    expect(
+      seenUri.toString(),
+      'https://faucet.testnet.scavium.network/base/api/v1/wallet/challenge',
+    );
     expect(seenBody, {'address': address});
     expect(challenge.challengeId, 'wch_test');
   });
 
-  test('maps invalid challenge claim rejection as recoverable challenge error', () async {
+  test(
+    'maps invalid challenge claim rejection as recoverable challenge error',
+    () async {
+      final client = FaucetClient(
+        client: MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'code': 'claim_rejected',
+              'message': 'claim rejected',
+              'details': {'reason': 'invalid_wallet_challenge'},
+            }),
+            403,
+          );
+        }),
+        baseUrl: 'https://faucet.test',
+      );
+
+      await expectLater(
+        client.submitClaim(const FaucetClaimRequest(walletAddress: address)),
+        throwsA(isA<FaucetInvalidChallengeError>()),
+      );
+    },
+  );
+
+  test('maps invalid token claim rejection explicitly', () async {
     final client = FaucetClient(
       client: MockClient((_) async {
         return http.Response(
           jsonEncode({
             'code': 'claim_rejected',
             'message': 'claim rejected',
-            'details': {'reason': 'invalid_wallet_challenge'},
+            'details': {'reason': 'invalid_token'},
           }),
-          403,
+          400,
         );
       }),
       baseUrl: 'https://faucet.test',
     );
 
     await expectLater(
-      client.submitClaim(const FaucetClaimRequest(walletAddress: address)),
-      throwsA(isA<FaucetInvalidChallengeError>()),
+      client.submitClaim(
+        const FaucetClaimRequest(
+          walletAddress: address,
+          tokenId: 'deleted-token',
+        ),
+      ),
+      throwsA(isA<FaucetInvalidTokenError>()),
     );
   });
 
@@ -78,22 +148,29 @@ void main() {
     );
 
     await expectLater(
-      client.createChallenge(const FaucetChallengeRequest(walletAddress: address)),
+      client.createChallenge(
+        const FaucetChallengeRequest(walletAddress: address),
+      ),
       throwsA(isA<FaucetOriginNotAllowedError>()),
     );
   });
 
-  test('preserves HTTP error mapping when proxy returns non JSON body', () async {
-    final client = FaucetClient(
-      client: MockClient((_) async => http.Response('<html>bad gateway</html>', 502)),
-      baseUrl: 'https://faucet.test',
-    );
+  test(
+    'preserves HTTP error mapping when proxy returns non JSON body',
+    () async {
+      final client = FaucetClient(
+        client: MockClient(
+          (_) async => http.Response('<html>bad gateway</html>', 502),
+        ),
+        baseUrl: 'https://faucet.test',
+      );
 
-    await expectLater(
-      client.submitClaim(const FaucetClaimRequest(walletAddress: address)),
-      throwsA(isA<FaucetServerError>()),
-    );
-  });
+      await expectLater(
+        client.submitClaim(const FaucetClaimRequest(walletAddress: address)),
+        throwsA(isA<FaucetServerError>()),
+      );
+    },
+  );
 
   test('rejects invalid JSON success payloads', () async {
     final client = FaucetClient(
@@ -102,7 +179,9 @@ void main() {
     );
 
     await expectLater(
-      client.createChallenge(const FaucetChallengeRequest(walletAddress: address)),
+      client.createChallenge(
+        const FaucetChallengeRequest(walletAddress: address),
+      ),
       throwsA(isA<FaucetInvalidResponseError>()),
     );
   });

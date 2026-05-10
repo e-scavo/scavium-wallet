@@ -120,6 +120,7 @@ Phase 10 models Faucet errors as typed exceptions:
 - `FaucetCooldownError`
 - `FaucetBudgetExceededError`
 - `FaucetCaptchaRequiredError`
+- `FaucetInvalidTokenError`
 - `FaucetInvalidResponseError`
 - `FaucetServerError`
 
@@ -132,7 +133,9 @@ The Phase 10 Faucet screen exposes:
 - active account address;
 - configured Faucet base URL;
 - wallet-proof enabled/disabled state;
-- optional token/campaign/invitation/captcha/fingerprint inputs with bounded UI lengths;
+- dynamic Faucet token catalog loaded from `GET /api/v1/tokens`;
+- token selector with explicit `token_id` claims and safe legacy/default fallback when no token is selected;
+- optional campaign/invitation/captcha/fingerprint inputs with bounded UI lengths;
 - claim submission button;
 - latest claim response summary.
 
@@ -141,6 +144,7 @@ The Wallet must show clear messages for:
 - success/accepted claim;
 - cooldown/rate limit;
 - budget exhaustion;
+- selected token no longer available;
 - captcha requirement/failure;
 - invalid signature;
 - origin not allowed;
@@ -155,6 +159,8 @@ Phase 10 includes focused tests for:
 - serializing real claim JSON with proof fields;
 - omitting blank optional fields;
 - parsing accepted claim responses;
+- parsing the public Faucet token catalog;
+- loading tokens from `GET /api/v1/tokens`;
 - posting the real challenge path and `address` body;
 - mapping invalid challenge, origin rejection, timeout, proxy/non-JSON 5xx, and invalid success JSON;
 - signing the exact returned challenge message without local reconstruction;
@@ -180,7 +186,25 @@ Phase 10 is complete when:
 - challenge message is signed exactly as received;
 - invalid/expired/reused challenge retries once with a new challenge;
 - invalid signatures are not retried automatically;
-- legacy claim remains available through repository fallback when proof is disabled;
+- legacy claim remains available through repository fallback when proof is disabled or no `token_id` is selected;
+- Dashboard exposes Faucet as a primary functional action instead of hiding it in Settings;
+- token catalog empty/unavailable states keep safe default-token behavior;
 - Web origin failures surface clearly;
 - no secrets or full signatures are logged by the new Wallet code;
 - documentation and tests are updated together.
+
+
+## Phase 10 Completion Addendum — Dynamic Faucet Tokens
+
+The Wallet now integrates the Faucet token catalog already exposed by the backend:
+
+- `GET /api/v1/tokens` is consumed when the Faucet screen opens;
+- response shape is parsed as `{ "tokens": [...] }`;
+- token entries support `id`, `symbol`, optional `name`, `type`, optional `address`, `decimals`, `amount_wei`, and optional `daily_budget_wei`;
+- users can select a token before requesting funds;
+- selected tokens are sent as `token_id` in `POST /api/v1/claim`;
+- when the catalog is empty, unavailable, or the user leaves the selector on default, the Wallet omits `token_id` so the Faucet applies its legacy/default token behavior;
+- wallet challenge/proof remains unchanged and still signs only the exact `message` returned by the Faucet;
+- Faucet is available from Dashboard quick actions because it is a wallet function, while Settings no longer owns the primary entry point.
+
+Out of scope remains token registration, token creator ownership, dynamic token creation, campaign management and any admin frontend.

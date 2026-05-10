@@ -11,58 +11,129 @@ class FaucetException implements Exception {
     this.details = const <String, dynamic>{},
   });
 
-  bool get isRecoverableChallengeError => this is FaucetExpiredChallengeError || this is FaucetInvalidChallengeError;
+  bool get isRecoverableChallengeError =>
+      this is FaucetExpiredChallengeError ||
+      this is FaucetInvalidChallengeError;
 
   @override
   String toString() => message;
 }
 
 class FaucetNetworkError extends FaucetException {
-  const FaucetNetworkError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetNetworkError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetTimeoutError extends FaucetException {
-  const FaucetTimeoutError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetTimeoutError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetInvalidChallengeError extends FaucetException {
-  const FaucetInvalidChallengeError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetInvalidChallengeError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetExpiredChallengeError extends FaucetException {
-  const FaucetExpiredChallengeError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetExpiredChallengeError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetInvalidSignatureError extends FaucetException {
-  const FaucetInvalidSignatureError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetInvalidSignatureError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetOriginNotAllowedError extends FaucetException {
-  const FaucetOriginNotAllowedError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetOriginNotAllowedError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetRateLimitedError extends FaucetException {
-  const FaucetRateLimitedError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetRateLimitedError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetCooldownError extends FaucetException {
-  const FaucetCooldownError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetCooldownError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetBudgetExceededError extends FaucetException {
-  const FaucetBudgetExceededError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetBudgetExceededError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetCaptchaRequiredError extends FaucetException {
-  const FaucetCaptchaRequiredError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetCaptchaRequiredError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
+}
+
+class FaucetInvalidTokenError extends FaucetException {
+  const FaucetInvalidTokenError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetInvalidResponseError extends FaucetException {
-  const FaucetInvalidResponseError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetInvalidResponseError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 class FaucetServerError extends FaucetException {
-  const FaucetServerError(super.message, {super.code, super.statusCode, super.details});
+  const FaucetServerError(
+    super.message, {
+    super.code,
+    super.statusCode,
+    super.details,
+  });
 }
 
 String faucetUserMessage(Object error) {
@@ -77,6 +148,9 @@ String faucetUserMessage(Object error) {
   }
   if (error is FaucetCaptchaRequiredError) {
     return 'The Faucet requires a valid captcha token.';
+  }
+  if (error is FaucetInvalidTokenError) {
+    return 'The selected Faucet token is no longer available. Refresh the catalog and try again.';
   }
   if (error is FaucetInvalidSignatureError) {
     return 'The Faucet rejected the wallet signature. Check the active account and try again.';

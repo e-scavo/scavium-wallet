@@ -16,6 +16,14 @@ class FaucetClient {
     this.timeout = const Duration(seconds: 15),
   });
 
+  Future<List<FaucetToken>> listTokens() async {
+    final json = await _getJson(
+      '/api/v1/tokens',
+      expectedStatuses: const {200},
+    );
+    return FaucetTokenCatalogResponse.fromJson(json).tokens;
+  }
+
   Future<FaucetChallengeResponse> createChallenge(
     FaucetChallengeRequest request,
   ) async {
@@ -34,6 +42,36 @@ class FaucetClient {
       expectedStatuses: const {200, 201, 202},
     );
     return FaucetClaimResponse.fromJson(json);
+  }
+
+  Future<Map<String, dynamic>> _getJson(
+    String path, {
+    required Set<int> expectedStatuses,
+  }) async {
+    final uri = _uri(path);
+
+    late final http.Response response;
+    try {
+      response = await client
+          .get(
+            uri,
+            headers: const <String, String>{'Accept': 'application/json'},
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const FaucetTimeoutError('Faucet request timed out');
+    } on http.ClientException catch (error) {
+      throw FaucetNetworkError('Faucet network error: ${error.message}');
+    } catch (_) {
+      throw const FaucetNetworkError('Faucet network error');
+    }
+
+    if (!expectedStatuses.contains(response.statusCode)) {
+      final decoded = _tryDecodeObject(response.body);
+      throw _mapHttpError(response.statusCode, decoded);
+    }
+
+    return _decodeObject(response.body);
   }
 
   Future<Map<String, dynamic>> _postJson(
@@ -159,6 +197,14 @@ class FaucetClient {
         normalized.contains('signature')) {
       return FaucetInvalidSignatureError(
         'Faucet wallet signature was rejected',
+        code: code,
+        statusCode: statusCode,
+        details: details,
+      );
+    }
+    if (code == 'invalid_token' || normalized.contains('invalid_token')) {
+      return FaucetInvalidTokenError(
+        'Selected Faucet token is invalid or unavailable',
         code: code,
         statusCode: statusCode,
         details: details,

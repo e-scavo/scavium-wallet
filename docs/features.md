@@ -457,11 +457,15 @@ Phase 10 adds SCAVIUM Faucet integration using the Faucet Phase 30 wallet-proof 
 
 Implemented user-visible capability:
 
-- Settings exposes a Faucet entry point;
+- Dashboard exposes a Faucet quick action as the primary entry point;
 - Wallet can request a Faucet challenge for the active account;
 - Wallet signs the exact challenge message returned by Faucet;
 - Wallet submits a claim with `wallet_challenge_id` and `wallet_signature`;
-- optional Faucet claim metadata can be provided through bounded token, campaign, invitation, captcha, and fingerprint inputs;
+- Faucet token catalog is loaded dynamically from `GET /api/v1/tokens`;
+- users can select a Faucet token before claim submission;
+- selected `token_id` is sent in `POST /api/v1/claim`;
+- leaving the selector on default omits `token_id` and preserves legacy/native backend behavior;
+- optional Faucet claim metadata can be provided through bounded campaign, invitation, captcha, and fingerprint inputs;
 - claim result status is shown after submission;
 - recoverable challenge errors retry once with a fresh challenge;
 - origin, rate-limit, cooldown, budget, captcha, signature, timeout, network, and server failures are mapped to safe user-facing messages.
@@ -476,3 +480,8 @@ Implemented non-user-facing capability:
 - focused model, HTTP client, exact-message proof, and repository tests.
 
 Phase 10 does not add WalletConnect, dApp connectivity, analytics, telemetry, or changes to wallet secret persistence.
+
+
+### Dynamic multi-token Faucet claims
+
+The Faucet screen consumes the backend token catalog instead of relying on hardcoded tokens. It supports empty/unavailable catalogs by falling back safely to the Faucet default token and keeps wallet-proof challenge signing unchanged.

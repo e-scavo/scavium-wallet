@@ -1,5 +1,82 @@
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 
+class FaucetTokenCatalogResponse {
+  final List<FaucetToken> tokens;
+
+  const FaucetTokenCatalogResponse({required this.tokens});
+
+  factory FaucetTokenCatalogResponse.fromJson(Map<String, dynamic> json) {
+    final rawTokens = json['tokens'];
+    if (rawTokens is! List) {
+      throw const FaucetInvalidResponseError(
+        'Invalid Faucet token catalog response',
+      );
+    }
+
+    final tokens = <FaucetToken>[];
+    for (final item in rawTokens) {
+      if (item is! Map) {
+        throw const FaucetInvalidResponseError('Invalid Faucet token entry');
+      }
+      tokens.add(FaucetToken.fromJson(Map<String, dynamic>.from(item)));
+    }
+
+    return FaucetTokenCatalogResponse(tokens: List.unmodifiable(tokens));
+  }
+}
+
+class FaucetToken {
+  final String id;
+  final String symbol;
+  final String name;
+  final String type;
+  final String? address;
+  final int decimals;
+  final String amountWei;
+  final String? dailyBudgetWei;
+
+  const FaucetToken({
+    required this.id,
+    required this.symbol,
+    required this.name,
+    required this.type,
+    this.address,
+    required this.decimals,
+    required this.amountWei,
+    this.dailyBudgetWei,
+  });
+
+  factory FaucetToken.fromJson(Map<String, dynamic> json) {
+    final id = _string(json['id'] ?? json['token_id']);
+    final symbol = _string(json['symbol']);
+    final type = _string(json['type']);
+    final decimals = _int(json['decimals']);
+    final amountWei = _string(json['amount_wei'] ?? json['amount']);
+
+    if (id.isEmpty || symbol.isEmpty || type.isEmpty) {
+      throw const FaucetInvalidResponseError('Invalid Faucet token entry');
+    }
+
+    return FaucetToken(
+      id: id,
+      symbol: symbol,
+      name: _string(json['name']).isEmpty ? symbol : _string(json['name']),
+      type: type,
+      address: _nullableString(json['address'] ?? json['token_address']),
+      decimals: decimals,
+      amountWei: amountWei,
+      dailyBudgetWei: _nullableString(json['daily_budget_wei']),
+    );
+  }
+
+  bool get isNative => type.toLowerCase() == 'native';
+
+  String get displayName {
+    final typeLabel = isNative ? 'native' : type.toUpperCase();
+    return '$symbol ($typeLabel) · $id';
+  }
+}
+
 class FaucetChallengeRequest {
   final String walletAddress;
 
@@ -31,8 +108,13 @@ class FaucetChallengeResponse {
     final message = _string(json['message']);
     final expiresAtRaw = _string(json['expires_at']);
 
-    if (id.isEmpty || address.isEmpty || message.isEmpty || expiresAtRaw.isEmpty) {
-      throw const FaucetInvalidResponseError('Invalid Faucet challenge response');
+    if (id.isEmpty ||
+        address.isEmpty ||
+        message.isEmpty ||
+        expiresAtRaw.isEmpty) {
+      throw const FaucetInvalidResponseError(
+        'Invalid Faucet challenge response',
+      );
     }
 
     final expiresAt = DateTime.tryParse(expiresAtRaw);
@@ -47,7 +129,10 @@ class FaucetChallengeResponse {
       walletAddress: address,
       message: message,
       expiresAt: expiresAt.toUtc(),
-      createdAt: createdAtRaw.isEmpty ? null : DateTime.tryParse(createdAtRaw)?.toUtc(),
+      createdAt:
+          createdAtRaw.isEmpty
+              ? null
+              : DateTime.tryParse(createdAtRaw)?.toUtc(),
       nonce: _nullableString(json['nonce']),
     );
   }
@@ -166,7 +251,8 @@ class FaucetClaimResponse {
       tokenSymbol: _nullableString(json['token_symbol']),
       tokenType: _nullableString(json['token_type']),
       tokenAddress: _nullableString(json['token_address']),
-      tokenDecimals: json['token_decimals'] is int ? json['token_decimals'] as int : null,
+      tokenDecimals:
+          json['token_decimals'] is int ? json['token_decimals'] as int : null,
       reason: _nullableString(json['reason']),
       campaignId: _nullableString(json['campaign_id']),
       createdAt: _parseOptionalDate(json['created_at']),
@@ -186,6 +272,13 @@ String? _nullableString(Object? value) {
 String? _blankToNull(String? value) {
   final trimmed = value?.trim();
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}
+
+int _int(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? 0;
+  return 0;
 }
 
 DateTime? _parseOptionalDate(Object? value) {
