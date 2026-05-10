@@ -218,3 +218,11 @@ The final Phase 10 review additionally verifies token-catalog edge cases from th
 - the dropdown value is normalized to the currently loaded catalog to avoid a stale selection crashing the form;
 - token deletion/disablement between catalog load and claim remains handled defensively by `FaucetInvalidTokenError`;
 - Faucet remains a Dashboard action rather than a Settings-owned feature.
+
+## Implementation Review 2 Closure
+
+The second full ZIP review confirms Phase 10 remains complete and tightens two final Wallet-side consistency points:
+
+- stale selected tokens are not submitted when the public token catalog is unavailable or no longer contains the selected `token_id`; the claim safely omits `token_id` and lets Faucet apply its default legacy/native behavior;
+- expired wallet challenge HTTP errors are mapped before the broader invalid-challenge bucket, preserving the specific `FaucetExpiredChallengeError` type while keeping retry behavior recoverable;
+- Settings tests now assert that Faucet is no longer a Settings-owned entry point; Dashboard quick actions remain the primary user-facing entry point.

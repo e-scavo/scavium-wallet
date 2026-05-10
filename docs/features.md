@@ -485,3 +485,5 @@ Phase 10 does not add WalletConnect, dApp connectivity, analytics, telemetry, or
 ### Dynamic multi-token Faucet claims
 
 The Faucet screen consumes the backend token catalog instead of relying on hardcoded tokens. It supports empty/unavailable catalogs by falling back safely to the Faucet default token and keeps wallet-proof challenge signing unchanged.
+
+Phase 10 implementation review 2 additionally closes stale-catalog behavior: if a previously selected Faucet token cannot be confirmed against the currently available catalog, the Wallet omits `token_id` rather than submitting a stale value, and expired challenge errors keep their specific typed mapping for clearer retry behavior.

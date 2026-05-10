@@ -70,7 +70,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
 
     final tokens = ref.read(faucetTokenCatalogProvider).valueOrNull;
     if (tokens == null) {
-      return selectedTokenId;
+      return null;
     }
 
     final stillAvailable = tokens.any((token) => token.id == selectedTokenId);

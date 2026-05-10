@@ -174,18 +174,18 @@ class FaucetClient {
         details: details,
       );
     }
-    if (normalized.contains('invalid_wallet_challenge') ||
-        normalized.contains('wallet challenge')) {
-      return FaucetInvalidChallengeError(
-        'Faucet wallet challenge is invalid, expired, or already used',
+    if (normalized.contains('expired')) {
+      return FaucetExpiredChallengeError(
+        'Faucet wallet challenge expired',
         code: code,
         statusCode: statusCode,
         details: details,
       );
     }
-    if (normalized.contains('expired')) {
-      return FaucetExpiredChallengeError(
-        'Faucet wallet challenge expired',
+    if (normalized.contains('invalid_wallet_challenge') ||
+        normalized.contains('wallet challenge')) {
+      return FaucetInvalidChallengeError(
+        'Faucet wallet challenge is invalid, expired, or already used',
         code: code,
         statusCode: statusCode,
         details: details,
