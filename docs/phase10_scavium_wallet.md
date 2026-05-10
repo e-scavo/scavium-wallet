@@ -80,7 +80,7 @@ Phase 10 adds:
 - `lib/features/faucet/application/faucet_wallet_proof_service.dart`
 - `lib/features/faucet/application/faucet_repository.dart`
 - `lib/features/faucet/presentation/faucet_screen.dart`
-- Faucet route and Settings entry point
+- Faucet route and Dashboard quick-action entry point
 - `AppConfig` Faucet environment configuration
 - focused Faucet model/client/proof/repository tests
 - agent prompts for the Phase 10 execution flow
@@ -208,3 +208,13 @@ The Wallet now integrates the Faucet token catalog already exposed by the backen
 - Faucet is available from Dashboard quick actions because it is a wallet function, while Settings no longer owns the primary entry point.
 
 Out of scope remains token registration, token creator ownership, dynamic token creation, campaign management and any admin frontend.
+
+### Internal completion review notes
+
+The final Phase 10 review additionally verifies token-catalog edge cases from the Wallet side:
+
+- if the public token catalog is empty or unavailable, claims can still omit `token_id` and use the Faucet legacy/default native behavior;
+- if a token was selected and then disappears from a refreshed catalog, the UI no longer sends the stale `token_id`;
+- the dropdown value is normalized to the currently loaded catalog to avoid a stale selection crashing the form;
+- token deletion/disablement between catalog load and claim remains handled defensively by `FaucetInvalidTokenError`;
+- Faucet remains a Dashboard action rather than a Settings-owned feature.

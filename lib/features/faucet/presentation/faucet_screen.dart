@@ -38,9 +38,10 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
 
   Future<void> _claim(String address) async {
     try {
+      final selectedTokenId = _effectiveSelectedTokenId();
       final request = FaucetClaimRequest(
         walletAddress: address,
-        tokenId: _selectedTokenId,
+        tokenId: selectedTokenId,
         campaignId: _campaignController.text,
         invitationCode: _invitationController.text,
         captchaToken: _captchaController.text,
@@ -59,6 +60,21 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       if (!mounted) return;
       AppSnackbar.showError(context, faucetUserMessage(error));
     }
+  }
+
+  String? _effectiveSelectedTokenId() {
+    final selectedTokenId = _selectedTokenId;
+    if (selectedTokenId == null || selectedTokenId.trim().isEmpty) {
+      return null;
+    }
+
+    final tokens = ref.read(faucetTokenCatalogProvider).valueOrNull;
+    if (tokens == null) {
+      return selectedTokenId;
+    }
+
+    final stillAvailable = tokens.any((token) => token.id == selectedTokenId);
+    return stillAvailable ? selectedTokenId : null;
   }
 
   @override
@@ -290,6 +306,7 @@ class _TokenPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final selected = _selectedToken(tokens, selectedTokenId);
+    final effectiveSelectedTokenId = selected?.id;
 
     if (tokens.isEmpty) {
       return Column(
@@ -311,7 +328,7 @@ class _TokenPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DropdownButtonFormField<String?>(
-          initialValue: selectedTokenId,
+          initialValue: effectiveSelectedTokenId,
           decoration: const InputDecoration(labelText: 'Faucet token'),
           items: [
             const DropdownMenuItem<String?>(
@@ -330,6 +347,13 @@ class _TokenPicker extends StatelessWidget {
         const SizedBox(height: ScavoSpacing.sm),
         if (selected != null)
           _SelectedTokenDetails(token: selected)
+        else if (selectedTokenId != null)
+          Text(
+            'The previously selected Faucet token is no longer present in the catalog. The next claim will omit token_id and use the backend default unless another token is selected.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          )
         else
           Text(
             'No explicit token_id will be sent. This preserves compatibility with existing Faucet deployments and uses the backend default.',
