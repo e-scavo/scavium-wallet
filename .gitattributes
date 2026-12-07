@@ -1,0 +1,4 @@
+# Cross-platform Git synchronization scripts
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
