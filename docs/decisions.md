@@ -373,3 +373,9 @@ Benefits:
 - missing or invalid stored values have a safe fallback;
 - the preference remains local-only and privacy-preserving;
 - future Settings/About polish can refine presentation without reworking preference ownership.
+
+### 32. Phase 10 impl6 separates owner self-service from global Faucet administration
+
+The Wallet's privileged owner operations must reuse the existing Phase 10 short-lived challenge and personal-message signature without falling back to anonymous claims. All ownership, token approval, activation and policy controls remain authoritative in the Faucet backend. Separate client/models/UI may be added under `lib/features/faucet/`, but `/api/v1/admin/*` must never be embedded as Wallet owner access.
+
+The existing Faucet 6558 registration response is a submission receipt; it is not proof of on-chain contract authority or a public enabled token. Campaign updates use a fresh signed challenge, CAS `expected_updated_at` and a request key; the client must not automatically replay mutations after uncertain network results. Large Go JSON numeric amounts are not safe to reuse as exact integer budgets in Flutter Web; explicit exact decimal entry remains required until a versioned string API is agreed. The legacy signed GET listing risks query logging and is a separate Faucet API hardening request.

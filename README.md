@@ -38,6 +38,12 @@ This phase does not replace the existing architecture, Riverpod state model, GoR
 
 ---
 
+## Phase 10 — Faucet owner self-service (impl6, validation pending)
+
+Phase 10 already integrates short-lived wallet proof and Faucet claims. Impl6 extends the existing integration with a **separate owner-facing** `My Faucet` screen for submitted ERC-20 registrations and owner-scoped campaign listing/creation/update/disable. Faucet backend 6558 retains ownership checks and SCAVIUM global review/administration; submitting a registration does not automatically publish a token. The frontend code and tests are included, but Flutter execution and Testnet acceptance are **not yet verified**. See [the cross-project audit](docs/phase10_impl6_owner_faucet_audit.md), [implementation handoff](docs/phase10_impl6_handoff.md), and [independent backend API proposal](docs/faucet_6559_wallet_owner_api_requests.md).
+
+---
+
 ## 📦 Current Project Status
 
 Completed phases:

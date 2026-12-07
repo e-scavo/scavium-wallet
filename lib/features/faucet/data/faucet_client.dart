@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 
 class FaucetClient {
   final http.Client client;
@@ -44,12 +45,122 @@ class FaucetClient {
     return FaucetClaimResponse.fromJson(json);
   }
 
+  // Faucet impl26/6558 owner endpoints. Each operation has a fresh proof.
+  Future<FaucetOwnerTokenRegistration> registerOwnerToken(
+    FaucetOwnerTokenRegistrationRequest request,
+    FaucetWalletProof proof,
+  ) async {
+    final json = await _postJson(
+      '/api/v1/wallet/tokens/register',
+      request.toJson(proof),
+      expectedStatuses: const {202},
+    );
+    return FaucetOwnerTokenRegistration.fromJson(json);
+  }
+
+  Future<List<FaucetOwnerCampaign>> listOwnerCampaigns(
+    FaucetWalletProof proof, {
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    if (limit < 1 || limit > 100 || offset < 0) {
+      throw ArgumentError('Invalid owner campaign pagination');
+    }
+    // The existing 6558 backend requires one-time signed proof in GET query.
+    // Never log/cache this URL. A POST proof-body endpoint is requested for
+    // Faucet 6559+; do not silently substitute an admin API here.
+    final uri = _uri('/api/v1/wallet/campaigns').replace(
+      queryParameters: {
+        'owner_address': proof.walletAddress,
+        'wallet_challenge_id': proof.challengeId,
+        'wallet_signature': proof.signature,
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    );
+    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    final rows = json['campaigns'];
+    if (rows == null) return const <FaucetOwnerCampaign>[];
+    if (rows is! List) {
+      throw const FaucetInvalidResponseError('Invalid owner campaign list');
+    }
+    return List<FaucetOwnerCampaign>.unmodifiable(
+      rows.map((row) {
+        if (row is! Map) {
+          throw const FaucetInvalidResponseError('Invalid owner campaign row');
+        }
+        return FaucetOwnerCampaign.fromJson(Map<String, dynamic>.from(row));
+      }),
+    );
+  }
+
+  Future<FaucetOwnerCampaign> createOwnerCampaign(
+    FaucetOwnerCampaignRequest request,
+    FaucetWalletProof proof,
+  ) async {
+    final json = await _postJson(
+      '/api/v1/wallet/campaigns',
+      request.toJson(proof),
+      expectedStatuses: const {201},
+    );
+    return FaucetOwnerCampaign.fromJson(json);
+  }
+
+  Future<FaucetOwnerCampaign> updateOwnerCampaign(
+    FaucetOwnerCampaignRequest request,
+    FaucetWalletProof proof,
+  ) async {
+    final json = await _putJson(
+      '/api/v1/wallet/campaigns/${request.id}',
+      request.toJson(proof),
+      expectedStatuses: const {200},
+    );
+    return FaucetOwnerCampaign.fromJson(json);
+  }
+
+  Future<void> disableOwnerCampaign({
+    required String ownerAddress,
+    required String id,
+    required FaucetWalletProof proof,
+    required String requestKey,
+  }) async {
+    if (!validOwnerAddress(ownerAddress) ||
+        !validOwnerResourceId(id) ||
+        !validOwnerResourceId(requestKey)) {
+      throw ArgumentError('Invalid owner campaign disable request');
+    }
+    if (ownerAddress.toLowerCase() != proof.walletAddress.toLowerCase()) {
+      throw const FaucetInvalidSignatureError('Owner wallet mismatch');
+    }
+    final json = await _postJson(
+      '/api/v1/wallet/campaigns/$id/disable',
+      {
+        'id': id,
+        'owner_address': ownerAddress,
+        'wallet_challenge_id': proof.challengeId,
+        'wallet_signature': proof.signature,
+        'request_key': requestKey,
+      },
+      expectedStatuses: const {200},
+    );
+    if (json['status'] != 'disabled' || json['id'] != id) {
+      throw const FaucetInvalidResponseError(
+        'Invalid campaign disable response',
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> _getJson(
     String path, {
     required Set<int> expectedStatuses,
   }) async {
-    final uri = _uri(path);
+    return _getJsonUri(_uri(path), expectedStatuses: expectedStatuses);
+  }
 
+  Future<Map<String, dynamic>> _getJsonUri(
+    Uri uri, {
+    required Set<int> expectedStatuses,
+  }) async {
     late final http.Response response;
     try {
       response = await client
@@ -60,8 +171,10 @@ class FaucetClient {
           .timeout(timeout);
     } on TimeoutException {
       throw const FaucetTimeoutError('Faucet request timed out');
-    } on http.ClientException catch (error) {
-      throw FaucetNetworkError('Faucet network error: ${error.message}');
+    } on http.ClientException catch (_) {
+      // A GET owner-campaign URI carries a one-use proof in its query.
+      // Never retain it in an error via ClientException.message.
+      throw const FaucetNetworkError('Faucet network error');
     } catch (_) {
       throw const FaucetNetworkError('Faucet network error');
     }
@@ -95,8 +208,10 @@ class FaucetClient {
           .timeout(timeout);
     } on TimeoutException {
       throw const FaucetTimeoutError('Faucet request timed out');
-    } on http.ClientException catch (error) {
-      throw FaucetNetworkError('Faucet network error: ${error.message}');
+    } on http.ClientException catch (_) {
+      // A GET owner-campaign URI carries a one-use proof in its query.
+      // Never retain it in an error via ClientException.message.
+      throw const FaucetNetworkError('Faucet network error');
     } catch (_) {
       throw const FaucetNetworkError('Faucet network error');
     }
@@ -106,6 +221,37 @@ class FaucetClient {
       throw _mapHttpError(response.statusCode, decoded);
     }
 
+    return _decodeObject(response.body);
+  }
+
+  Future<Map<String, dynamic>> _putJson(
+    String path,
+    Map<String, dynamic> body, {
+    required Set<int> expectedStatuses,
+  }) async {
+    final uri = _uri(path);
+    late final http.Response response;
+    try {
+      response = await client
+          .put(
+            uri,
+            headers: const <String, String>{
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const FaucetTimeoutError('Faucet request timed out');
+    } on http.ClientException catch (_) {
+      throw const FaucetNetworkError('Faucet network error');
+    } catch (_) {
+      throw const FaucetNetworkError('Faucet network error');
+    }
+    if (!expectedStatuses.contains(response.statusCode)) {
+      throw _mapHttpError(response.statusCode, _tryDecodeObject(response.body));
+    }
     return _decodeObject(response.body);
   }
 

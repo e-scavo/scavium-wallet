@@ -1,60 +1,9 @@
-PROYECTO: SCAVIUM Wallet
+# SCAVIUM Wallet — Current work: Phase 10 impl6 owner self-service
 
-AJUSTE:
-9.6.theme-polish.2 — Minimal contrast, asset avatar and icon token polish
+The complete ZIP supplied by the operator is the only Wallet source of truth. This incremental started from `scavium-wallet-10.impl5(1).zip`. The independent Faucet reference is `scavium-netgen-phaseX.impl26.iter6556-6558.implementado.zip` (read-only in Wallet work).
 
-OBJETIVO:
-Aplicar ajustes visuales mínimos sobre la implementación actual del SCAVIUM Design Token System y Lucide icons.
+Read `.agent/step10.5.0.md`, `docs/phase10_impl6_owner_faucet_audit.md`, `docs/phase10_impl6_handoff.md`, and the Faucet API change request `docs/faucet_6559_wallet_owner_api_requests.md` before continuing. Preserve existing claim code, wallet custody/security, Phase 10 historical steps, architecture and SCAVIUM global admin independence.
 
-ALCANCE:
-- Code-only
-- NO modificar documentación
-- NO generar .agent
-- NO ejecutar comandos
-- NO hacer git
-- Leer archivos necesarios
-- Proponer plan antes de editar
-- Esperar aprobación
-- Reportar diff final
+Implemented in impl6: ERC-20 owner registration request; signed campaign list/create/update/disable; navigation and focused synthetic HTTP tests. Do not equate implemented code with live acceptance. Developer must run the focused Flutter tests and Testnet staging checks before declaring closure. No privileged global admin API, arbitrary contracts/funds or production operations without approval.
 
-ARCHIVOS A LEER:
-- lib/app/theme/**
-- lib/features/wallet/presentation/**
-- lib/features/assets/presentation/**
-- lib/features/home/presentation/**
-- lib/features/activity/presentation/**
-- lib/features/settings/presentation/**
-- lib/shared/**
-
-AJUSTES EXACTOS:
-1. Unlock screen light:
-   - asegurar que el título "Unlock wallet" use textPrimary/onSurface con contraste suficiente.
-   - asegurar que el subtítulo use textSecondary/onSurfaceVariant legible.
-   - no alterar layout ni comportamiento.
-
-2. Assets token/account avatars:
-   - eliminar violeta como color visual principal.
-   - usar naranja SCAVIUM o un surface-accent naranja suave.
-   - mantener contraste correcto para la letra "S".
-   - aplicar de forma consistente en light/dark.
-
-3. Icon color tokens:
-   - revisar icon inactive/strong/action.
-   - sidebar inactive debe verse liviano pero legible.
-   - top-right action icons deben quedar fuertes y legibles.
-   - no cambiar tamaños salvo que ya estén fuera de tokens.
-
-REGLAS VISUALES:
-- Mantener primary naranja SCAVIUM.
-- Mantener dark-first.
-- No volver a introducir azul como primary.
-- Verde solo para success/confirmed.
-- No hacer rework de cards, buttons ni navigation.
-- No cambiar textos.
-- No cambiar funcionalidad.
-
-VALIDACIÓN ESPERADA:
-- Dark debe quedar igual o mejor.
-- Light unlock debe ser legible.
-- Assets avatars deben sentirse SCAVIUM, no violeta genérico.
-- Icon system debe seguir fino y premium.
+Next Wallet impl7 depends on backend owner registration status/usage API contract and Testnet validation. Contract deployment requires separate audited artifacts and UX design. Never invent completion percentages. Maintain partial-only ZIP delivery, per-file SHA256 manifest and a handoff.

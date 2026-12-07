@@ -45,6 +45,10 @@ void main() {
         AppRouteCategory.action,
       );
       expect(
+        AppRouteClassifier.categoryFor(RouteNames.faucetOwner),
+        AppRouteCategory.action,
+      );
+      expect(
         AppRouteClassifier.categoryFor(RouteNames.assetDetail),
         AppRouteCategory.detail,
       );

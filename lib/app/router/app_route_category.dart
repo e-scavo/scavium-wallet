@@ -26,6 +26,7 @@ abstract final class AppRouteClassifier {
     RouteNames.receive,
     RouteNames.signing,
     RouteNames.faucet,
+    RouteNames.faucetOwner,
     RouteNames.addToken,
     RouteNames.sendToken,
   };

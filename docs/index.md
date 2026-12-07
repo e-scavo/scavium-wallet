@@ -30,6 +30,9 @@
   phase9_scavium_wallet.md
 
 - [Phase 10 — SCAVIUM Faucet Phase 30 Wallet Proof Integration](phase10_scavium_wallet.md)
+- [Phase 10 impl6 — Owner Faucet integration audit](phase10_impl6_owner_faucet_audit.md)
+- [Faucet Impl26 6559+ — Separate owner API proposal](faucet_6559_wallet_owner_api_requests.md)
+- [Phase 10 impl6 — Handoff and validation](phase10_impl6_handoff.md)
 
 ---
 

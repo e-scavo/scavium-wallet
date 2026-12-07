@@ -487,3 +487,8 @@ Phase 10 does not add WalletConnect, dApp connectivity, analytics, telemetry, or
 The Faucet screen consumes the backend token catalog instead of relying on hardcoded tokens. It supports empty/unavailable catalogs by falling back safely to the Faucet default token and keeps wallet-proof challenge signing unchanged.
 
 Phase 10 implementation review 2 additionally closes stale-catalog behavior: if a previously selected Faucet token cannot be confirmed against the currently available catalog, the Wallet omits `token_id` rather than submitting a stale value, and expired challenge errors keep their specific typed mapping for clearer retry behavior.
+
+
+### Phase 10 impl6 — Owner-scoped Faucet actions (awaiting live acceptance)
+
+A separate `My Faucet` Dashboard action exposes ERC-20 registration requests and owner campaigns. It uses the existing wallet-proof signer, signs a new challenge for each action, never substitutes the global admin API, and does not auto-retry ambiguous mutations. The register response is a *request receipt*, not a publication confirmation. Campaign budgets must be re-entered exactly when the backend returns an unsafe JSON number. Faucet impl26/6558 owner routes provide the server-side authorization boundary; formal Testnet and device acceptance remains outstanding. For detailed limitations and next contracts see `docs/phase10_impl6_owner_faucet_audit.md`.

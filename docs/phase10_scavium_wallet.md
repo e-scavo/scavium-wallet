@@ -226,3 +226,12 @@ The second full ZIP review confirms Phase 10 remains complete and tightens two f
 - stale selected tokens are not submitted when the public token catalog is unavailable or no longer contains the selected `token_id`; the claim safely omits `token_id` and lets Faucet apply its default legacy/native behavior;
 - expired wallet challenge HTTP errors are mapped before the broader invalid-challenge bucket, preserving the specific `FaucetExpiredChallengeError` type while keeping retry behavior recoverable;
 - Settings tests now assert that Faucet is no longer a Settings-owned entry point; Dashboard quick actions remain the primary user-facing entry point.
+
+
+## Phase 10 impl6 (Dec 2026) — Wallet owner self-service integration
+
+The existing Phase 10 wallet-proof claim and token catalog remain intact. Impl6 adds a separate user-owned Faucet resource surface: ERC-20 registration request and campaigns list/create/update/disable, with fresh signed challenges per operation. This consumes existing PhaseX impl26/6558 owner routes; it does not embed the SCAVIUM Faucet admin frontend. Admin review and token activation remain server-controlled. Native asset registration is not permitted by the owner endpoint.
+
+Source and acceptance audit: [Phase 10 impl6 cross audit](phase10_impl6_owner_faucet_audit.md). Backend API requests (independent project): [Faucet 6559+ owner API proposal](faucet_6559_wallet_owner_api_requests.md). Operator continuity: [impl6 handoff](phase10_impl6_handoff.md).
+
+The impl6 code and HTTP-level tests exist, but real Testnet/device acceptance and Flutter test execution are not claimed by this ZIP review. Contract deployment, individual Faucet instances, owner review history and owner invite/allowlist CRUD are separate goals, not features silently considered complete.

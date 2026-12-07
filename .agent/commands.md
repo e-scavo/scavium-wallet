@@ -66,3 +66,16 @@ git pull
 git merge phase-9.6-settings-about-ux-alignment
 git branch -d phase-9.6-settings-about-ux-alignment
 ```
+
+---
+
+## Phase 10 impl6 — Owner Faucet focused validation (manual)
+
+```bash
+flutter analyze
+flutter test test/features/faucet/faucet_owner_integration_test.dart
+flutter test test/features/faucet/ test/app_route_category_test.dart
+python3 tool/verify_phase10_impl6_contract.py --faucet-root ../scavium-netgen
+```
+
+The full test suite is deferred unless agreed. No Testnet writes, deployments or administrative operations are authorized by these commands. The old Phase 9 examples above remain historical and are not the current work target; read `.agent/current.md`.
