@@ -1,0 +1,1 @@
+fvm flutter analyze > test/contracts_analyze_output.txt 2>&1

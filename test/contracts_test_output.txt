@@ -1,0 +1,224 @@
+Resolving dependencies...
+Downloading packages...
+  archive 4.0.9 (4.7.1 available)
+  async 2.13.0 (2.13.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.0.0 (2.2.0 available)
+  cross_file 0.3.5+2 (0.4.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_icons 1.0.8 (2.0.0 available)
+  dbus 0.7.12 (0.8.1 available)
+  eip55 1.0.2 (1.0.3 available)
+  file_picker 10.3.10 (13.5.0 available)
+  file_selector_android 0.5.2+4 (0.5.2+11 available)
+  file_selector_ios 0.5.3+5 (0.5.3+7 available)
+  file_selector_linux 0.9.4 (0.9.4+1 available)
+  file_selector_macos 0.9.5 (0.9.5+2 available)
+  file_selector_web 0.9.4+2 (0.9.5 available)
+  file_selector_windows 0.9.3+5 (0.9.3+6 available)
+  flutter_plugin_android_lifecycle 2.0.33 (2.0.35 available)
+  flutter_riverpod 2.6.1 (3.5.0 available)
+  flutter_secure_storage 9.2.4 (11.2.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.3 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.1.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.1 available)
+  flutter_secure_storage_windows 3.1.2 (4.2.2 available)
+  get_it 9.2.1 (9.3.0 available)
+  glob 2.1.3 (2.2.0 available)
+  go_router 16.3.0 (18.2.0 available)
+  google_fonts 6.3.3 (9.0.0 available)
+  hooks 1.0.2 (2.2.0 available)
+  image 4.8.0 (4.13.1 available)
+  intl 0.20.2 (0.20.3 available)
+  js 0.6.7 (0.7.2 available)
+  json_rpc_2 3.0.3 (4.1.0 available)
+  local_auth 2.3.0 (3.0.2 available)
+  local_auth_android 1.0.56 (2.3.1 available)
+  local_auth_darwin 1.6.1 (2.0.5 available)
+  local_auth_windows 1.0.11 (2.0.2 available)
+  matcher 0.12.19 (0.12.20 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  meta 1.17.0 (1.19.0 available)
+  mime 2.0.0 (2.1.0 available)
+  msix 3.16.13 (3.18.0 available)
+  native_toolchain_c 0.17.6 (0.19.6 available)
+  objective_c 9.3.0 (9.6.4 available)
+  package_config 2.2.0 (3.0.0 available)
+  package_info_plus 8.3.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  path_provider 2.1.5 (2.1.6 available)
+  path_provider_android 2.2.22 (2.3.1 available)
+  path_provider_linux 2.2.1 (2.2.2 available)
+  path_provider_platform_interface 2.1.2 (2.1.3 available)
+  petitparser 7.0.2 (7.3.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pointycastle 3.9.1 (4.0.0 available)
+  posix 6.5.0 (6.5.4 available)
+  pub_semver 2.2.0 (2.2.1 available)
+  qr 3.0.2 (4.0.1 available)
+  riverpod 2.6.1 (3.5.0 available)
+  sec 1.1.0 (1.1.1 available)
+  share_plus 11.1.0 (13.3.1 available)
+  share_plus_platform_interface 6.1.0 (7.2.0 available)
+  shared_preferences 2.5.4 (2.5.6 available)
+  shared_preferences_android 2.4.21 (2.5.5 available)
+  shared_preferences_foundation 2.5.6 (2.6.2 available)
+  shared_preferences_platform_interface 2.4.1 (2.4.2 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  stream_transform 2.1.1 (2.1.2 available)
+  test_api 0.7.10 (0.7.15 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.28 (6.3.35 available)
+  url_launcher_ios 6.4.1 (6.4.2 available)
+  url_launcher_linux 3.2.2 (3.2.3 available)
+  url_launcher_macos 3.2.5 (3.2.6 available)
+  url_launcher_web 2.4.2 (2.4.3 available)
+  url_launcher_windows 3.1.5 (3.1.7 available)
+  uuid 4.5.3 (4.6.0 available)
+  vector_math 2.2.0 (2.4.4 available)
+  vm_service 15.0.2 (15.4.0 available)
+  wallet 0.0.13 (0.0.18 available)
+  web 1.1.1 (1.1.2 available)
+  web3dart 2.7.3 (3.0.3 available)
+  win32 5.15.0 (6.4.0 available)
+  xml 6.6.1 (7.2.0 available)
+  yaml 3.1.3 (3.1.4 available)
+Got dependencies!
+85 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart
+00:00 +0: C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart: renders active wallet account controls
+00:00 +1: C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart: renders active wallet account controls
+00:00 +2: C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart: renders active wallet account controls
+00:01 +3: C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart: renders active wallet account controls
+00:01 +4: C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart: renders active wallet account controls
+00:01 +5: C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart: renders active wallet account controls
+00:01 +6: C:/Users/gnard/VSCODE/scavium-wallet/test/accounts_screen_test.dart: renders active wallet account controls
+00:12 +7: C:/Users/gnard/VSCODE/scavium-wallet/test/app_shell_test.dart: AppShell renders primary navigation destinations
+00:13 +8: C:/Users/gnard/VSCODE/scavium-wallet/test/app_shell_test.dart: AppShell renders primary navigation destinations
+00:13 +9: C:/Users/gnard/VSCODE/scavium-wallet/test/app_shell_test.dart: AppShell renders primary navigation destinations
+00:13 +10: C:/Users/gnard/VSCODE/scavium-wallet/test/app_shell_test.dart: AppShell renders primary navigation destinations
+00:13 +11: C:/Users/gnard/VSCODE/scavium-wallet/test/app_shell_test.dart: AppShell renders primary navigation destinations
+00:16 +12: C:/Users/gnard/VSCODE/scavium-wallet/test/app_shell_test.dart: AppShell selects the current primary destination by route
+00:17 +13: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract preserves legacy color facade mappings
+00:17 +14: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract keeps expanded color intents mapped to centralized tokens
+00:17 +15: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract keeps compact non-component token scales
+00:17 +16: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract preserves legacy typography facade mappings
+00:17 +17: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract builds dark theme from normalized token values
+00:17 +18: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract builds light theme from light token values
+00:17 +19: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract builds light theme from light token values
+00:17 +20: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract builds light theme from light token values
+00:17 +20 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/app_theme_tokens_test.dart: SCAVIUM theme token contract builds light theme from light token values [E]
+  Expected: <0.0>
+    Actual: <2.0>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\app_theme_tokens_test.dart 119:7               main.<fn>.<fn>
+  
+00:17 +20 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/backup_recovery_warning_test.dart: backup recovery warnings export errors do not expose secret material
+00:17 +21 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/backup_recovery_warning_test.dart: backup recovery warnings restore errors do not expose raw backup content
+00:18 +22 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: readVersionInfo parses strict pubspec version format
+00:18 +23 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: normalizeGitTag normalizes simple version tags
+00:18 +24 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: normalizeGitTag normalizes refs tag names
+00:18 +25 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: normalizeGitTag rejects tags without v prefix
+00:18 +26 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: normalizeGitTag rejects tags with invalid semantic versions
+00:18 +27 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: resolveVersion increments the build number when no override is provided
+Shell: [INFO] Incrementing pubspec.yaml build number: 0.2.2+1 -> 0.2.2+2
+Shell: [OK] Updated pubspec.yaml version to 0.2.2+2
+00:20 +28 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: resolveVersion increments the build number when override matches current version
+Shell: [INFO] Version override matches pubspec.yaml; incrementing build number: 0.2.2+1 -> 0.2.2+2
+Shell: [OK] Updated pubspec.yaml version to 0.2.2+2
+00:20 +29 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: resolveVersion resets the build number when override changes semantic version
+Shell: [INFO] Version override changes semantic version; resetting build number: 0.2.2+9 -> 0.2.3+1
+Shell: [OK] Updated pubspec.yaml version to 0.2.3+1
+00:20 +30 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: resolveVersion leaves pubspec unchanged when no-version-bump is set
+Shell: [WARN] --no-version-bump set: leaving pubspec.yaml version unchanged at 0.2.2+4
+00:20 +31 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/build_tool_version_test.dart: syncMsixVersion derives msix version from resolved full version
+Shell: [INFO] Synchronizing msix_config.msix_version from resolved version 0.2.3+7 as 0.2.3.7
+Shell: [OK] Synchronized msix_config.msix_version to 0.2.3.7
+00:22 +32 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: loads public Faucet token catalog from the real Phase 30 path
+00:22 +33 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: posts challenge request to the real Faucet Phase 30 path
+00:22 +34 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: maps invalid challenge claim rejection as recoverable challenge error
+00:22 +35 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: maps expired wallet challenge before generic challenge errors
+00:22 +36 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: maps invalid token claim rejection explicitly
+00:22 +37 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: maps origin policy errors explicitly
+00:22 +38 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: preserves HTTP error mapping when proxy returns non JSON body
+00:22 +39 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: rejects invalid JSON success payloads
+00:22 +40 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_client_test.dart: maps request timeout
+00:23 +41 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetChallengeResponse parses the real Faucet Phase 30 challenge shape
+00:23 +42 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetChallengeResponse also accepts the generic wallet challenge aliases
+00:23 +43 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetChallengeResponse rejects missing required fields
+00:23 +44 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetClaimRequest serializes the real Faucet claim contract
+00:23 +45 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetClaimRequest omits blank optional fields
+00:23 +46 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetClaimResponse parses accepted claim responses
+00:23 +47 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetTokenCatalogResponse parses public Faucet token catalog
+00:23 +48 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_models_test.dart: FaucetTokenCatalogResponse rejects malformed token catalog entries
+00:23 +49 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: owner ERC-20 registration uses real 6558 route and never claims publication
+00:23 +50 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: invalid token registration rejected before creating any challenge
+00:23 +51 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: owner listing signs new challenge, serializes GET proof and parses Go structs
+00:23 +52 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: numeric Go big.Int response is never cast to potentially lossy double
+00:23 +53 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: create, update CAS and disable use owner routes and independent proofs
+00:23 +54 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: owner proof cannot be sent for a different account
+00:23 +55 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: owner campaign validates timestamp and request key before signing
+00:23 +56 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: owner campaign GET network failures do not expose signed URL
+00:23 +57 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart: owner mutation failure is not automatically replayed or downgraded to legacy
+00:25 +58 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_repository_test.dart: retries wallet proof once for invalid challenge responses
+00:25 +59 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_repository_test.dart: submits legacy claim directly when wallet proof is disabled
+00:25 +60 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_repository_test.dart: does not retry invalid signatures
+00:33 +61 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_wallet_proof_service_test.dart: signs the exact challenge message returned by Faucet
+00:33 +62 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_wallet_proof_service_test.dart: rejects challenge address mismatch before signing
+00:33 +63 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/features/faucet/faucet_wallet_proof_service_test.dart: rejects expired challenges before signing
+00:34 +64 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/portfolio_summary_test.dart: PortfolioSummary summarizes empty assets safely
+00:34 +65 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/portfolio_summary_test.dart: PortfolioSummary summarizes visible native and ERC-20 assets deterministically
+00:34 +66 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/rpc_diagnostics_safety_test.dart: RPC health errors do not expose raw exception contents
+00:34 +67 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/rpc_diagnostics_safety_test.dart: RPC status errors are normalized for diagnostics UI
+00:34 +68 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/rpc_diagnostics_safety_test.dart: RPC health success keeps useful non-sensitive state
+00:38 +69 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: renders organized settings sections and safe actions
+00:43 +70 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: renders organized settings sections and safe actions
+00:43 +71 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: renders organized settings sections and safe actions
+00:44 +72 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: renders deterministic fallback while version is loading
+00:44 +73 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: renders version from provider override only
+00:44 +74 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: keeps About identity available on a wide settings surface
+00:44 +75 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: updates theme mode from appearance selector
+00:44 +76 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: updates theme mode from appearance selector
+00:44 +77 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: updates theme mode from appearance selector
+00:44 +78 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: updates theme mode from appearance selector
+00:44 +79 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/settings_screen_test.dart: updates theme mode from appearance selector
+00:45 +80 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/signing_screen_test.dart: previews, confirms, and displays a signature
+00:49 +81 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/signing_screen_test.dart: cancels signing without calling the service
+00:49 +82 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/signing_screen_test.dart: cancels signing without calling the service
+00:49 +83 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/signing_screen_test.dart: cancels signing without calling the service
+00:49 +84 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/signing_screen_test.dart: cancels signing without calling the service
+00:49 +85 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/signing_screen_test.dart: cancels signing without calling the service
+00:49 +86 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/signing_screen_test.dart: shows challenge-specific safety copy
+00:50 +87 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: ThemeModePreference uses stable storage values
+00:50 +88 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: ThemeModePreference exposes clear display labels and descriptions
+00:50 +89 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: ThemeModePreference maps values to Flutter ThemeMode
+00:50 +90 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: ThemeModePreference parses supported storage values
+00:50 +91 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: ThemeModePreference falls back to system for missing or invalid values
+00:50 +92 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: LocalThemeModeRepository falls back to system when nothing is stored
+00:50 +93 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: LocalThemeModeRepository loads stored preference value
+00:50 +94 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_preference_test.dart: LocalThemeModeRepository saves preference as stable local string
+00:50 +95 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_selector_test.dart: renders theme mode options and current selection
+00:51 +96 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_selector_test.dart: exposes accessible current theme mode value
+00:51 +97 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/theme_mode_selector_test.dart: updates preference when a mode is selected
+00:59 +98 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/token_registry_safety_test.dart: TokenInfo contract address safety normalizes ERC-20 contract addresses deterministically
+00:59 +99 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/token_registry_safety_test.dart: TokenInfo contract address safety rejects invalid contract addresses before metadata loading
+00:59 +100 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/token_registry_safety_test.dart: TokenInfo contract address safety normalizes token metadata without changing registry JSON keys
+01:00 +101 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/transaction_detail_screen_test.dart: renders transaction receipt-oriented details
+01:00 +102 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/transaction_detail_screen_test.dart: renders transaction receipt-oriented details
+01:00 +103 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/transaction_detail_screen_test.dart: renders transaction receipt-oriented details
+01:00 +104 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/transaction_detail_screen_test.dart: renders transaction receipt-oriented details
+01:05 +105 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/tx_history_entry_test.dart: TxHistoryEntry reads current JSON shape
+01:05 +106 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/tx_history_entry_test.dart: TxHistoryEntry keeps older partial entries readable with safe defaults
+01:05 +107 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/tx_history_entry_test.dart: TxHistoryEntry unknown status remains pending instead of failed
+01:05 +108 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/tx_history_filter_test.dart: TxHistoryFilter filters by status and kind without mutating entries
+01:05 +109 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/tx_history_filter_test.dart: TxHistoryFilter groups filtered entries by local day newest first
+01:06 +110 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/wallet_backup_payload_test.dart: WalletBackupPayload keeps v1 payloads valid for restore compatibility
+01:06 +111 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/wallet_backup_payload_test.dart: WalletBackupPayload serializes and validates account-aware v2 payloads
+01:06 +112 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/wallet_backup_payload_test.dart: WalletBackupPayload rejects v2 payloads whose account list misses the wallet address
+01:06 +113 -1: C:/Users/gnard/VSCODE/scavium-wallet/test/widget_test.dart: test harness is available
+01:06 +114 -1: Some tests failed.
