@@ -1,4 +1,10 @@
-# Cross-platform Git synchronization scripts
+# Cross-platform repository line endings
+* text=auto eol=lf
+
+# Linux shell scripts
 *.sh text eol=lf
+
+# Windows scripts
 *.ps1 text eol=crlf
 *.bat text eol=crlf
+*.cmd text eol=crlf
