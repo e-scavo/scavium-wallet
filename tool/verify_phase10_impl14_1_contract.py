@@ -4,12 +4,35 @@
 This is not a Flutter analyzer or a runtime Windows test.
 """
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 
 def source(relative):
     return (ROOT / relative).read_text(encoding='utf-8')
+
+
+def native_picker_is_scoped(text: str, picker: str) -> bool:
+    """Check a single picker call is the direct callback of the scoped guard.
+
+    This is deliberately whitespace-tolerant (Dart formatter may break `ref`
+    and chained invocations across lines). Require the actual picker call to
+    occur exactly once, so an unguarded duplicate cannot slip through.
+    This is an offline structural check, not a Dart parser or runtime proof.
+    """
+    calls = {
+        'file': r'\bFilePicker\s*\.\s*platform\s*\.\s*pickFiles\s*\(',
+        'save': r'\bgetSaveLocation\s*\(',
+    }
+    if picker not in calls:
+        raise ValueError(f'Unsupported picker: {picker}')
+    call = calls[picker]
+    guarded = (
+        r'\bref\s*\.\s*read\s*\(\s*nativeFileDialogGuardProvider\s*\)'
+        r'\s*\.\s*runDialog\s*\(\s*\(\s*\)\s*=>\s*' + call
+    )
+    return len(re.findall(call, text)) == 1 and re.search(guarded, text) is not None
 
 
 def verify():
@@ -27,9 +50,9 @@ def verify():
         'picker-expiry-locks': 'Timer(_maximumFocusExemption' in lease and 'onTimeout:' in lease and 'appLockStateControllerProvider.notifier).lock()' in lease,
         'picker-release-finally': 'finally {' in lease and '_activeToken == token' in lease and 'revoke()' in lease,
         'picker-not-reentrant': "throw StateError('A native file dialog is already in progress.')" in lease,
-        'artifact-dialog-scoped': 'nativeFileDialogGuardProvider).runDialog(' in deploy and 'FilePicker.platform.pickFiles(' in deploy,
-        'restore-dialog-scoped': 'nativeFileDialogGuardProvider).runDialog(' in restore and 'FilePicker.platform.pickFiles(' in restore,
-        'export-dialog-scoped': 'nativeFileDialogGuardProvider).runDialog(' in export and 'getSaveLocation(' in export,
+        'artifact-dialog-scoped': native_picker_is_scoped(deploy, 'file'),
+        'restore-dialog-scoped': native_picker_is_scoped(restore, 'file'),
+        'export-dialog-scoped': native_picker_is_scoped(export, 'save'),
         'artifact-mount-guard': 'if (!mounted || files == null) return;' in deploy,
         'restore-mount-guard': 'if (!mounted || result == null' in restore,
         'offline-regressions': all(text in tests for text in ('ordinary focus loss', 'hidden', 'timeout', 'cancel', 'failure', 'inactive')),

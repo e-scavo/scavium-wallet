@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl14.2 verifier-only correction
+
+Base: complete operator ZIP impl14.1 (589 entries); local `flutter analyze` and Flutter focused tests passed. Python impl14.1 checker was 12/15 because of Dart formatter multiline chaining; runtime picker guard code was correct. Impl14.2 updates only structural Python verifier, adds 10 regression tests, docs and manifest; no changes to Dart production, wallet data or Faucet. Manual Windows JSON picker acceptance without any CREATE transaction is next. See `docs/phase10_impl14_2_handoff.md` and `.agent/step10.14.2.md`.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl14.1 native file dialog focus correction
 
 Base: user full `scavium-wallet-10.impl14.implementado.zip`; user already independently compiled and verified Solidity 0.8.30 but found native file picker triggered PIN and rerouted to Home. Impl14.1 scopes `inactive` lifecycle exemption to native file dialogs only (2-minute maximum with hard timeout); hidden, paused, detached and ordinary focus loss still lock. Applies to artifact JSON and backup import/export pickers. No changes to keys, deployment journal, broadcast, Faucet, Flutter dependencies or Mainnet. Require local Flutter analyze/test and manual Windows picker acceptance before proceeding with explicitly approved Testnet deployment. See `docs/phase10_impl14_1_native_picker_focus.md` and `.agent/step10.14.1.md`.
