@@ -55,6 +55,14 @@ void main() {
       expect(await repository.listFor(account: _otherAccount), isEmpty);
       expect(await repository.listFor(account: _account, chainId: 1), isEmpty);
 
+      // Passing a different chain must not remove the default-chain record.
+      await repository.remove(
+        account: _account,
+        contractAddress: _contract,
+        chainId: 1,
+      );
+      expect((await repository.listFor(account: _account)).length, 1);
+
       await repository.saveInspection(
         inspection: _observed(),
         account: _otherAccount,
@@ -115,6 +123,15 @@ void main() {
       final storage = LocalStorageService();
       final repository = TrackedContractRepository(storage);
       final now = DateTime.utc(2026, 12, 8, 15);
+      await expectLater(
+        repository.saveInspection(
+          inspection: _observed(inspectedAt: now),
+          account: _account,
+          chainId: 1,
+          nowUtc: now,
+        ),
+        throwsFormatException,
+      );
       for (final inspection in [
         _observed(chainId: 1, inspectedAt: now),
         _observed(inspectedAt: now.add(const Duration(seconds: 1))),

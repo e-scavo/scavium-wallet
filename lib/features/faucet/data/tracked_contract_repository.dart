@@ -60,14 +60,19 @@ class TrackedContractRepository {
 
   Future<List<TrackedErc20Contract>> listFor({
     required String account,
-    int chainId = AppConfig.current.chainId,
+    int? chainId,
   }) async {
+    // Optional parameter defaults must be compile-time constants in Dart.
+    // Resolve the configured network when the operation is executed instead.
+    final effectiveChainId = chainId ?? AppConfig.current.chainId;
     final normalized = TrackedErc20Contract.normalizeAddress(account);
     await _writeTail;
     final records = await _loadAll();
     return records
         .where(
-          (entry) => entry.trackedBy == normalized && entry.chainId == chainId,
+          (entry) =>
+              entry.trackedBy == normalized &&
+              entry.chainId == effectiveChainId,
         )
         .toList()
       ..sort((a, b) => b.savedAtUtc.compareTo(a.savedAtUtc));
@@ -76,13 +81,14 @@ class TrackedContractRepository {
   Future<TrackedErc20Contract> saveInspection({
     required Erc20ContractInspection inspection,
     required String account,
-    int chainId = AppConfig.current.chainId,
+    int? chainId,
     DateTime? nowUtc,
   }) async {
+    final effectiveChainId = chainId ?? AppConfig.current.chainId;
     final record = TrackedErc20Contract.fromInspection(
       inspection: inspection,
       account: account,
-      expectedChainId: chainId,
+      expectedChainId: effectiveChainId,
       nowUtc: nowUtc ?? DateTime.now().toUtc(),
     );
     return _serialized(() async {
@@ -102,8 +108,9 @@ class TrackedContractRepository {
   Future<void> remove({
     required String account,
     required String contractAddress,
-    int chainId = AppConfig.current.chainId,
+    int? chainId,
   }) async {
+    final effectiveChainId = chainId ?? AppConfig.current.chainId;
     final normalizedAccount = TrackedErc20Contract.normalizeAddress(account);
     final normalizedContract = TrackedErc20Contract.normalizeAddress(
       contractAddress,
@@ -114,7 +121,7 @@ class TrackedContractRepository {
         (record) =>
             record.trackedBy == normalizedAccount &&
             record.contractAddress == normalizedContract &&
-            record.chainId == chainId,
+            record.chainId == effectiveChainId,
       );
       await _saveAll(records);
     });

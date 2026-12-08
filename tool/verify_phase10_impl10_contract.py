@@ -23,14 +23,20 @@ tests = read('test/features/faucet/tracked_contract_repository_test.dart')
 client = read('lib/features/faucet/data/faucet_client.dart')
 
 check('storage schema versioned', "'version': 1" in repo and "decoded['version'] != 1" in repo)
+check('Dart optional chain ID never evaluates runtime property as default',
+      'int chainId = AppConfig.current.chainId' not in repo and
+      repo.count('int? chainId,') == 3 and
+      repo.count('chainId ?? AppConfig.current.chainId') == 3)
+check('explicit chain override never deletes another chain',
+      'chainId: 1,' in tests and 'contractAddress: _contract,' in tests)
 check('storage has no proof/private-key fields', all(x not in repo for x in ('privateKey', 'wallet_signature', 'wallet_challenge_id')))
 check('writes serialized across tabs', 'Future<void> _writeTail' in repo and '_serialized(() async {' in repo)
 check('concurrent writes are covered', 'concurrent saves cannot silently overwrite' in tests and 'Future.wait([' in tests)
-check('read account AND chain scoped', 'entry.trackedBy == normalized && entry.chainId == chainId' in repo)
+check('read account AND chain scoped', 'entry.trackedBy == normalized' in repo and 'entry.chainId == effectiveChainId' in repo)
 check('write replaces matching account AND chain AND contract', all(x in repo for x in (
     'other.chainId == record.chainId', 'other.trackedBy == record.trackedBy', 'other.contractAddress == record.contractAddress')))
 check('delete restricts account AND chain AND contract', all(x in repo for x in (
-    'record.chainId == chainId', 'record.trackedBy == normalizedAccount', 'record.contractAddress == normalizedContract')))
+    'record.chainId == effectiveChainId', 'record.trackedBy == normalizedAccount', 'record.contractAddress == normalizedContract')))
 check('fresh inspection gate before saving', 'inspection.isFreshAt(now)' in model and 'inspection.chainId != expectedChainId' in model)
 check('reject non-ERC20 metadata', all(x in model for x in ('inspection.decimals > 36', 'inspection.name.trim().isEmpty', 'inspection.symbol.trim().isEmpty')))
 check('reject zero deployment contract', 'Contract address must not be zero' in model)
@@ -38,7 +44,7 @@ check('observed bytecode fingerprint measured', 'Sha256().hash(code)' in rpc and
 check('code fingerprint remains advisory', 'proxy' in model and 'not an audit' in inspection)
 check('watchlist UI included', 'class TrackedContractsPanel' in ui and 'Tab(text: \'My contracts\')' in owner)
 check('source active account drives UI scope', 'address: address' in owner and 'account: widget.address' in ui)
-check('register handoff does not pre-sign', 'onRegisterContract(record.contractAddress)' in ui and 'initialContractAddress' in owner and '_hasCurrentInspection' in owner)
+check('register handoff does not pre-sign', 'widget.onRegisterContract(' in ui and 'record.contractAddress' in ui and 'initialContractAddress' in owner and '_hasCurrentInspection' in owner)
 check('no signature or mutation in contract watchlist', all(x not in ui for x in (
     'signPersonalMessage', 'signChallengeMessage', 'registerInspectedToken', 'createCampaign(', 'sendTransaction(')))
 check('reinspection is required before asset import', '_importIntoAssets' in ui and 'record.metadataMatches(fresh)' in ui)

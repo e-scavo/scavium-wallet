@@ -1,3 +1,13 @@
+# SCAVIUM Wallet Phase 10 — impl10.1 corrective subiteration
+
+Current base: full operator ZIP `scavium-wallet-10.impl10.zip` (2026-12-08), corrected by the **impl10.1 partial incremental**. The user reported three errors from `flutter analyze`; no tests were run on impl10 because analyze failed.
+
+Fix: `TrackedContractRepository` now resolves optional Chain ID at runtime in `listFor`, `saveInspection`, and `remove`. Restored the previously omitted watchlist test and offline verifier. Validation here is static 29/29, not Flutter compilation. Next: operator `flutter analyze` plus focal tests (see `docs/phase10_impl10_1_handoff.md`).
+
+Separate **not fixed** startup issues reported from impl8/impl9: Flutter zone mismatch at `bootstrap.dart`, onboarding RenderFlex overflow, and Windows DPAPI `CryptUnprotectData()` failure with an apparent deletion of the secure-storage file. The last is data-loss sensitive. Don't reset local wallet storage or infer race condition without diagnosis. Respect operator's request to defer fixing these in this correction.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl10 contract watchlist and owner workflow
 
 Source of truth: full operator ZIP `scavium-wallet-10.impl9.zip`, delivered 2026-12-08. Operator reports `flutter analyze` and Flutter tests passed on that ZIP; counts/logs for this particular run were not attached. Do not infer live Testnet acceptance. Faucet reference is independently DEV Impl26 PhaseX 6558, untouched.

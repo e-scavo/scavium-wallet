@@ -1,0 +1,30 @@
+PASS: storage schema versioned
+PASS: Dart optional chain ID never evaluates runtime property as default
+PASS: explicit chain override never deletes another chain
+PASS: storage has no proof/private-key fields
+PASS: writes serialized across tabs
+PASS: concurrent writes are covered
+PASS: read account AND chain scoped
+PASS: write replaces matching account AND chain AND contract
+PASS: delete restricts account AND chain AND contract
+PASS: fresh inspection gate before saving
+PASS: reject non-ERC20 metadata
+PASS: reject zero deployment contract
+PASS: observed bytecode fingerprint measured
+PASS: code fingerprint remains advisory
+PASS: watchlist UI included
+PASS: source active account drives UI scope
+PASS: register handoff does not pre-sign
+PASS: no signature or mutation in contract watchlist
+PASS: reinspection is required before asset import
+PASS: unexpected changed source requires confirmation
+PASS: public catalog read only
+PASS: catalog matching filters real ERC20, exact address, symbol, decimals
+PASS: no new admin capability
+PASS: test covers scoped account isolation
+PASS: test covers bad version no silent overwrite
+PASS: test covers inspection expiry
+PASS: test covers spoofed catalog/metadata
+PASS: previous owner register/campaign routes preserved
+PASS: manual commands updated
+VERDICT: 29/29 static checks PASS

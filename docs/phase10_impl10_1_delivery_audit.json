@@ -1,0 +1,25 @@
+{
+  "project": "SCAVIUM Wallet",
+  "implementation": "Phase 10 impl10.1",
+  "source_zip": "scavium-wallet-10.impl10.zip",
+  "source_zip_sha256": "f31a4352431687d141bd456cce76fb94369260fd147be2725f8ad1e2289a4900",
+  "source_files": 519,
+  "changed_existing": [
+    "scavium-wallet/.agent/current.md",
+    "scavium-wallet/lib/features/faucet/data/tracked_contract_repository.dart"
+  ],
+  "new_files_excluding_integrity_records": [
+    "scavium-wallet/.agent/step10.8.1.md",
+    "scavium-wallet/docs/phase10_impl10_1_handoff.md",
+    "scavium-wallet/docs/phase10_impl10_1_static_verification.txt",
+    "scavium-wallet/test/features/faucet/tracked_contract_repository_test.dart",
+    "scavium-wallet/tool/verify_phase10_impl10_contract.py"
+  ],
+  "removed": [],
+  "static_verification": "29/29 PASS (offline, not Flutter/Dart analysis)",
+  "flutter_analyze": "not executed (SDK unavailable); operator previously reported 3 const_eval_property_access errors",
+  "flutter_tests": "not executed (SDK unavailable)",
+  "windows_storage": "not modified; incident documented separately",
+  "faucet_backend": "not modified",
+  "testnet_writes": false
+}
