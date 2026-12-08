@@ -89,4 +89,9 @@ Got dependencies!
 85 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing scavium-wallet...                                     
-No issues found! (ran in 114.3s)
+
+  error - The property 'chainId' can't be accessed on the type 'AppConfig' in a constant expression - lib\features\faucet\data\tracked_contract_repository.dart:63:19 - const_eval_property_access
+  error - The property 'chainId' can't be accessed on the type 'AppConfig' in a constant expression - lib\features\faucet\data\tracked_contract_repository.dart:79:19 - const_eval_property_access
+  error - The property 'chainId' can't be accessed on the type 'AppConfig' in a constant expression - lib\features\faucet\data\tracked_contract_repository.dart:105:19 - const_eval_property_access
+
+3 issues found. (ran in 70.8s)
