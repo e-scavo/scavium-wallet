@@ -138,3 +138,16 @@ python tool/verify_phase10_impl11_contract.py
 ```
 
 No reset, DPAPI file deletion, live funds, remote Faucet writes, or full suite required.
+
+## Phase 10 impl11.1 — Correctivo de rutas y viewport (focal)
+
+```powershell
+flutter analyze
+flutter test test/wallet_entry_small_viewport_test.dart
+flutter test test/wallet_startup_storage_safety_test.dart
+flutter test test/app_route_category_test.dart
+python tool/verify_phase10_impl11_contract.py
+python tool/verify_phase10_impl11_1_contract.py
+```
+
+La prueba completa sigue diferida. No borrar ni recrear almacenamiento seguro por errores del frontend.

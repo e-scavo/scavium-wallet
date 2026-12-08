@@ -1,0 +1,60 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "11.1",
+  "kind": "corrective incremental",
+  "base_zip": "scavium-wallet-10.impl11.implementado.zip",
+  "base_sha256": "bd8669495a13952eda9dd6252703298f09ce9ffc3a3af65a0e14425a00eabf6c",
+  "change_summary": "Restore OnboardingScreen, scroll correct WalletEntryScreen, targeted regression and verifier",
+  "files_changed_from_base": [
+    ".agent/commands.md",
+    ".agent/step10.11.1.md",
+    "docs/phase10_impl11_1_handoff.md",
+    "docs/phase10_impl11_1_static_verification.txt",
+    "lib/features/onboarding/presentation/onboarding_screen.dart",
+    "lib/features/onboarding/presentation/wallet_entry_screen.dart",
+    "test/wallet_entry_small_viewport_test.dart",
+    "tool/verify_phase10_impl11_1_contract.py",
+    "docs/phase10_impl11_1_sha256sums.txt",
+    "docs/phase10_impl11_1_delivery_audit.json"
+  ],
+  "baseline_file_count": 536,
+  "original_files_preserved_unchanged": 532,
+  "original_files_modified": [
+    ".agent/commands.md",
+    "lib/features/onboarding/presentation/onboarding_screen.dart",
+    "lib/features/onboarding/presentation/wallet_entry_screen.dart",
+    "test/wallet_entry_small_viewport_test.dart"
+  ],
+  "added_files": [
+    ".agent/step10.11.1.md",
+    "docs/phase10_impl11_1_delivery_audit.json",
+    "docs/phase10_impl11_1_handoff.md",
+    "docs/phase10_impl11_1_sha256sums.txt",
+    "docs/phase10_impl11_1_static_verification.txt",
+    "tool/verify_phase10_impl11_1_contract.py"
+  ],
+  "removed_files": [],
+  "checks_run": [
+    {
+      "name": "historical impl11 static contract",
+      "result": "22/22 PASS"
+    },
+    {
+      "name": "impl11.1 static contract",
+      "result": "13/13 PASS"
+    },
+    {
+      "name": "archive overlay and SHA256",
+      "result": "PASS"
+    }
+  ],
+  "checks_not_run": [
+    "flutter analyze",
+    "Flutter widget tests",
+    "Windows DPAPI runtime acceptance"
+  ],
+  "network_or_funds_modified": false,
+  "faucet_repo_modified": false,
+  "warning": "Static checks do not prove Flutter compilation or Windows storage recovery."
+}

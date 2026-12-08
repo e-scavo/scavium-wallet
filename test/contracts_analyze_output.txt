@@ -1,2 +1,6 @@
 Analyzing scavium-wallet...                                     
-No issues found! (ran in 11.8s)
+
+  error - The name 'OnboardingScreen' isn't a class - lib\app\router\app_router.dart:55:34 - creation_with_non_type
+  error - The name 'WalletEntryScreen' is defined in the libraries 'package:scavium_wallet/features/onboarding/presentation/onboarding_screen.dart' and 'package:scavium_wallet/features/onboarding/presentation/wallet_entry_screen.dart' - lib\app\router\app_router.dart:63:34 - ambiguous_import
+
+2 issues found. (ran in 8.8s)
