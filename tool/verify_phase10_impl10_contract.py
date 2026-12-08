@@ -25,8 +25,9 @@ client = read('lib/features/faucet/data/faucet_client.dart')
 check('storage schema versioned', "'version': 1" in repo and "decoded['version'] != 1" in repo)
 check('Dart optional chain ID never evaluates runtime property as default',
       'int chainId = AppConfig.current.chainId' not in repo and
-      repo.count('int? chainId,') == 3 and
-      repo.count('chainId ?? AppConfig.current.chainId') == 3)
+      repo.count('int? chainId,') >= 3 and
+      repo.count('int? chainId,') ==
+      repo.count('chainId ?? AppConfig.current.chainId'))
 check('explicit chain override never deletes another chain',
       'chainId: 1,' in tests and 'contractAddress: _contract,' in tests)
 check('storage has no proof/private-key fields', all(x not in repo for x in ('privateKey', 'wallet_signature', 'wallet_challenge_id')))

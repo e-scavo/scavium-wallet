@@ -1,3 +1,23 @@
+# SCAVIUM Wallet Phase 10 — impl16 (2026-12-08)
+
+Base ZIP completo impl15.1 validado localmente por el operador. Impl16: historial LOCAL de solicitudes Faucet por cuenta y Chain ID; sin firmas ni challenge IDs persistidos, sin reintentos automáticos. No equivale a estado real de revisión. No backfill de SCTEST1 anterior. Faucet se mantiene en otro chat. Ver `docs/phase10_impl16_handoff.md` y `.agent/step10.16.0.md`.
+
+Pruebas focales Windows (no suite integral):
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/owner_registration_journal_test.dart
+flutter test test/features/faucet/faucet_owner_integration_test.dart
+flutter test test/features/faucet/tracked_contract_repository_test.dart
+python tool/verify_phase10_impl16_contract.py
+python tool/verify_phase10_impl15_contract.py
+python tool/verify_phase10_impl15_1_presence.py
+```
+
+El test de watchlist `test/features/faucet/tracked_contract_repository_test.dart` sigue siendo parte de los comandos históricos de impl10.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl15.1 (2026-12-08)
 
 Base: ZIP completo impl15 del operador. Correctivo de paquete, NO de logica de Wallet: restaurado el test de foco `test/lock_return_and_focus_test.dart` que faltaba; verificador de presencia de manifiesto incluido. Impl15 historico 25/25 PASS y impl14.1 15/15 PASS tras restaurar el archivo. Pruebas Flutter de ese test pendientes en Windows. Ver `docs/phase10_impl15_1_handoff.md` y `.agent/step10.15.1.md`.

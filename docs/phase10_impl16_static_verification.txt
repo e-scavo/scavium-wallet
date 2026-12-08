@@ -1,0 +1,53 @@
+SCAVIUM Wallet Phase 10 impl16 - offline focused verification
+Flutter/Dart: unavailable in this environment (no compilation claimed)
+=== verifier 6 ===
+INFO: independent Faucet cross-source checks skipped (supply --faucet-root)
+VERDICT: 23/23 static checks PASS
+=== verifier 9 ===
+INFO: independent backend cross-checks skipped (pass --faucet-root)
+VERDICT: 26/26 static checks PASS
+=== verifier 10 ===
+PASS: manual commands updated
+VERDICT: 29/29 static checks PASS
+=== verifier 11 ===
+PASS: no-automatic-clear-wallet-flags
+impl11 checks: 22/22 PASS
+=== verifier 11_1 ===
+PASS: no-secure-storage-edits-in-scope
+impl11.1 checks: 13/13 PASS
+=== verifier 12 ===
+PASS: tests-added
+impl12 static checks: 20/20 PASS
+=== verifier 12_1 ===
+PASS: no-deprecated-use-in-code
+impl12.1 static checks: 8/8 PASS
+=== verifier 13 ===
+PASS: compiler-tamper-test
+impl13 structural checks: 27/27 PASS
+=== verifier 13_1 ===
+PASS: rejects-nonjournal-callback
+impl13.1 checks: 6/6 PASS
+=== verifier 14 ===
+PASS: handoff-present
+impl14 static checks: 21/21 PASS
+=== verifier 14_1 ===
+PASS: handoff
+impl14.1 checks: 15/15 PASS
+=== verifier 14_2 ===
+PASS: handoff-and-manifest
+impl14.2 checks: 3/3 PASS
+=== verifier 15 ===
+PASS: handoff
+impl15 structural checks: 25/25 PASS
+=== verifier 16 ===
+PASS: documentation
+impl16 static checks: 26/26 PASS
+=== impl15.1 presence ===
+PASS: 18/18 impl15 manifest files present in working tree
+=== Python contract tests ===
+test_wrong_provider_rejected (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_wrong_provider_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.005s
+
+OK

@@ -6,6 +6,9 @@ import 'package:scavium_wallet/features/assets/data/token_registry_repository_im
 import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
 import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspection.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
+import 'package:scavium_wallet/features/faucet/application/owner_registration_recorder.dart';
+import 'package:scavium_wallet/features/faucet/data/owner_registration_journal.dart';
+import 'package:scavium_wallet/features/faucet/presentation/owner_registration_history_panel.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
@@ -254,6 +257,7 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
   bool _busy = false;
   bool _inspecting = false;
   bool _importing = false;
+  int _historyVersion = 0;
   Erc20ContractInspection? _inspection;
   String? _inspectionError;
 
@@ -444,6 +448,7 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
       return;
     }
     setState(() => _busy = true);
+    String? submittedContract;
     try {
       // Capture the exact submitted contract before async signing/network work.
       // Users can edit the form while the request is in flight.
@@ -457,12 +462,44 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
         claimAmountWei: _amount.text.trim(),
         dailyBudgetWei: _budget.text.trim(),
       );
+      submittedContract = request.contractAddress;
       final inspected = _inspection;
-      if (inspected == null) {
-        return;
+      if (inspected == null) return;
+      // Avoid accidental duplicate owner submissions. An explicit repeat is
+      // possible, but we never replay a signed request automatically.
+      final earlier = await ref
+          .read(ownerRegistrationJournalProvider)
+          .listFor(account: widget.address);
+      if (!mounted) return;
+      if (earlier.any(
+        (row) => row.tokenId == request.tokenId && row.needsReview,
+      )) {
+        final retry = await showDialog<bool>(
+          context: context,
+          builder:
+              (context) => AlertDialog(
+                title: const Text('Previous registration attempt'),
+                content: const Text(
+                  'A request for this token ID may already be '
+                  'at Faucet. Check its status before sending another signed '
+                  'request. Submit again only if you explicitly intend to.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Submit again'),
+                  ),
+                ],
+              ),
+        );
+        if (!mounted || retry != true) return;
       }
       final result = await ref
-          .read(faucetOwnerRepositoryProvider)
+          .read(ownerRegistrationRecorderProvider)
           .registerInspectedToken(request, inspected);
       if (!mounted) {
         return;
@@ -477,12 +514,31 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
       );
     } catch (error) {
       if (mounted) {
+        if (error is OwnerRegistrationReceiptWriteFailure) {
+          setState(() {
+            _last = error.response;
+            _lastSubmittedContract = submittedContract;
+            _listedInPublicCatalog = null;
+          });
+        }
+        final message =
+            error is OwnerRegistrationReceiptWriteFailure
+                ? 'Faucet replied, but the local receipt could not be saved. '
+                    'Keep the request ID shown and do not resubmit automatically.'
+                : 'Unable to confirm registration. If the HTTP operation was started, '
+                    'the outcome may be uncertain. Check local history and Faucet '
+                    'before submitting again. ${_ownerActionMessage(error)}';
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(_ownerActionMessage(error))));
+        ).showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _historyVersion++;
+        });
+      }
     }
   }
 
@@ -748,6 +804,13 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
             ],
           ],
         ),
+      ),
+      const SizedBox(height: 12),
+      OwnerRegistrationHistoryPanel(
+        key: ValueKey(
+          'registration-history-${widget.address}-$_historyVersion',
+        ),
+        account: widget.address,
       ),
     ],
   );

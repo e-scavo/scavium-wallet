@@ -46,7 +46,9 @@ check('no precision-unsafe big.Int conversion', 'value is String && validOwnerWe
 check('owner route wired into protected route table', 'RouteNames.faucetOwner' in router and "faucetOwner = '/faucet/owner'" in route_names)
 check('Dashboard owner quick action', 'RouteNames.faucetOwner' in text('lib/features/home/presentation/home_screen.dart'))
 check('existing claim proof preserved', 'FaucetClaimResponse' in claim and '_claimWithProof' in claim)
-check('operator review message', 'subject to Faucet approval' in ui)
+check('operator review message', ('subject to Faucet approval' in ui or
+                                  'may hold registrations' in ui) and
+      'does not guarantee public distribution or curation' in ui)
 check('owner registration tests present', 'repo.registerToken(' in text('test/features/faucet/faucet_owner_integration_test.dart'))
 
 if args.faucet_root:

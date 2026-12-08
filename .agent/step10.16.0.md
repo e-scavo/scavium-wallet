@@ -1,0 +1,3 @@
+# Phase 10 — impl16 — Owner registration history and uncertainty
+
+Base: complete Wallet impl15.1. New owner-registration attempt journal per account/chain; save an unresolved attempt before proof and HTTP, then store the exact backend reply. No automatic replay, no secret proof persistence, fail closed on invalid local storage. Expose read-only history and catalog membership checks in Wallet owner screen. Keep Faucet backend separate. Deliver cumulative partial ZIP with SHA256. Run targeted local tests and historical static guards; require operator Flutter/Windows validation before acceptance. Details: `docs/phase10_impl16_handoff.md`.
