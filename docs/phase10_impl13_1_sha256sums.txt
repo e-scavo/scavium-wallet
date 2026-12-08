@@ -1,0 +1,9 @@
+# SCAVIUM Wallet Phase 10 impl13.1 — changed/new file SHA256 (excluding this manifest)
+# Apply to original impl13 tree; no deletion.
+b5ecc6213db8eef202e0eae8924d31172b20e32ce52dd1f1c69b703b3e3ba9bd  .agent/commands.md
+89a89f0c41b64599d25e866af039b50de69bf7fe714dd93ec51c4bbb47653210  .agent/current.md
+4d07e90b212b1dcf06ee54a8ab0ad9fcd1f6a45e34aae4c925928334d1f15875  .agent/step10.13.1.md
+29c9f5a5e582c8be3bc42528e8e2ddce86fe318e91b213f5c53cf20fd6bee43f  docs/phase10_impl13_1_handoff.md
+ee6fb242ba8ce99cc2e729fc99ca5577e6de40cb2c4f8708a789e9d034d95ae8  test/features/contracts/test_verify_impl13_structure.py
+26de1728ac84181b8bd2fd891787238373957911568885528401af50391af169  tool/verify_phase10_impl13_1_contract.py
+307777e073d7ae685329465f87e6e4e4e32a7f8434fd33d4e87ccc7f3de1648e  tool/verify_phase10_impl13_contract.py

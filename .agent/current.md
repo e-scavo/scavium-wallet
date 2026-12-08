@@ -1,3 +1,15 @@
+# SCAVIUM Wallet Phase 10 — impl13.1 verification correction
+
+Base: complete operator-provided `scavium-wallet-10.impl13.implementado.zip`.
+`flutter analyze` clean, 12 Flutter tests and 3 Python tests passed;
+`verify_phase10_impl13_contract.py` had a single FALSE NEGATIVE from Dart
+line wrapping. Impl13.1 fixes only the structural checker, adds negative
+regression tests and preserves all runtime code. See
+`docs/phase10_impl13_1_handoff.md` and `.agent/step10.13.1.md`. Testnet CREATE,
+trusted Solidity compilation and Windows DPAPI acceptance are still pending.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl13 deterministic deployment recovery
 
 Base: full operator ZIP `scavium-wallet-10.impl12.1.implementado.zip`.

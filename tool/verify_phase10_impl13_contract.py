@@ -4,9 +4,29 @@
 This is not a Dart compiler or an on-chain acceptance test.
 """
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def has_signed_journal_ack(source: str) -> bool:
+    """Detect the exact signed-hash journal callback across Dart formatting.
+
+    This is a static shape check, not a proof of runtime crash durability.
+    Enforce the state and hash binding rather than one fragile text layout.
+    """
+    return re.search(
+        r"\bonSignedTransactionReady\s*:\s*"
+        r"\(\s*signedHash\s*\)\s*=>\s*"
+        r"journal\s*\.\s*transition\s*\(\s*"
+        r"id\s*:\s*record\s*\.\s*id\s*,\s*"
+        r"state\s*:\s*'signed'\s*,\s*"
+        r"txHash\s*:\s*signedHash\s*,?\s*\)",
+        source,
+    ) is not None
+
+
 def body(path):
     return (ROOT / path).read_text(encoding='utf-8')
 
@@ -29,7 +49,7 @@ checks = {
     'single-raw-send': rpc.count('web3.sendRawTransaction(signed)') == 1,
     'mismatched-rpc-hash-blocked': 'rpcHash.toLowerCase() != predictedHash.toLowerCase()' in rpc,
     'read-transaction-chain-guard': 'Wrong chain for deployment transaction' in rpc,
-    'journal-hash-before-broadcast': 'onSignedTransactionReady: (signedHash) => journal.transition(' in coordinator,
+    'journal-hash-before-broadcast': has_signed_journal_ack(coordinator),
     'signed-hash-required': "if (state == 'signed' && txHash == null)" in journal,
     'hash-cannot-be-replaced': 'Cannot replace the signed transaction hash' in journal,
     'signed-and-review-block-duplicates': "state == 'signed'" in record and "state == 'review'" in record,
@@ -46,7 +66,8 @@ checks = {
     'tests-for-create-identity': 'matches only the actual CREATE hash' in body('test/features/contracts/contract_deployment_intent_test.dart'),
     'compiler-tamper-test': 'test_artifact_verification_recompiles_and_rejects_rehashed_bytecode' in body('test/features/contracts/test_compile_scavium_erc20.py'),
 }
-for name, passed in checks.items():
-    print(('PASS' if passed else 'FAIL') + ': ' + name)
-print(f'impl13 structural checks: {sum(checks.values())}/{len(checks)} PASS')
-sys.exit(0 if all(checks.values()) else 1)
+if __name__ == '__main__':
+    for name, passed in checks.items():
+        print(('PASS' if passed else 'FAIL') + ': ' + name)
+    print(f'impl13 structural checks: {sum(checks.values())}/{len(checks)} PASS')
+    sys.exit(0 if all(checks.values()) else 1)

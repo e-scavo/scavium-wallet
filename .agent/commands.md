@@ -166,3 +166,17 @@ python tool/verify_phase10_impl13_contract.py
 ```
 
 Optional: with trusted `solc` 0.8.30, verify the reproducible artifact as documented in `docs/phase10_impl13_deployment_recovery.md`. No Testnet transaction, account reset, or broad dependency upgrade is part of these commands.
+
+
+---
+
+## Phase 10 impl13.1 — Verifier-only correction (focused)
+
+```powershell
+python tool/verify_phase10_impl13_contract.py
+python tool/verify_phase10_impl13_1_contract.py
+python -m unittest discover -s test/features/contracts -p "test_*.py" -v
+```
+
+Flutter code was not changed; existing successful `flutter analyze` and
+focused Flutter tests on impl13 remain applicable. No chain writes.
