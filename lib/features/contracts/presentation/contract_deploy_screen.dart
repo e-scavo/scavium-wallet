@@ -236,8 +236,8 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
       );
     } catch (_) {
       _status(
-        'Deployment could have reached the network. The local journal '
-        'must be reviewed before any new attempt. Do NOT retry automatically.',
+        'Deployment outcome is uncertain. Check the transaction hash in the '
+        'local journal; investigate using receipt lookup, never auto-retry.',
       );
     } finally {
       if (mounted) {
@@ -392,8 +392,10 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
           ],
         ),
         const Text(
-          'Stored locally by account and chain. Unknown transactions '
-          'must NOT be retried without independent chain/nonce verification.',
+          'The signed transaction hash is saved before broadcasting. '
+          'If the RPC times out, use Check receipt and contract to investigate '
+          'the known hash. Unresolved or review-required attempts block new '
+          'deployments; NEVER retry them automatically.',
         ),
         if (_journal.isEmpty) const Text('No recorded deployments.'),
         for (final record in _journal)
@@ -416,7 +418,8 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
                     children: [
                       if (record.txHash != null &&
                           !record.isConfirmed &&
-                          record.state != 'reverted')
+                          record.state != 'reverted' &&
+                          record.state != 'not_sent')
                         OutlinedButton(
                           onPressed: _busy ? null : () => _reconcile(record),
                           child: const Text('Check receipt and contract'),

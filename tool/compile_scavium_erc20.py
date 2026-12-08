@@ -59,14 +59,40 @@ def compile_artifact(solc: str, source: bytes) -> dict:
     }
 
 
+def verify_artifact(solc: str, supplied: Path) -> dict:
+    """Independently recompile local pinned source; never trust JSON checksums.
+
+    This checks reproducibility, not contract security. It neither edits the
+    supplied file nor needs private keys or a network connection.
+    """
+    reference = compile_artifact(solc, SOURCE.read_bytes())
+    claimed = json.loads(supplied.read_text(encoding='utf-8'))
+    if not isinstance(claimed, dict):
+        raise ValueError('Artifact must be a JSON object')
+    for key in ('format', 'template', 'compiler', 'evm_version',
+                'source_sha256', 'bytecode_sha256', 'creation_bytecode', 'abi'):
+        if claimed.get(key) != reference[key]:
+            raise ValueError(f'Artifact does not match local pinned build: {key}')
+    return reference
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--solc', default='solc', help='Path to trusted solc 0.8.30 binary')
     parser.add_argument('--output', type=Path, default=ROOT / 'build' / 'ScaviumFixedSupplyERC20.artifact.json')
+    parser.add_argument('--verify-artifact', type=Path, help=(
+        'Recompile pinned source and compare supplied artifact; NEVER write or deploy'))
     args = parser.parse_args()
     try:
+        if args.verify_artifact is not None:
+            reference = verify_artifact(args.solc, args.verify_artifact)
+            print('PASS: artifact matches independently recompiled local template')
+            print('Source SHA256:', reference['source_sha256'])
+            print('Bytecode SHA256:', reference['bytecode_sha256'])
+            return 0
         artifact = compile_artifact(args.solc, SOURCE.read_bytes())
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as err:
+    except (OSError, ValueError, KeyError, json.JSONDecodeError,
+            subprocess.SubprocessError) as err:
         print(f'Build failed (no output written): {err}', file=sys.stderr)
         return 1
     args.output.parent.mkdir(parents=True, exist_ok=True)

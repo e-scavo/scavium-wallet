@@ -151,3 +151,18 @@ python tool/verify_phase10_impl11_1_contract.py
 ```
 
 La prueba completa sigue diferida. No borrar ni recrear almacenamiento seguro por errores del frontend.
+
+---
+
+## Phase 10 impl13 — Targeted validation (operator only)
+
+```powershell
+flutter analyze
+flutter test test/features/contracts/contract_deployment_repository_test.dart test/features/contracts/contract_deployment_intent_test.dart test/features/contracts/erc20_deployment_artifact_test.dart
+python -m unittest discover -s test/features/contracts -p "test_*.py" -v
+python tool/verify_phase10_impl12_contract.py
+python tool/verify_phase10_impl12_1_contract.py
+python tool/verify_phase10_impl13_contract.py
+```
+
+Optional: with trusted `solc` 0.8.30, verify the reproducible artifact as documented in `docs/phase10_impl13_deployment_recovery.md`. No Testnet transaction, account reset, or broad dependency upgrade is part of these commands.

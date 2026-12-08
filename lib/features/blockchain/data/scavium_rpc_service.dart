@@ -853,11 +853,13 @@ class ScaviumRpcService {
   }
 
   /// Signs and broadcasts exactly once; no failover/retry of a signed write.
-  /// A timeout may mean the transaction was accepted: do not automatically
-  /// retry, even when no transaction hash has been returned.
+  /// The canonical signed transaction hash MUST be durably acknowledged in
+  /// the local journal before the sole network write. A timeout is ambiguous
+  /// but can now be investigated by this known hash without sending again.
   Future<String> broadcastContractDeployment({
     required ContractDeploymentQuote quote,
     required Uint8List creationPayload,
+    required Future<void> Function(String txHash) onSignedTransactionReady,
   }) async {
     if (_contractDeploymentInFlight) {
       throw StateError('Another contract deployment is in flight');
@@ -907,10 +909,9 @@ class ScaviumRpcService {
         if ((await web3.getBalance(sender)).getInWei < quote.maximumFeeWei) {
           throw StateError('SCV balance is below the quoted maximum fee');
         }
-        // No address means CREATE, not a transfer. Never embed seed, PIN or
-        // private key in data, logs, receipts, or local deployment records.
-        broadcastStarted = true;
-        return web3.sendTransaction(
+        // No address means CREATE, not a transfer. Sign exactly this
+        // chain/nonce/gas/payload; never store the raw signed transaction.
+        final signed = await web3.signTransaction(
           credentials,
           Transaction(
             from: sender,
@@ -923,6 +924,17 @@ class ScaviumRpcService {
           chainId: quote.chainId,
           fetchChainIdFromNetworkId: false,
         );
+        final predictedHash = '0x${bytesToHex(keccak256(signed))}';
+        // If this acknowledgement fails, the transaction is NOT sent.
+        await onSignedTransactionReady(predictedHash);
+        broadcastStarted = true;
+        final rpcHash = await web3.sendRawTransaction(signed);
+        if (rpcHash.toLowerCase() != predictedHash.toLowerCase()) {
+          // The node response contradicts the locally signed bytes.
+          // Never replay to investigate: leave the signed hash for review.
+          throw StateError('RPC returned an unexpected transaction hash');
+        }
+        return predictedHash;
       });
     } catch (_) {
       if (!broadcastStarted) {
@@ -932,6 +944,19 @@ class ScaviumRpcService {
     } finally {
       _contractDeploymentInFlight = false;
     }
+  }
+
+  /// Read-only signed CREATE transaction lookup. Receipt alone is insufficient
+  /// to establish which payload/nonce/account actually created a contract.
+  Future<TransactionInformation?> getDeploymentTransaction(
+    String txHash,
+  ) async {
+    return _executeReadWithFallback((web3) async {
+      if (await web3.getChainId() != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('Wrong chain for deployment transaction');
+      }
+      return web3.getTransactionByHash(txHash);
+    });
   }
 
   /// Receipt lookup for deployment acceptance: fail closed on wrong chain.

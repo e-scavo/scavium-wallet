@@ -32,7 +32,9 @@ class ContractDeploymentRepository {
     );
     if (raw == null) return [];
     final json = jsonDecode(raw);
-    if (json is! Map || json['version'] != 1 || json['items'] is! List) {
+    if (json is! Map ||
+        (json['version'] != 1 && json['version'] != 2) ||
+        json['items'] is! List) {
       throw const FormatException('Unsupported contract deployment journal');
     }
     return (json['items'] as List).map((value) {
@@ -45,7 +47,7 @@ class ContractDeploymentRepository {
 
   Future<void> _save(List<ContractDeploymentRecord> items) async {
     final encoded = jsonEncode({
-      'version': 1,
+      'version': 2,
       'items': items.map((e) => e.toJson()).toList(),
     });
     await storage.setString(StorageKeys.contractDeploymentJournalJson, encoded);
@@ -104,7 +106,10 @@ class ContractDeploymentRepository {
     if (index < 0) throw StateError('Deployment journal entry not found');
     final previous = items[index];
     final allowed = <String, Set<String>>{
-      'prepared': {'not_sent', 'unknown', 'submitted'},
+      // Historical prepared/unknown records without hashes remain readable.
+      // New transactions MUST record their signed hash before the send.
+      'prepared': {'not_sent', 'signed', 'unknown', 'submitted'},
+      'signed': {'not_sent', 'unknown', 'submitted', 'review'},
       'unknown': {'submitted', 'review'},
       'submitted': {'submitted', 'confirmed', 'reverted', 'review'},
       'review': {'review', 'confirmed', 'reverted'},
@@ -114,6 +119,15 @@ class ContractDeploymentRepository {
     };
     if (!(allowed[previous.state]?.contains(state) ?? false)) {
       throw StateError('Invalid deployment journal state transition');
+    }
+    // A recorded hash cannot be silently replaced by a different hash.
+    if (previous.txHash != null &&
+        txHash != null &&
+        previous.txHash!.toLowerCase() != txHash.toLowerCase()) {
+      throw StateError('Cannot replace the signed transaction hash');
+    }
+    if (state == 'signed' && txHash == null) {
+      throw StateError('Signed transaction requires pre-broadcast hash');
     }
     final updated = previous.copyWith(
       state: state,

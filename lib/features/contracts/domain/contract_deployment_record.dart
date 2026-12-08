@@ -36,7 +36,11 @@ class ContractDeploymentRecord {
   });
 
   bool get unresolved =>
-      state == 'prepared' || state == 'unknown' || state == 'submitted';
+      state == 'prepared' ||
+      state == 'signed' ||
+      state == 'unknown' ||
+      state == 'submitted' ||
+      state == 'review';
   bool get isConfirmed => state == 'confirmed' && contractAddress != null;
 
   ContractDeploymentRecord copyWith({
@@ -118,6 +122,7 @@ class ContractDeploymentRecord {
         state is! String ||
         !{
           'prepared',
+          'signed',
           'not_sent',
           'unknown',
           'submitted',
@@ -131,7 +136,12 @@ class ContractDeploymentRecord {
         (contractAddress != null &&
             (contractAddress is! String ||
                 !TokenInfo.isValidContractAddress(contractAddress))) ||
-        (state == 'confirmed' && (txHash == null || contractAddress == null)) ||
+        ((state == 'signed' ||
+                state == 'submitted' ||
+                state == 'confirmed' ||
+                state == 'reverted') &&
+            txHash == null) ||
+        (state == 'confirmed' && contractAddress == null) ||
         createdAt == null) {
       throw const FormatException('Invalid local deployment journal record');
     }

@@ -1,0 +1,8 @@
+# SCAVIUM Wallet — Phase 10 impl13 continuity
+
+- **Exact base:** complete operator ZIP `scavium-wallet-10.impl12.1.implementado.zip`. User ran `flutter analyze` (no issues), 8/8 focused Flutter tests, historical verifiers 20/20 and 8/8 PASS. This validates impl12.1, **not impl13**.
+- **impl13 functional scope:** deterministic pre-broadcast signed transaction hash persisted before a single `sendRawTransaction`; unknown-result reconciliation by hash, on-chain transaction intent verification (account/nonce/CREATE/value/input payload), fail-closed review, journal v1-read/v2-write; read-only recompilation comparison for Solidity artifact provenance.
+- **External calls:** absolutely no real network writes, Faucet changes, key migrations, solc builds, or Flutter builds were performed. No compiled bytecode bundled. See `docs/phase10_impl13_deployment_recovery.md`.
+- **Test evidence:** Python mocked compiler tests and static contract verifiers executed; Flutter/Dart SDK and solc missing in this environment, so pending local `flutter analyze`, focused Dart tests, real solc build and Windows acceptance.
+- **Priority after impl13:** first validate analyze/tests and Windows persistence. Independently compile and review source/ABI/bytecode; do not perform Testnet CREATE absent separate explicit authorization. Then complete deploy->register->campaign integration, while provisional listing backend remains in independent Faucet PhaseX 6559+.
+- **Operational caution:** never downgrade a journal v2 install to impl12.1; don't erase or reset the journal or secure-storage DPAPI file. Don't auto-resubmit an uncertain transaction.

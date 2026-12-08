@@ -115,4 +115,72 @@ void main() {
       expect((await repo.listFor(_account)).single.state, 'unknown');
     },
   );
+  test(
+    'reads historical v1 and upgrades only when safely writing v2',
+    () async {
+      final storage = LocalStorageService();
+      final legacy = jsonEncode({
+        'version': 1,
+        'items': [_prepared().toJson()],
+      });
+      await storage.setString(
+        StorageKeys.contractDeploymentJournalJson,
+        legacy,
+      );
+      final repo = ContractDeploymentRepository(storage);
+      expect((await repo.listFor(_account)).single.state, 'prepared');
+      expect(
+        await storage.getString(StorageKeys.contractDeploymentJournalJson),
+        legacy,
+      );
+      await repo.transition(id: _prepared().id, state: 'not_sent');
+      final newData =
+          jsonDecode(
+                (await storage.getString(
+                  StorageKeys.contractDeploymentJournalJson,
+                ))!,
+              )
+              as Map<String, dynamic>;
+      expect(newData['version'], 2);
+      expect((await repo.listFor(_account)).single.state, 'not_sent');
+    },
+  );
+
+  test(
+    'signed hash survives timeout and cannot be replaced or cleared',
+    () async {
+      final repo = ContractDeploymentRepository(LocalStorageService());
+      final record = _prepared();
+      await repo.prepare(record);
+      await repo.transition(id: record.id, state: 'signed', txHash: _tx);
+      expect((await repo.listFor(_account)).single.txHash, _tx);
+      await expectLater(repo.prepare(_prepared(id: 3)), throwsStateError);
+      await repo.transition(id: record.id, state: 'unknown');
+      expect((await repo.listFor(_account)).single.txHash, _tx);
+      await expectLater(
+        repo.transition(
+          id: record.id,
+          state: 'submitted',
+          txHash: '0x${List.filled(64, 'b').join()}',
+        ),
+        throwsStateError,
+      );
+      await repo.transition(id: record.id, state: 'submitted', txHash: _tx);
+      expect((await repo.listFor(_account)).single.state, 'submitted');
+    },
+  );
+
+  test('review remains unresolved; signed needs hash', () async {
+    final repo = ContractDeploymentRepository(LocalStorageService());
+    final record = _prepared();
+    await repo.prepare(record);
+    await expectLater(
+      repo.transition(id: record.id, state: 'signed'),
+      throwsStateError,
+    );
+    await repo.transition(id: record.id, state: 'signed', txHash: _tx);
+    await repo.transition(id: record.id, state: 'review');
+    await expectLater(repo.prepare(_prepared(id: 3)), throwsStateError);
+    expect((await repo.listFor(_account)).single.unresolved, isTrue);
+  });
 }

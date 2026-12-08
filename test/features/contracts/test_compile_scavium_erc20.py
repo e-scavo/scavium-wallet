@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -44,6 +45,34 @@ class CompilerContractTest(unittest.TestCase):
                 'Completed', (), {'stdout': 'Version: 0.8.31+commit.12345678'})()):
             with self.assertRaises(ValueError):
                 compiler.compile_artifact('solc', b'pragma solidity 0.8.30;')
+
+    def test_artifact_verification_recompiles_and_rejects_rehashed_bytecode(self):
+        source = compiler.SOURCE.read_bytes()
+        code = '60' * 100
+        def fake_run(args, **kw):
+            if '--version' in args:
+                return type('Completed', (), {'stdout': 'Version: 0.8.30+commit.73712a01'})()
+            output = {'contracts': {compiler.SOURCE.name: {
+                compiler.CONTRACT: {'abi': [{'type': 'constructor', 'inputs': []}],
+                                    'evm': {'bytecode': {'object': code}}}}}}
+            return type('Completed', (), {'stdout': json.dumps(output)})()
+
+        with TemporaryDirectory() as temporary, patch.object(
+            compiler.subprocess, 'run', side_effect=fake_run
+        ):
+            path = Path(temporary) / 'candidate.json'
+            good = compiler.compile_artifact('solc', source)
+            path.write_text(json.dumps(good), encoding='utf-8')
+            self.assertEqual(compiler.verify_artifact('solc', path), good)
+            tampered = dict(good)
+            tampered['creation_bytecode'] = '0x' + '61' * 100
+            tampered['bytecode_sha256'] = hashlib.sha256(bytes.fromhex('61' * 100)).hexdigest()
+            path.write_text(json.dumps(tampered), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'does not match'):
+                compiler.verify_artifact('solc', path)
+            path.write_text('{invalid', encoding='utf-8')
+            with self.assertRaises(ValueError):
+                compiler.verify_artifact('solc', path)
 
 
 if __name__ == '__main__':

@@ -1,3 +1,10 @@
+# SCAVIUM Wallet Phase 10 — impl13 deterministic deployment recovery
+
+Base: full operator ZIP `scavium-wallet-10.impl12.1.implementado.zip`.
+Owner-reported `flutter analyze` clean, Flutter contract tests 8/8 PASS, static impl12 20/20 and impl12.1 8/8 PASS. The **impl13** code adds a signed transaction hash before the only CREATE broadcast, safer read-only transaction+receipt verification, v1-read/v2-write journal and offline bytecode recompilation comparison. See `docs/phase10_impl13_deployment_recovery.md` and `.agent/step10.13.0.md`. Not yet compiled or accepted on Testnet. No live chain writes authorized. Do not downgrade v2 journals or erase Windows DPAPI storage. Next: focused local analyze/tests, trusted solc verification, Windows restart acceptance, then separately approved Testnet deployment.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl11 Windows bootstrap and wallet storage safety
 
 **Base confirmed**: full operator ZIP `scavium-wallet-10.impl10.1.implementado.zip` (2026-12-08). Operator reported clean `flutter analyze` and Flutter tests **126/126 PASS** on impl10.1. This is not impl11 acceptance.

@@ -10,6 +10,7 @@ import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart
 import 'package:scavium_wallet/features/contracts/data/contract_deployment_repository.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_quote.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_record.dart';
+import 'package:scavium_wallet/features/contracts/domain/contract_deployment_intent.dart';
 import 'package:scavium_wallet/features/contracts/domain/erc20_deployment_artifact.dart';
 
 final contractDeploymentCoordinatorProvider =
@@ -83,6 +84,12 @@ class ContractDeploymentCoordinator {
       hash = await rpc.broadcastContractDeployment(
         quote: quote,
         creationPayload: payload,
+        onSignedTransactionReady:
+            (signedHash) => journal.transition(
+              id: record.id,
+              state: 'signed',
+              txHash: signedHash,
+            ),
       );
     } on ContractDeploymentNotSent {
       await journal.transition(id: record.id, state: 'not_sent');
@@ -112,12 +119,41 @@ class ContractDeploymentCoordinator {
     if (record.txHash == null || record.chainId != AppConfig.current.chainId) {
       return record;
     }
-    if (record.state == 'confirmed' || record.state == 'reverted') {
+    if (record.state == 'confirmed' ||
+        record.state == 'reverted' ||
+        record.state == 'not_sent') {
       return record;
+    }
+    // Verify that the RPC transaction matches our original CREATE intent.
+    // Do not trust a successful receipt or matching ERC-20 metadata alone.
+    final transaction = await rpc.getDeploymentTransaction(record.txHash!);
+    if (transaction == null) return record;
+    final matchingIntent = await ContractDeploymentIntent.matches(
+      record: record,
+      txHash: transaction.hash,
+      from: transaction.from.hex,
+      createsContract: transaction.to == null,
+      nonce: transaction.nonce,
+      valueWei: transaction.value.getInWei,
+      creationPayload: transaction.input,
+    );
+    if (!matchingIntent) {
+      await journal.transition(id: record.id, state: 'review');
+      return record.copyWith(state: 'review');
+    }
+    var current = record;
+    if (record.state == 'signed' || record.state == 'unknown') {
+      await journal.transition(id: record.id, state: 'submitted');
+      current = record.copyWith(state: 'submitted');
     }
     final receipt = await rpc.getDeploymentReceipt(record.txHash!);
     if (receipt == null || receipt.status == null) {
-      return record;
+      return current;
+    }
+    if ('0x${bytesToHex(receipt.transactionHash)}'.toLowerCase() !=
+        record.txHash!.toLowerCase()) {
+      await journal.transition(id: record.id, state: 'review');
+      return record.copyWith(state: 'review');
     }
     if (receipt.status == false) {
       await journal.transition(id: record.id, state: 'reverted');
