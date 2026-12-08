@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl15.1 (2026-12-08)
+
+Base: ZIP completo impl15 del operador. Correctivo de paquete, NO de logica de Wallet: restaurado el test de foco `test/lock_return_and_focus_test.dart` que faltaba; verificador de presencia de manifiesto incluido. Impl15 historico 25/25 PASS y impl14.1 15/15 PASS tras restaurar el archivo. Pruebas Flutter de ese test pendientes en Windows. Ver `docs/phase10_impl15_1_handoff.md` y `.agent/step10.15.1.md`.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl15 (2026-12-08)
 
 Base: ZIP completo impl14.2 recibido del operador; flujo SCTEST1 desplegado en Testnet, inspeccionado y registrado por Wallet con HTTP 202 en Faucet (aún pendiente publicación/curaduría). Impl15 implementa sincronización controlada de CREATE confirmado con My contracts, destino seguro tras desbloquear y tolerancia breve de foco en pantallas no sensibles Windows. No se modifica Faucet ni se envían transacciones. Validación Flutter y aceptación Windows pendientes; ver `docs/phase10_impl15_handoff.md` y `.agent/step10.15.0.md`.

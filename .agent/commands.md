@@ -1,198 +1,90 @@
-# Validation Commands — SCAVIUM Wallet
+# SCAVIUM Wallet Phase 10 — impl15.1 (2026-12-08)
 
-## IMPORTANT
-
-All commands are executed manually by the user.
-
-The agent MUST NOT execute any commands.
+Base: ZIP completo impl15 del operador. Correctivo de paquete, NO de logica de Wallet: restaurado el test de foco `test/lock_return_and_focus_test.dart` que faltaba; verificador de presencia de manifiesto incluido. Impl15 historico 25/25 PASS y impl14.1 15/15 PASS tras restaurar el archivo. Pruebas Flutter de ese test pendientes en Windows. Ver `docs/phase10_impl15_1_handoff.md` y `.agent/step10.15.1.md`.
 
 ---
 
-## Analyze
+# SCAVIUM Wallet Phase 10 — impl15 (2026-12-08)
 
-```bash
-fvm flutter analyze
-```
+Base: ZIP completo impl14.2 recibido del operador; flujo SCTEST1 desplegado en Testnet, inspeccionado y registrado por Wallet con HTTP 202 en Faucet (aún pendiente publicación/curaduría). Impl15 implementa sincronización controlada de CREATE confirmado con My contracts, destino seguro tras desbloquear y tolerancia breve de foco en pantallas no sensibles Windows. No se modifica Faucet ni se envían transacciones. Validación Flutter y aceptación Windows pendientes; ver `docs/phase10_impl15_handoff.md` y `.agent/step10.15.0.md`.
 
 ---
 
-## Scoped Test
+# SCAVIUM Wallet Phase 10 — impl14.2 verifier-only correction
 
-```bash
-fvm flutter test test/settings_screen_test.dart test/theme_mode_selector_test.dart test/theme_mode_preference_test.dart
-```
+Base: complete operator ZIP impl14.1 (589 entries); local `flutter analyze` and Flutter focused tests passed. Python impl14.1 checker was 12/15 because of Dart formatter multiline chaining; runtime picker guard code was correct. Impl14.2 updates only structural Python verifier, adds 10 regression tests, docs and manifest; no changes to Dart production, wallet data or Faucet. Manual Windows JSON picker acceptance without any CREATE transaction is next. See `docs/phase10_impl14_2_handoff.md` and `.agent/step10.14.2.md`.
 
 ---
 
-## Optional Format
+# SCAVIUM Wallet Phase 10 — impl14.1 native file dialog focus correction
 
-```bash
-dart format lib/features/settings/presentation/settings_screen.dart lib/features/settings/presentation/widgets/settings_section_card.dart lib/features/settings/presentation/widgets/theme_mode_selector.dart lib/app/theme/theme_mode_preference.dart test/settings_screen_test.dart test/theme_mode_selector_test.dart test/theme_mode_preference_test.dart
-```
+Base: user full `scavium-wallet-10.impl14.implementado.zip`; user already independently compiled and verified Solidity 0.8.30 but found native file picker triggered PIN and rerouted to Home. Impl14.1 scopes `inactive` lifecycle exemption to native file dialogs only (2-minute maximum with hard timeout); hidden, paused, detached and ordinary focus loss still lock. Applies to artifact JSON and backup import/export pickers. No changes to keys, deployment journal, broadcast, Faucet, Flutter dependencies or Mainnet. Require local Flutter analyze/test and manual Windows picker acceptance before proceeding with explicitly approved Testnet deployment. See `docs/phase10_impl14_1_native_picker_focus.md` and `.agent/step10.14.1.md`.
 
 ---
 
-## Full Test (only at phase closure)
+# SCAVIUM Wallet Phase 10 — impl14 deterministic CREATE acceptance
 
-```bash
-fvm flutter test
-```
+Source of truth: complete user ZIP `scavium-wallet-10.impl13.1.implementado.zip` (575 entries). User reports impl13/13.1 verifiers 27/27 and 6/6 PASS plus 8/8 Python tests; Flutter impl13 analyze and 12/12 focused tests passed previously. Impl14 adds independent deterministic CREATE receipt-address checking and fixed-supply on-chain totalSupply matching before local confirmation and Faucet handoff. No new signing, broadcast, Faucet endpoint or key-storage change. Offline static verification only in assistant environment; Flutter and solc missing, Testnet live deployment not authorized. See `docs/phase10_impl14_deployment_acceptance.md` and `.agent/step10.14.0.md`. Never silently retry a signed or unresolved deployment; protect Windows DPAPI data.
 
 ---
 
-## Fallback
+# SCAVIUM Wallet Phase 10 — impl13.1 verification correction
 
-```bash
-fvm flutter test test/settings_screen_test.dart
-fvm flutter test test/theme_mode_selector_test.dart
-fvm flutter test test/theme_mode_preference_test.dart
-```
-
----
-
-## Git — Accumulative Phase Branch
-
-```bash
-git checkout main
-git pull
-git checkout -b phase-9.6-settings-about-ux-alignment
-
-git status
-git add <modified-files>
-git commit -m "Phase 9.6 settings and about UX alignment"
-
-git checkout main
-git pull
-git merge phase-9.6-settings-about-ux-alignment
-git branch -d phase-9.6-settings-about-ux-alignment
-```
+Base: complete operator-provided `scavium-wallet-10.impl13.implementado.zip`.
+`flutter analyze` clean, 12 Flutter tests and 3 Python tests passed;
+`verify_phase10_impl13_contract.py` had a single FALSE NEGATIVE from Dart
+line wrapping. Impl13.1 fixes only the structural checker, adds negative
+regression tests and preserves all runtime code. See
+`docs/phase10_impl13_1_handoff.md` and `.agent/step10.13.1.md`. Testnet CREATE,
+trusted Solidity compilation and Windows DPAPI acceptance are still pending.
 
 ---
 
-## Phase 10 impl6 — Owner Faucet focused validation (manual)
+# SCAVIUM Wallet Phase 10 — impl13 deterministic deployment recovery
 
-```bash
-flutter analyze
-flutter test test/features/faucet/faucet_owner_integration_test.dart
-flutter test test/features/faucet/ test/app_route_category_test.dart
-python3 tool/verify_phase10_impl6_contract.py --faucet-root ../scavium-netgen
-```
-
-The full test suite is deferred unless agreed. No Testnet writes, deployments or administrative operations are authorized by these commands. The old Phase 9 examples above remain historical and are not the current work target; read `.agent/current.md`.
-
+Base: full operator ZIP `scavium-wallet-10.impl12.1.implementado.zip`.
+Owner-reported `flutter analyze` clean, Flutter contract tests 8/8 PASS, static impl12 20/20 and impl12.1 8/8 PASS. The **impl13** code adds a signed transaction hash before the only CREATE broadcast, safer read-only transaction+receipt verification, v1-read/v2-write journal and offline bytecode recompilation comparison. See `docs/phase10_impl13_deployment_recovery.md` and `.agent/step10.13.0.md`. Not yet compiled or accepted on Testnet. No live chain writes authorized. Do not downgrade v2 journals or erase Windows DPAPI storage. Next: focused local analyze/tests, trusted solc verification, Windows restart acceptance, then separately approved Testnet deployment.
 
 ---
 
-## Phase 10 impl8 — Focused validation, manual operator commands
+# SCAVIUM Wallet Phase 10 — impl11 Windows bootstrap and wallet storage safety
 
-```bash
-flutter analyze
-flutter test test/app_theme_tokens_test.dart
-flutter test test/features/faucet/faucet_owner_integration_test.dart
-flutter test test/features/faucet/ test/app_route_category_test.dart
-```
+**Base confirmed**: full operator ZIP `scavium-wallet-10.impl10.1.implementado.zip` (2026-12-08). Operator reported clean `flutter analyze` and Flutter tests **126/126 PASS** on impl10.1. This is not impl11 acceptance.
 
-No general suite or Testnet write is requested by this incremental.
+This cumulative follow-up implements a one-zone Flutter bootstrap; a Windows encrypted DPAPI snapshot before any secure-storage access; per-process serialization and fail-closed storage errors; missing/inconsistent Wallet records no longer reset local availability flags or redirect to wallet creation; no silent multiaccount downgrade and no redundant writes on healthy reads; a short-height scrollable Wallet entry; and tests/documentation. Details in `docs/phase10_impl11_windows_safety.md` and `docs/phase10_impl11_handoff.md`.
+
+**Pending operator validation**: focused analyze/tests; repeated startup on Windows user session with existing **test-only** wallet, backup and recoverability verified first. Do not claim DPAPI root cause resolved; plugin Windows v3.1.2 remains pinned. Do not touch Faucet, real chains/funds, wallet seeds, MSIX production secrets, or delete/migrate the existing DPAPI file.
 
 ---
 
-## Phase 10 impl9 — Focused manual validation
+# SCAVIUM Wallet Phase 10 — impl10.1 corrective subiteration
 
-```powershell
-flutter analyze
-flutter test test/features/faucet/owner_erc20_preflight_test.dart
-flutter test test/features/faucet/faucet_owner_integration_test.dart
-flutter test test/features/faucet/ test/app_route_category_test.dart
-python tool/verify_phase10_impl9_contract.py
-```
+Current base: full operator ZIP `scavium-wallet-10.impl10.zip` (2026-12-08), corrected by the **impl10.1 partial incremental**. The user reported three errors from `flutter analyze`; no tests were run on impl10 because analyze failed.
 
-Optional `--faucet-root ../scavium-netgen` for an independent read-only cross-contract check. The legacy Phase 9 examples above are historical; this section is the current focused target. Avoid a full suite or Testnet write unless separately agreed.
+Fix: `TrackedContractRepository` now resolves optional Chain ID at runtime in `listFor`, `saveInspection`, and `remove`. Restored the previously omitted watchlist test and offline verifier. Validation here is static 29/29, not Flutter compilation. Next: operator `flutter analyze` plus focal tests (see `docs/phase10_impl10_1_handoff.md`).
+
+Separate **not fixed** startup issues reported from impl8/impl9: Flutter zone mismatch at `bootstrap.dart`, onboarding RenderFlex overflow, and Windows DPAPI `CryptUnprotectData()` failure with an apparent deletion of the secure-storage file. The last is data-loss sensitive. Don't reset local wallet storage or infer race condition without diagnosis. Respect operator's request to defer fixing these in this correction.
 
 ---
 
-## Phase 10 impl10 — Contract watchlist and Faucet handoff (operator)
+# SCAVIUM Wallet Phase 10 — impl10 contract watchlist and owner workflow
 
-```powershell
-flutter analyze
-flutter test test/features/faucet/tracked_contract_repository_test.dart
-flutter test test/features/faucet/owner_erc20_preflight_test.dart
-flutter test test/features/faucet/faucet_owner_integration_test.dart
-flutter test test/app_route_category_test.dart
-python tool/verify_phase10_impl10_contract.py
-```
+Source of truth: full operator ZIP `scavium-wallet-10.impl9.zip`, delivered 2026-12-08. Operator reports `flutter analyze` and Flutter tests passed on that ZIP; counts/logs for this particular run were not attached. Do not infer live Testnet acceptance. Faucet reference is independently DEV Impl26 PhaseX 6558, untouched.
 
-These are focused validation commands only. Do not execute live registrations,
-contract deploys, token transfers or campaigns without separate authorization.
-The tracked-contract watchlist performs only RPC reads and local writes.
+## Delivered source scope
 
----
+- Strict on-chain read now records SHA-256 of observed runtime contract bytecode (does not reveal proxy implementation changes).
+- Account + Chain ID scoped local ERC-20 contract watchlist, separate from the existing global token asset registry.
+- `My Faucet resources → My contracts`: inspect, track, revisit, refresh with explicit acknowledgement when code/metadata differs, import after fresh matching re-inspection, remove local tracking only.
+- Watchlist → register handoff to existing signed owner registration, always a NEW independent inspection before signing.
+- Watchlist → current active Faucet claim catalog comparison → prepare an owner campaign draft; does not create campaign automatically or imply curation.
+- Existing registration panel → save verified contract to watchlist without signing.
+- Focused unit tests, static checks and SHA256 delivery documentation.
 
-## Phase 10 impl11 — Windows startup/secure-storage (focused, manual)
+## Boundaries
 
-```powershell
-flutter analyze
-flutter test test/wallet_startup_storage_safety_test.dart
-flutter test test/wallet_entry_small_viewport_test.dart
-flutter test test/accounts_screen_test.dart test/backup_recovery_warning_test.dart
-python tool/verify_phase10_impl11_contract.py
-```
+Tracking **does not prove ownership**; Faucet remains the authority for signing, on-chain authorization, policies, publication, and moderation. No new Faucet routes, no admin permissions, no RPC writes, no token deployments or production operations. Local contract records are public chain metadata in SharedPreferences; no wallet secret or challenge is persisted. Portfolio token list remains legacy globally scoped, distinct from this account-specific watchlist.
 
-No reset, DPAPI file deletion, live funds, remote Faucet writes, or full suite required.
+## Acceptance
 
-## Phase 10 impl11.1 — Correctivo de rutas y viewport (focal)
-
-```powershell
-flutter analyze
-flutter test test/wallet_entry_small_viewport_test.dart
-flutter test test/wallet_startup_storage_safety_test.dart
-flutter test test/app_route_category_test.dart
-python tool/verify_phase10_impl11_contract.py
-python tool/verify_phase10_impl11_1_contract.py
-```
-
-La prueba completa sigue diferida. No borrar ni recrear almacenamiento seguro por errores del frontend.
-
----
-
-## Phase 10 impl13 — Targeted validation (operator only)
-
-```powershell
-flutter analyze
-flutter test test/features/contracts/contract_deployment_repository_test.dart test/features/contracts/contract_deployment_intent_test.dart test/features/contracts/erc20_deployment_artifact_test.dart
-python -m unittest discover -s test/features/contracts -p "test_*.py" -v
-python tool/verify_phase10_impl12_contract.py
-python tool/verify_phase10_impl12_1_contract.py
-python tool/verify_phase10_impl13_contract.py
-```
-
-Optional: with trusted `solc` 0.8.30, verify the reproducible artifact as documented in `docs/phase10_impl13_deployment_recovery.md`. No Testnet transaction, account reset, or broad dependency upgrade is part of these commands.
-
-
----
-
-## Phase 10 impl13.1 — Verifier-only correction (focused)
-
-```powershell
-python tool/verify_phase10_impl13_contract.py
-python tool/verify_phase10_impl13_1_contract.py
-python -m unittest discover -s test/features/contracts -p "test_*.py" -v
-```
-
-Flutter code was not changed; existing successful `flutter analyze` and
-focused Flutter tests on impl13 remain applicable. No chain writes.
-
----
-
-## Phase 10 impl15 — seguimiento post-CREATE y foco seguro (Windows)
-
-```powershell
-flutter analyze
-flutter test test/features/contracts/confirmed_deployment_tracker_test.dart test/features/contracts/contract_deployment_acceptance_test.dart
-flutter test test/lock_return_and_focus_test.dart test/native_file_dialog_lifecycle_test.dart
-flutter test test/features/faucet/tracked_contract_repository_test.dart
-python tool/verify_phase10_impl15_contract.py
-python tool/verify_phase10_impl14_1_contract.py
-python tool/verify_phase10_impl14_2_contract.py
-```
-
-Focal: no ejecutar suite general ni mandar transacciones nuevas en Testnet. Después, probar la navegación y captura en una cuenta de prueba. Sin cambios de Faucet.
+Run focused commands in `.agent/commands.md`; assistant runtime has no Flutter/Dart SDK. Source checks are not a Flutter build. Manual read-only Testnet acceptance can use a known existing ERC-20 to inspect/save/reinspect/import; external submission must be explicitly authorized. To enable deploy-from-Wallet next, a reproducible reviewed Solidity template and compiled artifact plus safe nonce/gas/receipt workflows are needed; do not generate or deploy unreviewed bytecode.
