@@ -170,18 +170,35 @@ class FaucetClient {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw const FaucetTimeoutError('Faucet request timed out');
+      throw FaucetTimeoutError(
+        'Faucet request timed out',
+        endpointPath: uri.path,
+        httpMethod: 'GET',
+      );
     } on http.ClientException catch (_) {
       // A GET owner-campaign URI carries a one-use proof in its query.
       // Never retain it in an error via ClientException.message.
-      throw const FaucetNetworkError('Faucet network error');
+      throw FaucetNetworkError(
+        'Faucet network error',
+        endpointPath: uri.path,
+        httpMethod: 'GET',
+      );
     } catch (_) {
-      throw const FaucetNetworkError('Faucet network error');
+      throw FaucetNetworkError(
+        'Faucet network error',
+        endpointPath: uri.path,
+        httpMethod: 'GET',
+      );
     }
 
     if (!expectedStatuses.contains(response.statusCode)) {
       final decoded = _tryDecodeObject(response.body);
-      throw _mapHttpError(response.statusCode, decoded);
+      throw _mapHttpError(
+        response.statusCode,
+        decoded,
+        endpointPath: uri.path,
+        httpMethod: 'GET',
+      );
     }
 
     return _decodeObject(response.body);
@@ -207,18 +224,35 @@ class FaucetClient {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw const FaucetTimeoutError('Faucet request timed out');
+      throw FaucetTimeoutError(
+        'Faucet request timed out',
+        endpointPath: uri.path,
+        httpMethod: 'POST',
+      );
     } on http.ClientException catch (_) {
       // A GET owner-campaign URI carries a one-use proof in its query.
       // Never retain it in an error via ClientException.message.
-      throw const FaucetNetworkError('Faucet network error');
+      throw FaucetNetworkError(
+        'Faucet network error',
+        endpointPath: uri.path,
+        httpMethod: 'POST',
+      );
     } catch (_) {
-      throw const FaucetNetworkError('Faucet network error');
+      throw FaucetNetworkError(
+        'Faucet network error',
+        endpointPath: uri.path,
+        httpMethod: 'POST',
+      );
     }
 
     if (!expectedStatuses.contains(response.statusCode)) {
       final decoded = _tryDecodeObject(response.body);
-      throw _mapHttpError(response.statusCode, decoded);
+      throw _mapHttpError(
+        response.statusCode,
+        decoded,
+        endpointPath: uri.path,
+        httpMethod: 'POST',
+      );
     }
 
     return _decodeObject(response.body);
@@ -243,14 +277,31 @@ class FaucetClient {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw const FaucetTimeoutError('Faucet request timed out');
+      throw FaucetTimeoutError(
+        'Faucet request timed out',
+        endpointPath: uri.path,
+        httpMethod: 'PUT',
+      );
     } on http.ClientException catch (_) {
-      throw const FaucetNetworkError('Faucet network error');
+      throw FaucetNetworkError(
+        'Faucet network error',
+        endpointPath: uri.path,
+        httpMethod: 'PUT',
+      );
     } catch (_) {
-      throw const FaucetNetworkError('Faucet network error');
+      throw FaucetNetworkError(
+        'Faucet network error',
+        endpointPath: uri.path,
+        httpMethod: 'PUT',
+      );
     }
     if (!expectedStatuses.contains(response.statusCode)) {
-      throw _mapHttpError(response.statusCode, _tryDecodeObject(response.body));
+      throw _mapHttpError(
+        response.statusCode,
+        _tryDecodeObject(response.body),
+        endpointPath: uri.path,
+        httpMethod: 'PUT',
+      );
     }
     return _decodeObject(response.body);
   }
@@ -299,7 +350,22 @@ class FaucetClient {
     return const <String, dynamic>{};
   }
 
-  FaucetException _mapHttpError(int statusCode, Map<String, dynamic> body) {
+  FaucetException _mapHttpError(
+    int statusCode,
+    Map<String, dynamic> body, {
+    required String endpointPath,
+    required String httpMethod,
+  }) {
+    // The Go ErrorEnvelope has a top-level request_id. Keep only a
+    // conservative correlation ID; never copy server messages or proof fields.
+    final rawRequestId = body['request_id'];
+    final requestId =
+        rawRequestId is String &&
+                RegExp(
+                  r'^(?:[a-f0-9]{32}|[0-9]{13,20})$',
+                ).hasMatch(rawRequestId)
+            ? rawRequestId
+            : null;
     final code = body['code'] is String ? body['code'] as String : null;
     final message =
         body['message'] is String ? body['message'] as String : null;
@@ -317,6 +383,9 @@ class FaucetClient {
         'Faucet origin not allowed',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -325,6 +394,9 @@ class FaucetClient {
         'Faucet wallet challenge expired',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -334,6 +406,9 @@ class FaucetClient {
         'Faucet wallet challenge is invalid, expired, or already used',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -345,6 +420,9 @@ class FaucetClient {
         'Faucet wallet signature was rejected',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -353,6 +431,9 @@ class FaucetClient {
         'Selected Faucet token is invalid or unavailable',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -361,6 +442,9 @@ class FaucetClient {
         'Faucet daily budget exceeded',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -369,6 +453,9 @@ class FaucetClient {
         'Faucet captcha failed or is required',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -378,6 +465,9 @@ class FaucetClient {
           'Faucet cooldown is active',
           code: code,
           statusCode: statusCode,
+          requestId: requestId,
+          endpointPath: endpointPath,
+          httpMethod: httpMethod,
           details: details,
         );
       }
@@ -385,6 +475,9 @@ class FaucetClient {
         'Faucet rate limit is active',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -393,6 +486,9 @@ class FaucetClient {
         'Faucet server error',
         code: code,
         statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
         details: details,
       );
     }
@@ -401,6 +497,9 @@ class FaucetClient {
       message ?? 'Faucet request failed',
       code: code,
       statusCode: statusCode,
+      requestId: requestId,
+      endpointPath: endpointPath,
+      httpMethod: httpMethod,
       details: details,
     );
   }

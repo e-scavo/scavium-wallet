@@ -2,12 +2,24 @@ class FaucetException implements Exception {
   final String message;
   final String? code;
   final int? statusCode;
+
+  /// Sanitized backend correlation ID, never a wallet challenge identifier.
+  final String? requestId;
+
+  /// Request path without a query string (which may contain wallet proof).
+  final String? endpointPath;
+
+  /// HTTP verb only (never query parameters or raw request).
+  final String? httpMethod;
   final Map<String, dynamic> details;
 
   const FaucetException(
     this.message, {
     this.code,
     this.statusCode,
+    this.requestId,
+    this.endpointPath,
+    this.httpMethod,
     this.details = const <String, dynamic>{},
   });
 
@@ -24,6 +36,9 @@ class FaucetNetworkError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -33,6 +48,9 @@ class FaucetTimeoutError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -42,6 +60,9 @@ class FaucetInvalidChallengeError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -51,6 +72,9 @@ class FaucetExpiredChallengeError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -60,6 +84,9 @@ class FaucetInvalidSignatureError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -69,6 +96,9 @@ class FaucetOriginNotAllowedError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -78,6 +108,9 @@ class FaucetRateLimitedError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -87,6 +120,9 @@ class FaucetCooldownError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -96,6 +132,9 @@ class FaucetBudgetExceededError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -105,6 +144,9 @@ class FaucetCaptchaRequiredError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -114,6 +156,9 @@ class FaucetInvalidTokenError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -123,6 +168,9 @@ class FaucetInvalidResponseError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }
@@ -132,6 +180,9 @@ class FaucetServerError extends FaucetException {
     super.message, {
     super.code,
     super.statusCode,
+    super.requestId,
+    super.endpointPath,
+    super.httpMethod,
     super.details,
   });
 }

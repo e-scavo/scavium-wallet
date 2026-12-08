@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/features/assets/application/token_registry_controller.dart';
@@ -11,6 +13,7 @@ import 'package:scavium_wallet/features/faucet/data/owner_registration_journal.d
 import 'package:scavium_wallet/features/faucet/presentation/owner_registration_history_panel.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_diagnostic.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/data/tracked_contract_repository.dart';
 import 'package:scavium_wallet/features/faucet/presentation/tracked_contracts_panel.dart';
@@ -842,6 +845,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   bool _enabled = false;
   bool _busy = false;
   List<FaucetOwnerCampaign>? _campaigns;
+  FaucetCampaignDiagnostic? _lastCampaignDiagnostic;
   FaucetOwnerCampaign? _editing;
   int _offset = 0;
   static const _limit = 20;
@@ -880,6 +884,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
       setState(() {
         _campaigns = rows;
         _offset = offset;
+        _lastCampaignDiagnostic = null;
       });
     } catch (error) {
       _notify(error);
@@ -926,11 +931,17 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   }
 
   void _notify(Object error) {
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(_ownerActionMessage(error))));
+    if (!mounted) return;
+    final diagnostic = FaucetCampaignDiagnostic.fromError(error);
+    setState(() => _lastCampaignDiagnostic = diagnostic);
+    // Debug output is strictly allowlisted; never print error.toString(),
+    // an owner GET URI, raw JSON, details, proof or a wallet signature.
+    if (kDebugMode) {
+      debugPrint(diagnostic.safeReport);
     }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(_ownerActionMessage(error))));
   }
 
   Future<void> _save() async {
@@ -1034,6 +1045,25 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
               onPressed: _busy ? null : () => _load(),
               child: Text(_busy ? 'Working…' : 'Load my campaigns'),
             ),
+            if (_lastCampaignDiagnostic != null) ...[
+              const SizedBox(height: 12),
+              const Text('Campaign request diagnostic (safe to share)'),
+              const SizedBox(height: 4),
+              SelectableText(_lastCampaignDiagnostic!.safeReport),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () {
+                    final report = _lastCampaignDiagnostic?.safeReport;
+                    if (report != null) {
+                      Clipboard.setData(ClipboardData(text: report));
+                    }
+                  },
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Copy safe diagnostic'),
+                ),
+              ),
+            ],
             if (_campaigns != null) ...[
               if (_campaigns!.isEmpty) const Text('No campaigns on this page.'),
               ..._campaigns!.map(

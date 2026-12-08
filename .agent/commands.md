@@ -108,3 +108,14 @@ Tracking **does not prove ownership**; Faucet remains the authority for signing,
 ## Acceptance
 
 Run focused commands in `.agent/commands.md`; assistant runtime has no Flutter/Dart SDK. Source checks are not a Flutter build. Manual read-only Testnet acceptance can use a known existing ERC-20 to inspect/save/reinspect/import; external submission must be explicitly authorized. To enable deploy-from-Wallet next, a reproducible reviewed Solidity template and compiled artifact plus safe nonce/gas/receipt workflows are needed; do not generate or deploy unreviewed bytecode.
+
+## Wallet Phase 10 impl16.1 — diagnóstico de campañas (Windows)
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/faucet_campaign_diagnostic_test.dart
+flutter test test/features/faucet/faucet_owner_integration_test.dart
+python tool/verify_phase10_impl16_1_contract.py
+```
+
+En Windows: My Faucet resources → My campaigns → Load my campaigns → (si falla) **Copy safe diagnostic**. No copiar la URL con la firma ni el challenge. Ver `docs/phase10_impl16_1_campaign_diagnostics.md`.
