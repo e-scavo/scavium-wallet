@@ -1,0 +1,5 @@
+# SHA256 of modified/new files, relative to scavium-wallet/
+c906cb0a845ac251dda0f3faf193b943ca2f251a3b8388d3b03aada77b61cbc9  .agent/step10.12.1.md
+5d56e0d0b01791cf10509df21f10d937669816c6ad5dd62036373b2112be0b15  docs/phase10_impl12_1_handoff.md
+7889b7cd2bbaadfc1a564f0ed3c60d128169a36215e6efb552df79d7a96104ab  lib/features/blockchain/data/scavium_rpc_service.dart
+f9234885eec68e0f30cbbd5dc7e7a2a054a22fa3000a96d7d2bb618e364aef46  tool/verify_phase10_impl12_1_contract.py

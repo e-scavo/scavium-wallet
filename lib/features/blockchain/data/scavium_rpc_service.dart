@@ -885,7 +885,9 @@ class ScaviumRpcService {
         throw StateError('Active account changed since preview');
       }
       final credentials = await walletRepository.credentialsForActiveAccount();
-      final signer = await credentials.extractAddress();
+      // EthPrivateKey.address is synchronous; extractAddress() is deprecated.
+      // Keep the explicit signer/quote check before authorizing a CREATE write.
+      final signer = credentials.address;
       if (signer.hex.toLowerCase() != quote.sender.toLowerCase()) {
         throw StateError('Signing credentials do not match preview account');
       }

@@ -1,0 +1,30 @@
+{
+  "base_archive": "scavium-wallet-10.impl12.implementado.zip",
+  "base_zip_sha256": "78d3894fc662322d7c63051a382415c461b702581ef753ec40849db03e220bdf",
+  "increment": "impl12.1",
+  "scope": "Fix deprecated EthPrivateKey.extractAddress in CREATE signer check",
+  "changed_existing_files": [
+    "lib/features/blockchain/data/scavium_rpc_service.dart"
+  ],
+  "added_files_excluding_audit": [
+    ".agent/step10.12.1.md",
+    "docs/phase10_impl12_1_handoff.md",
+    "docs/phase10_impl12_1_sha256sums.txt",
+    "tool/verify_phase10_impl12_1_contract.py"
+  ],
+  "removed_files": [],
+  "original_file_count": 558,
+  "preserved_original_bytes": 557,
+  "checks": {
+    "historical_impl12_static": "20/20 PASS",
+    "impl12_1_static": "8/8 PASS",
+    "python_compiler_unit_mocked": "2/2 PASS"
+  },
+  "not_executed_here": [
+    "flutter analyze",
+    "flutter test",
+    "solc 0.8.30",
+    "Testnet deployment"
+  ],
+  "no_real_transactions": true
+}
