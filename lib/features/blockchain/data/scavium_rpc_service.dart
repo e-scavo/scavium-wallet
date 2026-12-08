@@ -10,6 +10,7 @@ import 'package:scavium_wallet/core/constants/storage_keys.dart';
 import 'package:scavium_wallet/core/services/local_storage_service.dart';
 import 'package:scavium_wallet/core/utils/rpc_url_validator.dart';
 import 'package:scavium_wallet/features/assets/domain/token_info.dart';
+import 'package:scavium_wallet/features/contracts/domain/contract_deployment_quote.dart';
 import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspection.dart';
 import 'package:scavium_wallet/features/blockchain/domain/network_info.dart';
 import 'package:scavium_wallet/features/blockchain/domain/scavium_rpc_status.dart';
@@ -35,6 +36,12 @@ final scaviumRpcServiceProvider = Provider<ScaviumRpcService>((ref) {
   );
 });
 
+/// All checks failed before web3dart was asked to broadcast. Safe to
+/// invalidate the old quote, but any NEW attempt requires a new preview.
+class ContractDeploymentNotSent implements Exception {
+  const ContractDeploymentNotSent();
+}
+
 class ScaviumRpcService {
   final http.Client client;
   final WalletRepository walletRepository;
@@ -42,6 +49,7 @@ class ScaviumRpcService {
 
   int _activeRpcIndex = 0;
   bool _hydrated = false;
+  bool _contractDeploymentInFlight = false;
   final Map<String, int> _cooldownUntilEpochMsByUrl = {};
 
   DateTime? _lastSwitchAt;
@@ -778,6 +786,159 @@ class ScaviumRpcService {
       final receipt = await waitForReceipt(txHash);
 
       return TransactionSendResult(txHash: txHash, confirmed: receipt == true);
+    });
+  }
+
+  /// Read-only contract creation estimate. Never calls a write RPC.
+  /// The prepared creation payload must be supplied again, unchanged, to send.
+  Future<ContractDeploymentQuote> quoteContractDeployment(
+    Uint8List creationPayload,
+  ) async {
+    if (creationPayload.length < 100 || creationPayload.length > 130000) {
+      throw const FormatException('Invalid contract creation payload size');
+    }
+    final from = await getCurrentAddress();
+    final payloadHash = await Sha256().hash(creationPayload);
+    final quote = await _executeReadWithFallback((web3) async {
+      final chainId = await web3.getChainId();
+      if (chainId != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('RPC does not serve configured SCAVIUM chain');
+      }
+      final gas = await web3.estimateGas(sender: from, data: creationPayload);
+      if (gas < BigInt.from(53000) || gas > BigInt.from(8000000)) {
+        throw StateError('Contract gas estimate is outside safety limits');
+      }
+      final gasLimit =
+          ((gas * BigInt.from(120)) ~/ BigInt.from(100) + BigInt.from(10000))
+              .toInt();
+      if (gasLimit > 10000000) {
+        throw StateError('Contract gas limit exceeds safety limit');
+      }
+      final gasPrice = (await web3.getGasPrice()).getInWei;
+      if (gasPrice <= BigInt.zero) {
+        throw StateError('Invalid RPC gas price');
+      }
+      final maxFee = gasPrice * BigInt.from(gasLimit);
+      final balance = (await web3.getBalance(from)).getInWei;
+      if (balance < maxFee) {
+        throw StateError('Insufficient SCV balance for maximum deployment fee');
+      }
+      final nonce = await web3.getTransactionCount(
+        from,
+        atBlock: const BlockNum.pending(),
+      );
+      return ContractDeploymentQuote(
+        sender: from.hexEip55,
+        rpcUrl: '', // The successful read endpoint is selected after fallback.
+        chainId: chainId.toInt(),
+        payloadSha256: bytesToHex(payloadHash.bytes),
+        nonce: nonce,
+        gasLimit: gasLimit,
+        gasPriceWei: gasPrice,
+        maximumFeeWei: maxFee,
+        observedAtUtc: DateTime.now().toUtc(),
+      );
+    });
+    return ContractDeploymentQuote(
+      sender: quote.sender,
+      rpcUrl: _activeRpcUrlSync(),
+      chainId: quote.chainId,
+      payloadSha256: quote.payloadSha256,
+      nonce: quote.nonce,
+      gasLimit: quote.gasLimit,
+      gasPriceWei: quote.gasPriceWei,
+      maximumFeeWei: quote.maximumFeeWei,
+      observedAtUtc: quote.observedAtUtc,
+    );
+  }
+
+  /// Signs and broadcasts exactly once; no failover/retry of a signed write.
+  /// A timeout may mean the transaction was accepted: do not automatically
+  /// retry, even when no transaction hash has been returned.
+  Future<String> broadcastContractDeployment({
+    required ContractDeploymentQuote quote,
+    required Uint8List creationPayload,
+  }) async {
+    if (_contractDeploymentInFlight) {
+      throw StateError('Another contract deployment is in flight');
+    }
+    if (!quote.isFreshAt(DateTime.now().toUtc()) ||
+        creationPayload.length < 100 ||
+        creationPayload.length > 130000) {
+      throw const ContractDeploymentNotSent();
+    }
+    final digest = await Sha256().hash(creationPayload);
+    if (bytesToHex(digest.bytes) != quote.payloadSha256) {
+      throw const ContractDeploymentNotSent();
+    }
+    _contractDeploymentInFlight = true;
+    var broadcastStarted = false;
+    try {
+      await _ensureHydrated();
+      if (_activeRpcUrlSync() != quote.rpcUrl) {
+        throw StateError('RPC changed since preview');
+      }
+      final profile = await walletRepository.loadWalletProfile();
+      if (profile == null ||
+          profile.activeAccount.address.toLowerCase() !=
+              quote.sender.toLowerCase()) {
+        throw StateError('Active account changed since preview');
+      }
+      final credentials = await walletRepository.credentialsForActiveAccount();
+      final signer = await credentials.extractAddress();
+      if (signer.hex.toLowerCase() != quote.sender.toLowerCase()) {
+        throw StateError('Signing credentials do not match preview account');
+      }
+      return _executeWriteOnActiveRpc((web3) async {
+        if (_activeRpcUrlSync() != quote.rpcUrl ||
+            await web3.getChainId() != BigInt.from(quote.chainId)) {
+          throw StateError('RPC or chain changed since preview');
+        }
+        final sender = EthereumAddress.fromHex(quote.sender);
+        final pendingNonce = await web3.getTransactionCount(
+          sender,
+          atBlock: const BlockNum.pending(),
+        );
+        if (pendingNonce != quote.nonce) {
+          throw StateError('Account nonce changed since preview');
+        }
+        if ((await web3.getBalance(sender)).getInWei < quote.maximumFeeWei) {
+          throw StateError('SCV balance is below the quoted maximum fee');
+        }
+        // No address means CREATE, not a transfer. Never embed seed, PIN or
+        // private key in data, logs, receipts, or local deployment records.
+        broadcastStarted = true;
+        return web3.sendTransaction(
+          credentials,
+          Transaction(
+            from: sender,
+            to: null,
+            data: creationPayload,
+            nonce: quote.nonce,
+            gasPrice: EtherAmount.inWei(quote.gasPriceWei),
+            maxGas: quote.gasLimit,
+          ),
+          chainId: quote.chainId,
+          fetchChainIdFromNetworkId: false,
+        );
+      });
+    } catch (_) {
+      if (!broadcastStarted) {
+        throw const ContractDeploymentNotSent();
+      }
+      rethrow;
+    } finally {
+      _contractDeploymentInFlight = false;
+    }
+  }
+
+  /// Receipt lookup for deployment acceptance: fail closed on wrong chain.
+  Future<TransactionReceipt?> getDeploymentReceipt(String txHash) async {
+    return _executeReadWithFallback((web3) async {
+      if (await web3.getChainId() != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('Wrong chain for deployment receipt');
+      }
+      return web3.getTransactionReceipt(txHash);
     });
   }
 

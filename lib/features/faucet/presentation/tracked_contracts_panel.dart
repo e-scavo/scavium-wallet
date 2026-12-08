@@ -8,6 +8,7 @@ import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart
 import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspection.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/data/tracked_contract_repository.dart';
+import 'package:scavium_wallet/features/contracts/presentation/contract_deploy_screen.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/tracked_erc20_contract.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
@@ -358,6 +359,26 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
               'Read-only local list for the selected account on chain ${AppConfig.current.chainId}. '
               'You may watch any contract: tracking, owner() and importing assets do not '
               'prove ownership, register a token or authorize Faucet campaigns.',
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed:
+                  _busy
+                      ? null
+                      : () async {
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder:
+                                (_) => ContractDeployScreen(
+                                  account: widget.address,
+                                  onRegisterContract: widget.onRegisterContract,
+                                ),
+                          ),
+                        );
+                        if (mounted) await _load();
+                      },
+              icon: const Icon(Icons.add_circle_outline),
+              label: const Text('Create and deploy an ERC-20 token'),
             ),
             const SizedBox(height: 16),
             TextField(

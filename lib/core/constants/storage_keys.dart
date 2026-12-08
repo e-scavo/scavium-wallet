@@ -22,6 +22,7 @@ abstract final class StorageKeys {
 
   static const tokenRegistryJson = 'token_registry_json';
   static const trackedErc20ContractsJson = 'tracked_erc20_contracts_v1';
+  static const contractDeploymentJournalJson = 'contract_deployments_v1';
   static const txHistoryJson = 'tx_history_json';
 
   static const rpcActiveIndex = 'rpc_active_index';
