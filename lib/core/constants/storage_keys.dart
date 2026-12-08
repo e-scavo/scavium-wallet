@@ -21,6 +21,7 @@ abstract final class StorageKeys {
       'wallet_imported_private_keys_json';
 
   static const tokenRegistryJson = 'token_registry_json';
+  static const trackedErc20ContractsJson = 'tracked_erc20_contracts_v1';
   static const txHistoryJson = 'tx_history_json';
 
   static const rpcActiveIndex = 'rpc_active_index';

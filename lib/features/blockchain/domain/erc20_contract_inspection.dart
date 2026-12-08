@@ -16,6 +16,9 @@ class Erc20ContractInspection {
   final int decimals;
   final String? declaredOwner;
 
+  /// SHA-256 of observed runtime bytecode, not an audit or proxy guarantee.
+  final String? codeSha256;
+
   const Erc20ContractInspection({
     required this.chainId,
     required this.blockNumber,
@@ -25,6 +28,7 @@ class Erc20ContractInspection {
     required this.symbol,
     required this.decimals,
     required this.declaredOwner,
+    this.codeSha256,
   });
 
   /// A local UX freshness bound. Backend always rechecks authority and code.

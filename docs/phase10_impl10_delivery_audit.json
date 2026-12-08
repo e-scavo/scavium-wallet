@@ -1,0 +1,36 @@
+{
+  "project": "SCAVIUM Wallet",
+  "implementation": "Phase 10 impl10",
+  "source_zip": "scavium-wallet-10.impl9.zip",
+  "source_zip_sha256": "6093159d92491c9e9340fef5bc5262be16140992c0bb03a5a5ca8dc6e5301c04",
+  "source_total_files": 512,
+  "source_files_unchanged": 505,
+  "changed_from_source": [
+    "scavium-wallet/.agent/commands.md",
+    "scavium-wallet/.agent/current.md",
+    "scavium-wallet/docs/phase10_scavium_wallet.md",
+    "scavium-wallet/lib/core/constants/storage_keys.dart",
+    "scavium-wallet/lib/features/blockchain/data/scavium_rpc_service.dart",
+    "scavium-wallet/lib/features/blockchain/domain/erc20_contract_inspection.dart",
+    "scavium-wallet/lib/features/faucet/presentation/faucet_owner_screen.dart"
+  ],
+  "new_from_source_before_manifest": [
+    "scavium-wallet/.agent/step10.8.0.md",
+    "scavium-wallet/docs/phase10_impl10_delivery_audit.json",
+    "scavium-wallet/docs/phase10_impl10_handoff.md",
+    "scavium-wallet/docs/phase10_impl10_static_verification.log",
+    "scavium-wallet/lib/features/faucet/data/tracked_contract_repository.dart",
+    "scavium-wallet/lib/features/faucet/domain/tracked_erc20_contract.dart",
+    "scavium-wallet/lib/features/faucet/presentation/tracked_contracts_panel.dart",
+    "scavium-wallet/test/features/faucet/tracked_contract_repository_test.dart",
+    "scavium-wallet/tool/verify_phase10_impl10_contract.py"
+  ],
+  "removed_from_source": [],
+  "static_checks": "27/27 PASS (non-executable structural source checks)",
+  "dart_flutter_build_tests": "NOT RUN (no SDK in container)",
+  "operator_impl9_reports": "flutter analyze and tests passed, logs not separately provided this turn",
+  "faucet_reference": "DEV 6558, API read-only comparison",
+  "testnet_side_effects": false,
+  "faucet_repo_edited": false,
+  "schema": "tracked_erc20_contracts_v1"
+}

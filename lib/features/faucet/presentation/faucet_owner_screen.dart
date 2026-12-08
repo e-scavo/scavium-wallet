@@ -9,6 +9,8 @@ import 'package:scavium_wallet/features/faucet/application/faucet_owner_reposito
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
+import 'package:scavium_wallet/features/faucet/data/tracked_contract_repository.dart';
+import 'package:scavium_wallet/features/faucet/presentation/tracked_contracts_panel.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
@@ -25,6 +27,10 @@ class FaucetOwnerScreen extends ConsumerStatefulWidget {
 class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
   String? _seedAccount;
   String? _seedTokenId;
+  String? _seedContractAddress;
+  String? _seedContractAccount;
+  int _contractSeedGeneration = 0;
+  int _campaignSeedGeneration = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +42,7 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
           address == null
               ? const Center(child: Text('Unlock and select a wallet account.'))
               : DefaultTabController(
-                length: 2,
+                length: 3,
                 child: Builder(
                   builder:
                       (tabsContext) => Column(
@@ -46,21 +52,30 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
                             child: SelectableText('Owner: $address'),
                           ),
                           const TabBar(
+                            isScrollable: true,
                             tabs: [
                               Tab(text: 'Register ERC-20'),
                               Tab(text: 'My campaigns'),
+                              Tab(text: 'My contracts'),
                             ],
                           ),
                           Expanded(
                             child: TabBarView(
                               children: [
                                 _RegisterTokenPanel(
-                                  key: ValueKey('token-$address'),
+                                  key: ValueKey(
+                                    'token-$address-$_contractSeedGeneration',
+                                  ),
                                   address: address,
+                                  initialContractAddress:
+                                      _seedContractAccount == address
+                                          ? _seedContractAddress
+                                          : null,
                                   onCampaignForToken: (id) {
                                     setState(() {
                                       _seedAccount = address;
                                       _seedTokenId = id;
+                                      _campaignSeedGeneration++;
                                     });
                                     DefaultTabController.of(
                                       tabsContext,
@@ -69,13 +84,37 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
                                 ),
                                 _OwnerCampaignPanel(
                                   key: ValueKey(
-                                    'campaign-$address-${_seedAccount == address ? _seedTokenId : ''}',
+                                    'campaign-$address-$_campaignSeedGeneration',
                                   ),
                                   address: address,
                                   initialTokenId:
                                       _seedAccount == address
                                           ? _seedTokenId
                                           : null,
+                                ),
+                                TrackedContractsPanel(
+                                  key: ValueKey('tracked-$address'),
+                                  address: address,
+                                  onRegisterContract: (contractAddress) {
+                                    setState(() {
+                                      _seedContractAccount = address;
+                                      _seedContractAddress = contractAddress;
+                                      _contractSeedGeneration++;
+                                    });
+                                    DefaultTabController.of(
+                                      tabsContext,
+                                    ).animateTo(0);
+                                  },
+                                  onCampaignForToken: (id) {
+                                    setState(() {
+                                      _seedAccount = address;
+                                      _seedTokenId = id;
+                                      _campaignSeedGeneration++;
+                                    });
+                                    DefaultTabController.of(
+                                      tabsContext,
+                                    ).animateTo(1);
+                                  },
                                 ),
                               ],
                             ),
@@ -139,10 +178,12 @@ String _registrationStatusMessage(FaucetOwnerTokenRegistration result) {
 class _RegisterTokenPanel extends ConsumerStatefulWidget {
   final String address;
   final ValueChanged<String> onCampaignForToken;
+  final String? initialContractAddress;
   const _RegisterTokenPanel({
     super.key,
     required this.address,
     required this.onCampaignForToken,
+    this.initialContractAddress,
   });
 
   @override
@@ -172,6 +213,7 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
   @override
   void initState() {
     super.initState();
+    _contract.text = widget.initialContractAddress ?? '';
     _contract.addListener(_onContractChanged);
   }
 
@@ -243,6 +285,43 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
       }
     } finally {
       if (mounted) setState(() => _inspecting = false);
+    }
+  }
+
+  Future<void> _trackInspected() async {
+    final inspected = _inspection;
+    if (_busy ||
+        _inspecting ||
+        _importing ||
+        !_hasCurrentInspection ||
+        inspected == null) {
+      return;
+    }
+    setState(() => _importing = true);
+    try {
+      await ref
+          .read(trackedContractRepositoryProvider)
+          .saveInspection(inspection: inspected, account: widget.address);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Contract saved in My contracts for this account. This is not proof of ownership.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not save the contract to the local watchlist.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
     }
   }
 
@@ -471,6 +550,15 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
                                 : 'Inspect on-chain',
                           ),
                         ),
+                        if (_inspection != null)
+                          OutlinedButton.icon(
+                            onPressed:
+                                _busy || _importing || !_hasCurrentInspection
+                                    ? null
+                                    : _trackInspected,
+                            icon: const Icon(Icons.bookmark_add_outlined),
+                            label: const Text('Save to My contracts'),
+                          ),
                         if (_inspection != null)
                           OutlinedButton.icon(
                             onPressed:

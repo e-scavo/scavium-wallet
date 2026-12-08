@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:scavium_wallet/core/config/app_config.dart';
@@ -583,6 +584,10 @@ class ScaviumRpcService {
       if (code.isEmpty) {
         throw StateError('No deployed contract bytecode at this address');
       }
+      // Fingerprint observed runtime code. Not a substitute for a contract audit
+      // and cannot detect changes behind a constant proxy bytecode.
+      final codeDigest = await Sha256().hash(code);
+      final codeSha256 = bytesToHex(codeDigest.bytes, include0x: true);
       final blockNumber = await web3.getBlockNumber();
       final nameResult = await web3.call(
         contract: erc20,
@@ -650,6 +655,7 @@ class ScaviumRpcService {
         symbol: symbol,
         decimals: decimalsRaw.toInt(),
         declaredOwner: declaredOwner,
+        codeSha256: codeSha256,
       );
     });
   }

@@ -107,3 +107,20 @@ python tool/verify_phase10_impl9_contract.py
 ```
 
 Optional `--faucet-root ../scavium-netgen` for an independent read-only cross-contract check. The legacy Phase 9 examples above are historical; this section is the current focused target. Avoid a full suite or Testnet write unless separately agreed.
+
+---
+
+## Phase 10 impl10 — Contract watchlist and Faucet handoff (operator)
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/tracked_contract_repository_test.dart
+flutter test test/features/faucet/owner_erc20_preflight_test.dart
+flutter test test/features/faucet/faucet_owner_integration_test.dart
+flutter test test/app_route_category_test.dart
+python tool/verify_phase10_impl10_contract.py
+```
+
+These are focused validation commands only. Do not execute live registrations,
+contract deploys, token transfers or campaigns without separate authorization.
+The tracked-contract watchlist performs only RPC reads and local writes.

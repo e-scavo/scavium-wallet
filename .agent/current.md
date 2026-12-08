@@ -1,9 +1,21 @@
-# SCAVIUM Wallet — Current work: Phase 10 impl9 owner ERC-20 on-chain intake
+# SCAVIUM Wallet Phase 10 — impl10 contract watchlist and owner workflow
 
-Source of truth is the **full operator ZIP** `scavium-wallet-10.impl8.zip` (the prior impl8 partial is already applied in that tree). Independent read-only Faucet reference: Impl26 PhaseX DEV 6558. Never merge repositories or add global Faucet admin abilities to Wallet.
+Source of truth: full operator ZIP `scavium-wallet-10.impl9.zip`, delivered 2026-12-08. Operator reports `flutter analyze` and Flutter tests passed on that ZIP; counts/logs for this particular run were not attached. Do not infer live Testnet acceptance. Faucet reference is independently DEV Impl26 PhaseX 6558, untouched.
 
-The operator reported `flutter analyze` no issues and full `flutter test` 116/116 PASS on impl8. This does **not** establish live Testnet owner-operation acceptance.
+## Delivered source scope
 
-Impl9 groups several connected features: chain-ID/code/strict metadata inspection before registration, advisory owner() hint, max-five-minute inspection and exact metadata gate before signing, local Wallet token import from real read results, and read-only public-catalog confirmed handoff into a campaign draft. No contract is deployed and no Faucet backend source is changed. See `.agent/step10.7.0.md`, `docs/phase10_impl9_handoff.md` and `tool/verify_phase10_impl9_contract.py`.
+- Strict on-chain read now records SHA-256 of observed runtime contract bytecode (does not reveal proxy implementation changes).
+- Account + Chain ID scoped local ERC-20 contract watchlist, separate from the existing global token asset registry.
+- `My Faucet resources → My contracts`: inspect, track, revisit, refresh with explicit acknowledgement when code/metadata differs, import after fresh matching re-inspection, remove local tracking only.
+- Watchlist → register handoff to existing signed owner registration, always a NEW independent inspection before signing.
+- Watchlist → current active Faucet claim catalog comparison → prepare an owner campaign draft; does not create campaign automatically or imply curation.
+- Existing registration panel → save verified contract to watchlist without signing.
+- Focused unit tests, static checks and SHA256 delivery documentation.
 
-Status: Wallet source implementation is consolidated for scoped Flutter/operator validation. No Flutter or Dart SDK exists in the assistant runtime, so structural verification cannot be claimed as compilation or device acceptance. Continue with the full updated ZIP after application; separate Faucet 6559+ needs owner status/history, POST owner listing, exact 256-bit amounts, and provisional discovery. Contract deployment requires audited artifacts and explicit Testnet write approval.
+## Boundaries
+
+Tracking **does not prove ownership**; Faucet remains the authority for signing, on-chain authorization, policies, publication, and moderation. No new Faucet routes, no admin permissions, no RPC writes, no token deployments or production operations. Local contract records are public chain metadata in SharedPreferences; no wallet secret or challenge is persisted. Portfolio token list remains legacy globally scoped, distinct from this account-specific watchlist.
+
+## Acceptance
+
+Run focused commands in `.agent/commands.md`; assistant runtime has no Flutter/Dart SDK. Source checks are not a Flutter build. Manual read-only Testnet acceptance can use a known existing ERC-20 to inspect/save/reinspect/import; external submission must be explicitly authorized. To enable deploy-from-Wallet next, a reproducible reviewed Solidity template and compiled artifact plus safe nonce/gas/receipt workflows are needed; do not generate or deploy unreviewed bytecode.

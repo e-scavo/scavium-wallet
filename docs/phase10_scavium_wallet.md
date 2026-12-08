@@ -246,3 +246,16 @@ Owner registration can be `pending` or `approved` (including optional on-chain a
 ## Phase 10 impl9 — On-chain ERC-20 onboarding before signed owner registration
 
 Impl9 builds on the operator-validated impl8, without rebuilding Faucet claims or campaign CRUD. Owner registration now uses a strict read-only SCAVIUM chain preflight for contract bytecode and ERC-20 metadata. The inspection is valid for at most five minutes and must exactly match the submitted address/name/symbol/decimals before the Wallet requests a challenge; the Faucet still independently verifies authority. Owner `owner()` is an optional UI hint, not proof or an admin privilege. The inspected token can be added to the existing Wallet token registry without signing, and an active public-catalog match enables a **draft** campaign handoff, not automatic campaign creation. Full evidence, acceptance criteria and remaining backend boundaries: [impl9 handoff](phase10_impl9_handoff.md). Compilation and device/Testnet acceptance are pending operator validation; contract deployment remains independent future work.
+
+
+## Phase 10 impl10 — account-scoped observed ERC-20 contract inventory
+
+Impl10 adds a local watchlist of read-only inspected ERC-20 contracts, separate
+from the Wallet token asset registry and Faucet's authoritative owner records.
+Entries are scoped by chain ID and selected Wallet account. The frontend permits
+fresh re-inspection, explicit acknowledgment of bytecode/metadata differences,
+asset import after re-inspection, a fresh-signature registration handoff, and
+campaign draft handoff only after active public catalog matching. The SHA-256
+runtime code fingerprint is advisory: proxies can change behavior without
+changing the proxy bytecode. Local tracking is not proof of authorization.
+See `docs/phase10_impl10_handoff.md` for exact status and operator verification.
