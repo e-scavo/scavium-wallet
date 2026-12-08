@@ -8,6 +8,7 @@ import 'package:scavium_wallet/core/constants/storage_keys.dart';
 import 'package:scavium_wallet/core/providers/service_providers.dart';
 import 'package:scavium_wallet/core/services/local_storage_service.dart';
 import 'package:scavium_wallet/core/services/secure_storage_service.dart';
+import 'package:scavium_wallet/core/services/wallet_storage_exception.dart';
 import 'package:scavium_wallet/features/wallet/domain/imported_wallet_type.dart';
 import 'package:scavium_wallet/features/wallet/domain/wallet_account.dart';
 import 'package:scavium_wallet/features/wallet/domain/wallet_backup_payload.dart';
@@ -131,7 +132,7 @@ class WalletRepositoryImpl implements WalletRepository {
         isImportedByPrivateKey: false,
       );
     } catch (_) {
-      await _clearWalletAvailabilityFlags();
+      // Do not mark an existing wallet as absent after a partial DPAPI failure.
       rethrow;
     }
   }
@@ -217,7 +218,7 @@ class WalletRepositoryImpl implements WalletRepository {
         isImportedByPrivateKey: true,
       );
     } catch (_) {
-      await _clearWalletAvailabilityFlags();
+      // Do not mark an existing wallet as absent after a partial DPAPI failure.
       rethrow;
     }
   }
@@ -306,30 +307,45 @@ class WalletRepositoryImpl implements WalletRepository {
 
   @override
   Future<WalletProfile?> loadWalletProfile() async {
+    final wasCreated = await localStorage.getBool(StorageKeys.walletCreated);
     final walletType = await secureStorage.read(StorageKeys.walletType);
     final address = await secureStorage.read(StorageKeys.walletAddress);
     final accountName = await secureStorage.read(StorageKeys.walletAccountName);
 
     if (walletType == null || address == null || accountName == null) {
-      await _clearWalletAvailabilityFlags();
-      return null;
+      if (wasCreated ||
+          walletType != null ||
+          address != null ||
+          accountName != null) {
+        // Missing encrypted data is not permission to enter onboarding.
+        throw const WalletStorageUnavailableException();
+      }
+      return null; // Only a genuinely empty installation is new.
     }
 
-    final type = ImportedWalletType.values.firstWhere(
-      (e) => e.name == walletType,
-      orElse: () => ImportedWalletType.mnemonic,
-    );
+    final type = ImportedWalletType.values.where((e) => e.name == walletType);
+    if (type.length != 1 ||
+        address.trim().isEmpty ||
+        accountName.trim().isEmpty) {
+      throw const WalletStorageUnavailableException();
+    }
 
-    if (type == ImportedWalletType.mnemonic) {
+    if (type.single == ImportedWalletType.mnemonic) {
       final mnemonic = await secureStorage.read(StorageKeys.walletMnemonic);
-
       if (mnemonic == null || mnemonic.isEmpty) {
-        await _clearWalletAvailabilityFlags();
-        return null;
+        throw const WalletStorageUnavailableException();
       }
-
+      try {
+        final derivedAddress =
+            _credentialsFromMnemonic(_normalizeMnemonic(mnemonic)).address.hex;
+        if (derivedAddress.toLowerCase() != address.toLowerCase()) {
+          throw const WalletStorageUnavailableException();
+        }
+      } catch (_) {
+        throw const WalletStorageUnavailableException();
+      }
       return _buildSingleAccountProfile(
-        type: type,
+        type: type.single,
         accountName: accountName,
         address: address,
         hasMnemonic: true,
@@ -339,12 +355,19 @@ class WalletRepositoryImpl implements WalletRepository {
 
     final privateKey = await secureStorage.read(StorageKeys.walletPrivateKey);
     if (privateKey == null || privateKey.isEmpty) {
-      await _clearWalletAvailabilityFlags();
-      return null;
+      throw const WalletStorageUnavailableException();
     }
-
+    try {
+      final derivedAddress =
+          EthPrivateKey.fromHex(_normalizePrivateKey(privateKey)).address.hex;
+      if (derivedAddress.toLowerCase() != address.toLowerCase()) {
+        throw const WalletStorageUnavailableException();
+      }
+    } catch (_) {
+      throw const WalletStorageUnavailableException();
+    }
     return _buildSingleAccountProfile(
-      type: type,
+      type: type.single,
       accountName: accountName,
       address: address,
       hasMnemonic: false,
@@ -402,6 +425,9 @@ class WalletRepositoryImpl implements WalletRepository {
     WalletAccount legacyAccount,
   ) async {
     final storedAccounts = await _readStoredAccounts();
+    final storageVersion = await secureStorage.read(
+      StorageKeys.walletStorageVersion,
+    );
     final activeAccountId = await secureStorage.read(
       StorageKeys.walletActiveAccountId,
     );
@@ -410,6 +436,10 @@ class WalletRepositoryImpl implements WalletRepository {
     );
 
     if (storedAccounts.isEmpty) {
+      if (storageVersion == _walletStorageVersion) {
+        // Version-2 data cannot silently downgrade to a single account.
+        throw const WalletStorageUnavailableException();
+      }
       await _persistMultiAccountMetadata(
         accounts: <WalletAccount>[legacyAccount],
         activeAccountId: legacyAccount.id,
@@ -439,11 +469,22 @@ class WalletRepositoryImpl implements WalletRepository {
       defaultAccountId: resolvedDefaultAccountId,
     );
 
-    await _persistMultiAccountMetadata(
-      accounts: normalizedAccounts,
-      activeAccountId: resolvedActiveAccountId,
-      defaultAccountId: resolvedDefaultAccountId,
-    );
+    final needsRepair =
+        storageVersion != _walletStorageVersion ||
+        activeAccountId != resolvedActiveAccountId ||
+        defaultAccountId != resolvedDefaultAccountId ||
+        storedAccounts.any(
+          (account) =>
+              account.isActive != (account.id == resolvedActiveAccountId) ||
+              account.isDefault != (account.id == resolvedDefaultAccountId),
+        );
+    if (needsRepair) {
+      await _persistMultiAccountMetadata(
+        accounts: normalizedAccounts,
+        activeAccountId: resolvedActiveAccountId,
+        defaultAccountId: resolvedDefaultAccountId,
+      );
+    }
 
     return _StoredAccountState(
       accounts: normalizedAccounts,
@@ -456,24 +497,30 @@ class WalletRepositoryImpl implements WalletRepository {
     final rawAccounts = await secureStorage.read(
       StorageKeys.walletAccountsJson,
     );
-
     if (rawAccounts == null || rawAccounts.trim().isEmpty) {
-      return <WalletAccount>[];
+      return <
+        WalletAccount
+      >[]; // Migration from an older single-account wallet.
     }
-
     try {
       final decoded = jsonDecode(rawAccounts);
-      if (decoded is! List) {
-        return <WalletAccount>[];
-      }
-
-      return decoded
-          .whereType<Map<String, dynamic>>()
-          .map(WalletAccount.fromJson)
-          .where((account) => account.address.trim().isNotEmpty)
+      if (decoded is! List) throw const FormatException('Invalid accounts');
+      final accounts = decoded
+          .map((item) {
+            if (item is! Map<String, dynamic>) {
+              throw const FormatException('Invalid account entry');
+            }
+            return WalletAccount.fromJson(item);
+          })
           .toList(growable: false);
+      if (accounts.isEmpty ||
+          accounts.any((account) => account.address.trim().isEmpty)) {
+        throw const FormatException('Invalid account list');
+      }
+      return accounts;
     } catch (_) {
-      return <WalletAccount>[];
+      // Never silently rewrite corrupted multi-account data with one account.
+      throw const WalletStorageUnavailableException();
     }
   }
 
@@ -835,12 +882,6 @@ class WalletRepositoryImpl implements WalletRepository {
     if (persisted != value) {
       throw Exception('No se pudo persistir el estado walletCreated');
     }
-  }
-
-  Future<void> _clearWalletAvailabilityFlags() async {
-    await localStorage.setBool(StorageKeys.walletCreated, false);
-    await localStorage.setBool(StorageKeys.biometricEnabled, false);
-    await localStorage.setBool(StorageKeys.lockEnabled, false);
   }
 
   EthPrivateKey _credentialsFromMnemonic(String mnemonic) {

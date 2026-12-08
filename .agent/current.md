@@ -1,3 +1,13 @@
+# SCAVIUM Wallet Phase 10 — impl11 Windows bootstrap and wallet storage safety
+
+**Base confirmed**: full operator ZIP `scavium-wallet-10.impl10.1.implementado.zip` (2026-12-08). Operator reported clean `flutter analyze` and Flutter tests **126/126 PASS** on impl10.1. This is not impl11 acceptance.
+
+This cumulative follow-up implements a one-zone Flutter bootstrap; a Windows encrypted DPAPI snapshot before any secure-storage access; per-process serialization and fail-closed storage errors; missing/inconsistent Wallet records no longer reset local availability flags or redirect to wallet creation; no silent multiaccount downgrade and no redundant writes on healthy reads; a short-height scrollable Wallet entry; and tests/documentation. Details in `docs/phase10_impl11_windows_safety.md` and `docs/phase10_impl11_handoff.md`.
+
+**Pending operator validation**: focused analyze/tests; repeated startup on Windows user session with existing **test-only** wallet, backup and recoverability verified first. Do not claim DPAPI root cause resolved; plugin Windows v3.1.2 remains pinned. Do not touch Faucet, real chains/funds, wallet seeds, MSIX production secrets, or delete/migrate the existing DPAPI file.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl10.1 corrective subiteration
 
 Current base: full operator ZIP `scavium-wallet-10.impl10.zip` (2026-12-08), corrected by the **impl10.1 partial incremental**. The user reported three errors from `flutter analyze`; no tests were run on impl10 because analyze failed.

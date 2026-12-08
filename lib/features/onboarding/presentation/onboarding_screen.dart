@@ -1,62 +1,111 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
-import 'package:scavium_wallet/app/theme/tokens/scavo_tokens.dart';
+import 'package:scavium_wallet/features/wallet/presentation/restore_backup_screen.dart';
+import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_primary_button.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
+import 'package:scavium_wallet/shared/widgets/scavium_secondary_button.dart';
 import 'package:scavium_wallet/shared/widgets/section_title.dart';
 
-class OnboardingScreen extends StatelessWidget {
-  const OnboardingScreen({super.key});
+class WalletEntryScreen extends StatelessWidget {
+  const WalletEntryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ScaviumScaffold(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const Spacer(),
-            const SectionTitle(
-              title: 'Your gateway to the SCAVIUM network',
-              subtitle:
-                  'Secure self-custody wallet for SCAVIUM, built on an EVM-compatible network.',
-            ),
-            const SizedBox(height: 24),
-            const _FeaturePoint(text: 'Create or import your wallet'),
-            const _FeaturePoint(text: 'Manage SCAVIUM and EVM tokens'),
-            const _FeaturePoint(text: 'Send, receive and track transactions'),
-            const _FeaturePoint(
-              text: 'Protect access with lock and biometrics',
-            ),
-            const Spacer(),
-            ScaviumPrimaryButton(
-              text: 'Get started',
-              onPressed: () => context.push(RouteNames.welcome),
-            ),
-            const SizedBox(height: 16),
-          ],
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SectionTitle(
+                title: 'Set up your wallet',
+                subtitle:
+                    'Create a new EVM wallet for SCAVIUM or restore an existing one.',
+              ),
+              const SizedBox(height: 24),
+              ScaviumCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Create a new wallet',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Generate a new recovery phrase and derive your first SCAVIUM account.',
+                    ),
+                    const SizedBox(height: 16),
+                    ScaviumPrimaryButton(
+                      text: 'Create wallet',
+                      onPressed: () => context.push(RouteNames.createWallet),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              ScaviumCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Import existing wallet',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Restore from a mnemonic phrase or a private key.',
+                    ),
+                    const SizedBox(height: 16),
+                    ScaviumSecondaryButton(
+                      text: 'Import wallet',
+                      onPressed: () => context.push(RouteNames.importWallet),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              ScaviumCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Restore from encrypted backup',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Restore your wallet using a password-protected backup file.',
+                    ),
+                    const SizedBox(height: 16),
+                    ScaviumSecondaryButton(
+                      text: 'Restore backup',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const RestoreBackupScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _FeaturePoint extends StatelessWidget {
-  final String text;
-  const _FeaturePoint({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        children: [
-          const Icon(LucideIcons.checkCircle, size: ScavoIconSize.inline),
-          const SizedBox(width: 12),
-          Expanded(child: Text(text)),
-        ],
       ),
     );
   }

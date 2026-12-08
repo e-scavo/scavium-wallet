@@ -1,0 +1,46 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "Phase 10",
+  "implementation": "impl11",
+  "base_zip": "scavium-wallet-10.impl10.1.implementado.zip",
+  "base_sha256": "1043163dce3bf3f1e30fead03126834e1d516a2c27cf18ad8e1d97ee21a3f74b",
+  "base_files": 526,
+  "delivery_type": "partial incremental; apply over exact full impl10.1 base",
+  "changed_existing_files": [
+    ".agent/commands.md",
+    ".agent/current.md",
+    "lib/app/bootstrap.dart",
+    "lib/core/services/secure_storage_service.dart",
+    "lib/features/onboarding/presentation/wallet_entry_screen.dart",
+    "lib/features/splash/presentation/splash_screen.dart",
+    "lib/features/wallet/data/wallet_repository_impl.dart"
+  ],
+  "new_files": [
+    ".agent/step10.9.0.md",
+    "docs/phase10_impl11_delivery_audit.json",
+    "docs/phase10_impl11_handoff.md",
+    "docs/phase10_impl11_sha256sums.txt",
+    "docs/phase10_impl11_windows_safety.md",
+    "lib/core/security/windows_secure_storage_guard.dart",
+    "lib/core/services/wallet_storage_exception.dart",
+    "test/wallet_entry_small_viewport_test.dart",
+    "test/wallet_startup_storage_safety_test.dart",
+    "tool/verify_phase10_impl11_contract.py"
+  ],
+  "deleted_files": [],
+  "source_checks": {
+    "focused_static": "22/22 PASS",
+    "dart_delimiters": "9/9 PASS"
+  },
+  "flutter_analyze": "not run (Flutter SDK unavailable here); operator reported clean impl10.1 prior to changes",
+  "flutter_test": "not run (Flutter SDK unavailable here); operator reported 126/126 PASS impl10.1 prior to changes",
+  "live_windows_dpapi_acceptance": "pending",
+  "live_network_side_effects": false,
+  "faucet_repo_edited": false,
+  "security_notes": [
+    "DPAPI checkpoint copies encrypted bytes only, no automatic restore",
+    "session blocks further secure-storage operations after an error",
+    "Windows plugin remains 3.1.2; residual cross-process risk",
+    "no package signing secret modified"
+  ]
+}

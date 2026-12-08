@@ -124,3 +124,17 @@ python tool/verify_phase10_impl10_contract.py
 These are focused validation commands only. Do not execute live registrations,
 contract deploys, token transfers or campaigns without separate authorization.
 The tracked-contract watchlist performs only RPC reads and local writes.
+
+---
+
+## Phase 10 impl11 — Windows startup/secure-storage (focused, manual)
+
+```powershell
+flutter analyze
+flutter test test/wallet_startup_storage_safety_test.dart
+flutter test test/wallet_entry_small_viewport_test.dart
+flutter test test/accounts_screen_test.dart test/backup_recovery_warning_test.dart
+python tool/verify_phase10_impl11_contract.py
+```
+
+No reset, DPAPI file deletion, live funds, remote Faucet writes, or full suite required.
