@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scavium_wallet/app/theme/tokens/scavo_tokens.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
+import 'package:scavium_wallet/core/security/native_file_dialog_guard.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_backup_controller.dart';
 import 'package:scavium_wallet/shared/widgets/feedback/app_snackbar.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
@@ -41,14 +42,18 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
     });
 
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['scwb', 'json'],
-        allowMultiple: false,
-        withData: true,
-      );
+      final result = await ref
+          .read(nativeFileDialogGuardProvider)
+          .runDialog(
+            () => FilePicker.platform.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: const ['scwb', 'json'],
+              allowMultiple: false,
+              withData: true,
+            ),
+          );
 
-      if (result == null || result.files.isEmpty) {
+      if (!mounted || result == null || result.files.isEmpty) {
         return;
       }
 
@@ -64,14 +69,17 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
         throw Exception(safeBackupRestoreErrorMessage());
       }
 
+      if (!mounted) return;
       setState(() {
         _rawBackup = raw;
         _selectedFileName = file.name;
       });
     } catch (e) {
-      setState(() {
-        _error = safeBackupRestoreErrorMessage(e);
-      });
+      if (mounted) {
+        setState(() {
+          _error = safeBackupRestoreErrorMessage(e);
+        });
+      }
     }
   }
 

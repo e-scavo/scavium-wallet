@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl14.1 native file dialog focus correction
+
+Base: user full `scavium-wallet-10.impl14.implementado.zip`; user already independently compiled and verified Solidity 0.8.30 but found native file picker triggered PIN and rerouted to Home. Impl14.1 scopes `inactive` lifecycle exemption to native file dialogs only (2-minute maximum with hard timeout); hidden, paused, detached and ordinary focus loss still lock. Applies to artifact JSON and backup import/export pickers. No changes to keys, deployment journal, broadcast, Faucet, Flutter dependencies or Mainnet. Require local Flutter analyze/test and manual Windows picker acceptance before proceeding with explicitly approved Testnet deployment. See `docs/phase10_impl14_1_native_picker_focus.md` and `.agent/step10.14.1.md`.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl14 deterministic CREATE acceptance
 
 Source of truth: complete user ZIP `scavium-wallet-10.impl13.1.implementado.zip` (575 entries). User reports impl13/13.1 verifiers 27/27 and 6/6 PASS plus 8/8 Python tests; Flutter impl13 analyze and 12/12 focused tests passed previously. Impl14 adds independent deterministic CREATE receipt-address checking and fixed-supply on-chain totalSupply matching before local confirmation and Faucet handoff. No new signing, broadcast, Faucet endpoint or key-storage change. Offline static verification only in assistant environment; Flutter and solc missing, Testnet live deployment not authorized. See `docs/phase10_impl14_deployment_acceptance.md` and `.agent/step10.14.0.md`. Never silently retry a signed or unresolved deployment; protect Windows DPAPI data.

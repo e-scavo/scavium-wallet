@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/core/security/native_file_dialog_guard.dart';
 import 'package:scavium_wallet/core/utils/evm_format.dart';
 import 'package:scavium_wallet/features/assets/domain/token_info.dart';
 import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
@@ -98,12 +99,16 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final files = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
-        withData: true,
-      );
-      if (files == null) return;
+      final files = await ref
+          .read(nativeFileDialogGuardProvider)
+          .runDialog(
+            () => FilePicker.platform.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: const ['json'],
+              withData: true,
+            ),
+          );
+      if (!mounted || files == null) return;
       if (files.files.length != 1 || files.files.single.bytes == null) {
         _status('Choose one small, locally compiled JSON artifact.');
         return;

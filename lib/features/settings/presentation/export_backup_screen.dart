@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:scavium_wallet/core/security/native_file_dialog_guard.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_backup_controller.dart';
 import 'package:scavium_wallet/features/wallet/data/wallet_repository_impl.dart';
 import 'package:scavium_wallet/shared/widgets/feedback/app_snackbar.dart';
@@ -110,7 +111,9 @@ class _ExportBackupScreenState extends ConsumerState<ExportBackupScreen> {
         );
       }
     } catch (e) {
-      setState(() => _error = safeBackupExportErrorMessage(e));
+      if (mounted) {
+        setState(() => _error = safeBackupExportErrorMessage(e));
+      }
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -123,12 +126,16 @@ class _ExportBackupScreenState extends ConsumerState<ExportBackupScreen> {
       return null;
     }
 
-    final location = await getSaveLocation(
-      suggestedName: suggestedName,
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'SCAVIUM Wallet Backup', extensions: ['scwb']),
-      ],
-    );
+    final location = await ref
+        .read(nativeFileDialogGuardProvider)
+        .runDialog(
+          () => getSaveLocation(
+            suggestedName: suggestedName,
+            acceptedTypeGroups: const [
+              XTypeGroup(label: 'SCAVIUM Wallet Backup', extensions: ['scwb']),
+            ],
+          ),
+        );
 
     return location?.path;
   }

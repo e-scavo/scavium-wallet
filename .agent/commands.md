@@ -180,21 +180,3 @@ python -m unittest discover -s test/features/contracts -p "test_*.py" -v
 
 Flutter code was not changed; existing successful `flutter analyze` and
 focused Flutter tests on impl13 remain applicable. No chain writes.
-
----
-
-## Phase 10 impl14 — CREATE receipt and fixed-supply acceptance (focused)
-
-```powershell
-flutter analyze
-flutter test test/features/contracts/contract_deployment_acceptance_test.dart test/features/contracts/contract_deployment_intent_test.dart test/features/contracts/contract_deployment_repository_test.dart
-flutter test test/features/contracts/erc20_deployment_artifact_test.dart
-python tool/verify_phase10_impl12_contract.py
-python tool/verify_phase10_impl12_1_contract.py
-python tool/verify_phase10_impl13_contract.py
-python tool/verify_phase10_impl13_1_contract.py
-python tool/verify_phase10_impl14_contract.py
-python -m unittest discover -s test/features/contracts -p "test_*.py" -v
-```
-
-All commands are read-only/offline. Do not send a real Testnet CREATE or register a token without separate explicit authorization. A completed `flutter analyze` and focus tests do not prove a trusted solc compilation or Windows persistence acceptance.
