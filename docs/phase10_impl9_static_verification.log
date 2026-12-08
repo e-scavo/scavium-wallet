@@ -1,0 +1,31 @@
+PASS: strict RPC inspection exported
+PASS: chain checked before reading code
+PASS: same RPC call verifies chain and code
+PASS: wrong chain refused
+PASS: empty code refused
+PASS: strict name and symbol returned
+PASS: strict decimals returned
+PASS: no placeholder metadata in strict inspector
+PASS: owner is only an advisory hint
+PASS: inspection retains network, block, time and contract
+PASS: inspection rejects stale timestamp
+PASS: signed registration matches inspection
+PASS: register gate precedes proof
+PASS: screen requires gate
+PASS: no raw RPC error surfaced
+PASS: contract input change invalidates preflight
+PASS: strict metadata auto-filled
+PASS: local wallet import uses repository, not Faucet admin
+PASS: catalog verified before campaign handoff
+PASS: new owner campaign is not auto-created
+PASS: owner proof still from real challenge
+PASS: no admin route in owner client
+PASS: existing campaign routes preserved
+PASS: tests cover no challenge on invalid inspection
+PASS: tests cover valid signed submission
+PASS: tests cover owner hint non-authority
+PASS: Faucet 6558 registration route exists
+PASS: Faucet 6558 registration uses signed wallet challenge
+PASS: Faucet 6558 owner campaign create is distinct
+PASS: Faucet 6558 public token catalog exists
+VERDICT: 30/30 static checks PASS
