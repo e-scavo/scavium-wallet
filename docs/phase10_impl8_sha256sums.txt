@@ -1,0 +1,15 @@
+# SCAVIUM Wallet Phase 10 impl8 partial incremental SHA256 manifest
+# Source: exact operator ZIP scavium-wallet-10.impl7.zip (same as impl7(1))
+# Only changed/new Wallet files. No Faucet changes or binary SDK artifacts.
+7e9e94cc62940a873616266dcb2715e0b01a86aad108dfe9798dab3512aaab31  scavium-wallet/.agent/commands.md
+64ca154d0cca0ecccae44ef9a7fc7dfe0f0ab38d6644658b46297d39e8bb376b  scavium-wallet/.agent/current.md
+1549590e03975c10a8260505d227b5d51c028ccf8feed1d55d04686e413a6f86  scavium-wallet/.agent/step10.6.0.md
+c5cb6ddd5cd939d51c16c211691ff892107db9147b94b239a27efdb0209d9401  scavium-wallet/docs/faucet_6559_provisional_publication_spec.md
+8d78043a8fad2b3d55056e22d1f32122fa27b2742501462823145d7c05af118c  scavium-wallet/docs/features.md
+72431de436a5b1eee7ec38e88013770ac13a164d17744db3a64177da1cdc7730  scavium-wallet/docs/index.md
+c889931e4fd7e93b60e2763575a4fb06a81dba00483617d22c6679c3d7f40b40  scavium-wallet/docs/phase10_impl8_handoff.md
+042f22dbec010ab821f607d9da1bb4205f865696b50ec0294acc3dbed45ba3af  scavium-wallet/docs/phase10_scavium_wallet.md
+a566c805ac03953a5fbe3d9c50a9d3b0286f020f040cc7451aa6f2f041eba669  scavium-wallet/lib/features/faucet/domain/faucet_owner_models.dart
+a43646cce7458945453e39149910836ed401242000af3cb226ac7da27c92f3a1  scavium-wallet/lib/features/faucet/presentation/faucet_owner_screen.dart
+a74de923239a65acd6948793aa24e8923884870c0887c3614211f190fc39584a  scavium-wallet/test/app_theme_tokens_test.dart
+43897892070a991932ba1febc9ea656664d0554bffdb4d6409a4c6f588467e60  scavium-wallet/test/features/faucet/faucet_owner_integration_test.dart

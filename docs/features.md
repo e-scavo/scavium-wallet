@@ -492,3 +492,12 @@ Phase 10 implementation review 2 additionally closes stale-catalog behavior: if 
 ### Phase 10 impl6 — Owner-scoped Faucet actions (awaiting live acceptance)
 
 A separate `My Faucet` Dashboard action exposes ERC-20 registration requests and owner campaigns. It uses the existing wallet-proof signer, signs a new challenge for each action, never substitutes the global admin API, and does not auto-retry ambiguous mutations. The register response is a *request receipt*, not a publication confirmation. Campaign budgets must be re-entered exactly when the backend returns an unsafe JSON number. Faucet impl26/6558 owner routes provide the server-side authorization boundary; formal Testnet and device acceptance remains outstanding. For detailed limitations and next contracts see `docs/phase10_impl6_owner_faucet_audit.md`.
+
+
+## Phase 10 impl8 — Faucet owner self-service (code present; acceptance pending)
+
+- Registration of an already-deployed ERC-20 by signed Wallet owner challenge; no Wallet-side contract deployment yet.
+- Owner-scoped campaign read/create/CAS update/disable through the distinct Faucet APIs, not admin endpoints.
+- Owner registration receipt displays the server's pending/approved/rejected response; read-only public catalog check verifies token ID and contract address.
+- Public Faucet distribution, provisional discovery and SCAVIUM curation are different states. Current backend 6558 can auto-approve eligible verified registrations but creates their catalog entry disabled.
+- No claim of live acceptance is made until a real Testnet owner lifecycle has been verified. See `phase10_impl8_handoff.md`.

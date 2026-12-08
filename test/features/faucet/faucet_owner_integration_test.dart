@@ -134,6 +134,51 @@ void main() {
     },
   );
 
+  test('approved registration is not itself a public catalog entry', () {
+    final approved = FaucetOwnerTokenRegistration.fromJson({
+      'ID': 'reg-approved',
+      'TokenID': 'sample',
+      'Status': 'approved',
+      'Reason': 'verified_owner_onchain',
+    });
+    expect(approved.status, 'approved');
+    expect(approved.isInPublicCatalog(const [], tokenAddress), isFalse);
+
+    const valid = FaucetToken(
+      id: 'sample',
+      name: 'Sample token',
+      symbol: 'SAMPLE',
+      type: 'erc20',
+      address: tokenAddress,
+      decimals: 18,
+      amountWei: '1000',
+    );
+    const sameIdWrongContract = FaucetToken(
+      id: 'sample',
+      name: 'Other token',
+      symbol: 'SAMPLE',
+      type: 'erc20',
+      address: '0x2222222222222222222222222222222222222222',
+      decimals: 18,
+      amountWei: '1000',
+    );
+    expect(
+      approved.isInPublicCatalog(const [sameIdWrongContract], tokenAddress),
+      isFalse,
+    );
+    expect(approved.isInPublicCatalog(const [valid], tokenAddress), isTrue);
+    expect(
+      approved.isInPublicCatalog(const [
+        valid,
+      ], '0x2222222222222222222222222222222222222222'),
+      isFalse,
+    );
+    expect(
+      approved.isInPublicCatalog(const [valid], 'not-an-address'),
+      isFalse,
+    );
+  });
+
   test(
     'invalid token registration rejected before creating any challenge',
     () async {
@@ -156,8 +201,9 @@ void main() {
       final signer = _Signer();
       final repo = _repository(
         MockClient((request) async {
-          if (request.url.path == '/api/v1/wallet/challenge')
+          if (request.url.path == '/api/v1/wallet/challenge') {
             return _challenge(1);
+          }
           expect(request.method, 'GET');
           expect(request.url.path, '/api/v1/wallet/campaigns');
           expect(request.url.queryParameters['owner_address'], owner);
@@ -299,8 +345,9 @@ void main() {
       final signer = _Signer();
       final repo = _repository(
         MockClient((request) async {
-          if (request.url.path == '/api/v1/wallet/challenge')
+          if (request.url.path == '/api/v1/wallet/challenge') {
             return _challenge(1);
+          }
           throw http.ClientException(
             'Sensitive URL: ${request.url}',
             request.url,

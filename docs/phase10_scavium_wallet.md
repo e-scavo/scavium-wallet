@@ -235,3 +235,10 @@ The existing Phase 10 wallet-proof claim and token catalog remain intact. Impl6 
 Source and acceptance audit: [Phase 10 impl6 cross audit](phase10_impl6_owner_faucet_audit.md). Backend API requests (independent project): [Faucet 6559+ owner API proposal](faucet_6559_wallet_owner_api_requests.md). Operator continuity: [impl6 handoff](phase10_impl6_handoff.md).
 
 The impl6 code and HTTP-level tests exist, but real Testnet/device acceptance and Flutter test execution are not claimed by this ZIP review. Contract deployment, individual Faucet instances, owner review history and owner invite/allowlist CRUD are separate goals, not features silently considered complete.
+
+
+## Phase 10 impl8 — Owner registration status and public catalog check (validation pending)
+
+The operator-supplied impl7 ZIP preserved the owner registration/campaign UI and its tests. The local Flutter test suite produced 114 passes and one *unrelated light-theme expectation mismatch*; analysis produced five informational notices. Impl8 resolves these in the Wallet without modifying the existing light theme runtime behavior.
+
+Owner registration can be `pending` or `approved` (including optional on-chain automatic verification), yet this **does not** mean the token is publicly distributed. The owner screen now checks the active public Faucet catalog by token ID **and** contract address, and does not infer SCAVIUM curation or token funding. Provisional uncurated public discovery is a future separate Faucet API, documented in `faucet_6559_provisional_publication_spec.md`. Nothing here changes the backend or turns on automatic token claims. Flutter verification and Testnet acceptance remain pending.

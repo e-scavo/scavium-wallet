@@ -121,6 +121,23 @@ class FaucetOwnerTokenRegistration {
       reason: _optionalText(json, 'Reason', 'reason'),
     );
   }
+
+  /// Approval/review is separate from an enabled public catalog entry.
+  /// An exact address match prevents a same-ID token on a different contract
+  /// from being reported as the submitted asset. No curation is inferred.
+  bool isInPublicCatalog(
+    Iterable<FaucetToken> catalog,
+    String submittedContractAddress,
+  ) {
+    if (!validOwnerAddress(submittedContractAddress)) return false;
+    final address = submittedContractAddress.trim().toLowerCase();
+    return catalog.any(
+      (token) =>
+          token.id == tokenId &&
+          token.type.toLowerCase() == 'erc20' &&
+          token.address?.trim().toLowerCase() == address,
+    );
+  }
 }
 
 class FaucetOwnerCampaign {

@@ -33,6 +33,8 @@
 - [Phase 10 impl6 — Owner Faucet integration audit](phase10_impl6_owner_faucet_audit.md)
 - [Faucet Impl26 6559+ — Separate owner API proposal](faucet_6559_wallet_owner_api_requests.md)
 - [Phase 10 impl6 — Handoff and validation](phase10_impl6_handoff.md)
+- [Phase 10 impl8 — Test reconciliation and owner listing status](phase10_impl8_handoff.md)
+- [Faucet 6559+ — Separate provisional-publication specification](faucet_6559_provisional_publication_spec.md)
 
 ---
 

@@ -89,11 +89,4 @@ Got dependencies!
 85 packages have newer versions incompatible with dependency constraints.
 Try `flutter pub outdated` for more information.
 Analyzing scavium-wallet...                                     
-
-   info - Statements in an if should be enclosed in a block - lib\features\faucet\presentation\faucet_owner_screen.dart:155:9 - curly_braces_in_flow_control_structures
-   info - Statements in an if should be enclosed in a block - lib\features\faucet\presentation\faucet_owner_screen.dart:377:7 - curly_braces_in_flow_control_structures
-   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\faucet\presentation\faucet_owner_screen.dart:586:17 - deprecated_member_use
-   info - Statements in an if should be enclosed in a block - test\features\faucet\faucet_owner_integration_test.dart:160:13 - curly_braces_in_flow_control_structures
-   info - Statements in an if should be enclosed in a block - test\features\faucet\faucet_owner_integration_test.dart:303:13 - curly_braces_in_flow_control_structures
-
-5 issues found. (ran in 9.7s)
+No issues found! (ran in 114.3s)

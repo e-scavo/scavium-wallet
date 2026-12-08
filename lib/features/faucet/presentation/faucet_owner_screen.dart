@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
@@ -86,6 +87,20 @@ String _ownerActionMessage(Object error) {
   return faucetUserMessage(error);
 }
 
+String _registrationStatusMessage(FaucetOwnerTokenRegistration result) {
+  switch (result.status.trim().toLowerCase()) {
+    case 'approved':
+      return 'Registration approved. Check the public catalog separately; '
+          'approval does not guarantee token activation or curation.';
+    case 'pending':
+      return 'Registration received and awaiting Faucet review.';
+    case 'rejected':
+      return 'Faucet rejected the registration. Review the returned status.';
+    default:
+      return 'Registration received. Verify its status before assuming publication.';
+  }
+}
+
 class _RegisterTokenPanel extends ConsumerStatefulWidget {
   final String address;
   const _RegisterTokenPanel({super.key, required this.address});
@@ -105,6 +120,9 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
   final _amount = TextEditingController();
   final _budget = TextEditingController();
   FaucetOwnerTokenRegistration? _last;
+  String? _lastSubmittedContract;
+  bool? _listedInPublicCatalog;
+  bool _checkingCatalog = false;
   bool _busy = false;
 
   @override
@@ -124,39 +142,73 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
   }
 
   Future<void> _submit() async {
-    if (!_key.currentState!.validate() || _busy) return;
+    if (!_key.currentState!.validate() || _busy || _checkingCatalog) return;
     setState(() => _busy = true);
     try {
+      // Capture the exact submitted contract before async signing/network work.
+      // Users can edit the form while the request is in flight.
+      final request = FaucetOwnerTokenRegistrationRequest(
+        ownerAddress: widget.address,
+        tokenId: _id.text.trim(),
+        symbol: _symbol.text.trim(),
+        name: _name.text.trim(),
+        contractAddress: _contract.text.trim(),
+        decimals: int.parse(_decimals.text.trim()),
+        claimAmountWei: _amount.text.trim(),
+        dailyBudgetWei: _budget.text.trim(),
+      );
       final result = await ref
           .read(faucetOwnerRepositoryProvider)
-          .registerToken(
-            FaucetOwnerTokenRegistrationRequest(
-              ownerAddress: widget.address,
-              tokenId: _id.text.trim(),
-              symbol: _symbol.text.trim(),
-              name: _name.text.trim(),
-              contractAddress: _contract.text.trim(),
-              decimals: int.parse(_decimals.text.trim()),
-              claimAmountWei: _amount.text.trim(),
-              dailyBudgetWei: _budget.text.trim(),
-            ),
-          );
+          .registerToken(request);
       if (!mounted) return;
-      setState(() => _last = result);
+      setState(() {
+        _last = result;
+        _lastSubmittedContract = request.contractAddress;
+        _listedInPublicCatalog = null;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Registration received. Publication is subject to Faucet approval.',
-          ),
-        ),
+        SnackBar(content: Text(_registrationStatusMessage(result))),
       );
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(_ownerActionMessage(error))));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _checkPublicCatalog() async {
+    final receipt = _last;
+    final submittedContract = _lastSubmittedContract;
+    if (_checkingCatalog ||
+        _busy ||
+        receipt == null ||
+        submittedContract == null) {
+      return;
+    }
+    setState(() => _checkingCatalog = true);
+    try {
+      // The public endpoint contains enabled tokens, never privileged owner
+      // status or curatorship. It requires no wallet signature or admin token.
+      final catalog = await ref.read(faucetClientProvider).listTokens();
+      if (!mounted) return;
+      setState(() {
+        _listedInPublicCatalog = receipt.isInPublicCatalog(
+          catalog,
+          submittedContract,
+        );
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_ownerActionMessage(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _checkingCatalog = false);
     }
   }
 
@@ -169,14 +221,16 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Request token publication',
+              'Register ERC-20 with Faucet',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             const Text(
-              'Only already-deployed ERC-20 contracts can be submitted. '
-              'Wallet signing proves control of your address; it does not automatically '
-              'prove contract ownership or approve distribution. SCAVIUM retains review and moderation.',
+              'Submit an already-deployed ERC-20 contract. A wallet signature '
+              'authenticates your account, while Faucet independently checks '
+              'contract authority when automatic verification is available. '
+              'Even approved registrations can remain disabled until activated. '
+              'SCAVIUM retains review, curation and moderation.',
             ),
             const SizedBox(height: 12),
             Form(
@@ -253,21 +307,37 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
             ),
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: _busy ? null : _submit,
+              onPressed: _busy || _checkingCatalog ? null : _submit,
               child: Text(
-                _busy ? 'Signing and submitting…' : 'Submit for review',
+                _busy ? 'Signing and submitting…' : 'Submit registration',
               ),
             ),
             if (_last != null) ...[
               const Divider(height: 24),
               SelectableText('Request: ${_last!.id}'),
               Text('Token: ${_last!.tokenId}'),
-              Text('Review state: ${_last!.status}'),
+              Text('Registration state: ${_last!.status}'),
               if (_last!.reason.isNotEmpty)
                 Text('Review note: ${_last!.reason}'),
-              const Text(
-                'A received request is not a publicly enabled Faucet token.',
+              Text(_registrationStatusMessage(_last!)),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed:
+                    _busy || _checkingCatalog ? null : _checkPublicCatalog,
+                child: Text(
+                  _checkingCatalog
+                      ? 'Checking public catalog…'
+                      : 'Check public catalog',
+                ),
               ),
+              if (_listedInPublicCatalog != null)
+                Text(
+                  _listedInPublicCatalog!
+                      ? 'Listed in the active public Faucet catalog. '
+                          'This is not SCAVIUM curation or a guarantee of funds.'
+                      : 'Not listed as an active public Faucet token at this time. '
+                          'An approval alone is not activation.',
+                ),
             ],
           ],
         ),
@@ -373,10 +443,11 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   }
 
   void _notify(Object error) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(_ownerActionMessage(error))));
+    }
   }
 
   Future<void> _save() async {
@@ -583,7 +654,10 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                             : 'Invalid token ID',
               ),
               DropdownButtonFormField<String>(
-                value: _scope,
+                // FormField.initialValue is not refreshed for existing state.
+                // Remount only this field when the selected campaign changes.
+                key: ValueKey('${_editing?.id ?? 'new'}:$_scope'),
+                initialValue: _scope,
                 decoration: const InputDecoration(labelText: 'Scope'),
                 items: const [
                   DropdownMenuItem(value: 'public', child: Text('Public')),

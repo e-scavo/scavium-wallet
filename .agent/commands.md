@@ -79,3 +79,17 @@ python3 tool/verify_phase10_impl6_contract.py --faucet-root ../scavium-netgen
 ```
 
 The full test suite is deferred unless agreed. No Testnet writes, deployments or administrative operations are authorized by these commands. The old Phase 9 examples above remain historical and are not the current work target; read `.agent/current.md`.
+
+
+---
+
+## Phase 10 impl8 — Focused validation, manual operator commands
+
+```bash
+flutter analyze
+flutter test test/app_theme_tokens_test.dart
+flutter test test/features/faucet/faucet_owner_integration_test.dart
+flutter test test/features/faucet/ test/app_route_category_test.dart
+```
+
+No general suite or Testnet write is requested by this incremental.

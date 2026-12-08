@@ -116,7 +116,8 @@ void main() {
       expect(theme.colorScheme.surface, ScavoThemeColors.light.layer);
       expect(theme.colorScheme.error, ScavoThemeColors.light.danger);
       expect(theme.cardTheme.color, ScavoThemeColors.light.surfaceBase);
-      expect(theme.cardTheme.elevation, ScavoElevation.surface);
+      // Light surfaces intentionally use a small raised elevation.
+      expect(theme.cardTheme.elevation, ScavoElevation.raised);
       expect(
         theme.inputDecorationTheme.fillColor,
         ScavoThemeColors.light.surfaceRaised,
