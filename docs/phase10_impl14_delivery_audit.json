@@ -1,0 +1,49 @@
+{
+  "base_entries": 575,
+  "base_filename": "scavium-wallet-10.impl13.1.implementado.zip",
+  "base_zip_sha256": "c796babbebce9e4a696a4a2f27d1f83091d7ddcb6d13a898dacc5349622298c1",
+  "changed_files_sha256": {
+    ".agent/commands.md": "94582e2f957ab2d6d01a25718b904740bcb621b01592caeb81acf968051b2907",
+    ".agent/current.md": "2d8765673e3bd15a1f42d62f5b3f1c9c281024ce0f2030447452750954eacbda",
+    ".agent/step10.14.0.md": "ecc9e94008df0fbcb057b5c4414f55bc1e4ddce195ea6422ffd8a0cfbee26ad5",
+    "docs/phase10_impl14_deployment_acceptance.md": "5feaf029a213d434231da74a7cd0545224e3f0dc466cd253adfbfec13dbac766",
+    "docs/phase10_impl14_static_verification.txt": "58591cc351a22c00eefac549b0dedf34d8ee3970babe52614d2884c325049b78",
+    "lib/features/blockchain/data/scavium_rpc_service.dart": "fe9f7b48839c5165540d22f1174b96f3d7c1ab179080477f31f8f1a0cf08972b",
+    "lib/features/contracts/application/contract_deployment_coordinator.dart": "daa84bc11f48e399eb74f98c86ba3d0e86de158c85a6d3b4aa2bbe9f7740f765",
+    "lib/features/contracts/domain/contract_create_address.dart": "6fb68bdb29735095e93af9422530d7f18c43f70970239a1fd60b4497ed884f57",
+    "lib/features/contracts/domain/contract_deployment_acceptance.dart": "4dd242ae6ff744f75ef03977c54ffd9d27881de3c1fe3b8929ef81f9765f7afb",
+    "lib/features/contracts/presentation/contract_deploy_screen.dart": "c72ae4d29911e6915b239c75c8df6d57cb16ec322b4f4819cbd61ca9b9a6db2a",
+    "test/features/contracts/contract_deployment_acceptance_test.dart": "950c973a4071890081c2d30bc41799d71b0fe1091a789cb6a884b29de4a0f0a1",
+    "tool/verify_phase10_impl12_contract.py": "6223a016d0c068b5a3ea92a5ce14d42663c7d335640f931bff71b9d91fedc350",
+    "tool/verify_phase10_impl14_contract.py": "445788d46839457cc98d4b922231b53395b4560ade7cbe114219d2d91bbb8255"
+  },
+  "changed_or_new_count_excluding_audit": 13,
+  "changed_original_count": 6,
+  "cut": "impl14",
+  "full_original_file_count": 575,
+  "immutable_boundaries": [
+    "Faucet backend untouched",
+    "Solidity template untouched",
+    "Wallet key storage untouched",
+    "No RPC writes performed"
+  ],
+  "new_file_count_excluding_audit": 7,
+  "notes": "SHA256 lists all change files except this audit file to avoid a self-hash cycle; full ZIP SHA256 distributed separately.",
+  "original_unmodified_file_count": 569,
+  "phase": "Phase 10",
+  "project": "SCAVIUM Wallet Flutter",
+  "removed_count": 0,
+  "verification": {
+    "dart_bracket_check": "6/6 PASS (lightweight, not analyzer)",
+    "flutter_analyze": "not run (SDK absent)",
+    "flutter_tests": "not run (SDK absent)",
+    "impl12_1_static": "8/8 PASS",
+    "impl12_static": "20/20 PASS",
+    "impl13_1_static": "6/6 PASS",
+    "impl13_static": "27/27 PASS",
+    "impl14_static": "21/21 PASS",
+    "python_mocked_compiler_tests": "8/8 PASS",
+    "real_solc": "not run (binary absent)",
+    "testnet_deployment": "not authorized/not run"
+  }
+}

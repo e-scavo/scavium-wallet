@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl14 deterministic CREATE acceptance
+
+Source of truth: complete user ZIP `scavium-wallet-10.impl13.1.implementado.zip` (575 entries). User reports impl13/13.1 verifiers 27/27 and 6/6 PASS plus 8/8 Python tests; Flutter impl13 analyze and 12/12 focused tests passed previously. Impl14 adds independent deterministic CREATE receipt-address checking and fixed-supply on-chain totalSupply matching before local confirmation and Faucet handoff. No new signing, broadcast, Faucet endpoint or key-storage change. Offline static verification only in assistant environment; Flutter and solc missing, Testnet live deployment not authorized. See `docs/phase10_impl14_deployment_acceptance.md` and `.agent/step10.14.0.md`. Never silently retry a signed or unresolved deployment; protect Windows DPAPI data.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl13.1 verification correction
 
 Base: complete operator-provided `scavium-wallet-10.impl13.implementado.zip`.

@@ -1,0 +1,114 @@
+SCAVIUM Wallet Phase 10 impl14 - local offline verification
+Base: complete user impl13.1 ZIP; no Flutter/Dart/solc binaries available
+Never interpret these checks as live Testnet acceptance
+
+==== tool/verify_phase10_impl12_contract.py ====
+PASS: pinned-template-source-sha
+PASS: no-mint-or-proxy-in-source
+PASS: owner-authority-in-source
+PASS: erc20-allowance-functions
+PASS: compiled-artifact-ABI-and-hash-check
+PASS: constructor-overflow-and-decimals-check
+PASS: quote-checks-chain
+PASS: quote-validates-balance-nonce-and-gas
+PASS: signed-create-explicit-chain-and-nonce
+PASS: single-write-no-fallback-retry
+PASS: quote-expiry-and-payload-binding
+PASS: journal-fails-closed-on-corrupt
+PASS: journal-before-broadcast
+PASS: ambiguous-broadcast-is-unknown
+PASS: receipt-and-onchain-erc20-verification
+PASS: per-account-chain-journal
+PASS: owner-tab-navigation
+PASS: explicit-human-confirmation
+PASS: no-compiled-bytecode-shipped
+PASS: tests-added
+impl12 static checks: 20/20 PASS
+==== tool/verify_phase10_impl12_1_contract.py ====
+PASS: repository-returns-ethprivatekey
+PASS: deprecated-address-call-removed
+PASS: uses-synchronous-address
+PASS: signer-mismatch-still-rejected
+PASS: profile-and-payload-guards-remain
+PASS: nonce-chain-recheck-remains
+PASS: single-broadcast-path-remains
+PASS: no-deprecated-use-in-code
+impl12.1 static checks: 8/8 PASS
+==== tool/verify_phase10_impl13_contract.py ====
+PASS: pinned-compiler
+PASS: recompile-verify
+PASS: verified-abi-and-bytecode
+PASS: verify-no-file-overwrite
+PASS: sign-before-send
+PASS: hash-of-signed-rlp
+PASS: acknowledge-before-send
+PASS: no-sendTransaction-create
+PASS: single-raw-send
+PASS: mismatched-rpc-hash-blocked
+PASS: read-transaction-chain-guard
+PASS: journal-hash-before-broadcast
+PASS: signed-hash-required
+PASS: hash-cannot-be-replaced
+PASS: signed-and-review-block-duplicates
+PASS: state-compatibility
+PASS: journal-v1-read-v2-write
+PASS: chain-and-input-match
+PASS: receipt-hash-match
+PASS: never-auto-rebroadcast
+PASS: unknown-preserves-journal
+PASS: wait-for-transaction-lookup
+PASS: review-blocked
+PASS: ui-known-hash
+PASS: tests-for-broadcast-order
+PASS: tests-for-create-identity
+PASS: compiler-tamper-test
+impl13 structural checks: 27/27 PASS
+==== tool/verify_phase10_impl13_1_contract.py ====
+PASS: historical-impl13-checks
+PASS: dart-formatted-callback
+PASS: single-line-callback
+PASS: rejects-wrong-state
+PASS: rejects-wrong-hash
+PASS: rejects-nonjournal-callback
+impl13.1 checks: 6/6 PASS
+==== tool/verify_phase10_impl14_contract.py ====
+PASS: create-hash-keccak256
+PASS: rlp-address-is-20-bytes
+PASS: rlp-empty-zero
+PASS: rlp-small-and-multibyte-nonces
+PASS: rlp-list-prefix
+PASS: reject-negative-nonce
+PASS: create-receipt-address-match
+PASS: same-inspected-address
+PASS: metadata-owner-chain-and-code
+PASS: fixed-supply-check
+PASS: rpc-totalSupply-on-configured-chain
+PASS: no-missing-supply-fallback
+PASS: receipt-verified-before-acceptance
+PASS: mismatch-fails-closed
+PASS: read-only-acceptance-path
+PASS: predicted-address-visible
+PASS: no-unrequested-broadcasts
+PASS: journal-is-still-fail-closed
+PASS: vectors-cover-rlp-boundaries
+PASS: negative-acceptance-tests
+PASS: handoff-present
+impl14 static checks: 21/21 PASS
+==== Python tests (compiler mocked) ====
+test_artifact_verification_recompiles_and_rejects_rehashed_bytecode (test_compile_scavium_erc20.CompilerContractTest.test_artifact_verification_recompiles_and_rejects_rehashed_bytecode) ... ok
+test_pinned_input_settings_and_checksums (test_compile_scavium_erc20.CompilerContractTest.test_pinned_input_settings_and_checksums) ... ok
+test_wrong_compiler_version_is_rejected (test_compile_scavium_erc20.CompilerContractTest.test_wrong_compiler_version_is_rejected) ... ok
+test_dart_formatted_multiline_callback_is_accepted (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_dart_formatted_multiline_callback_is_accepted) ... ok
+test_hash_not_taken_from_callback_is_rejected (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_hash_not_taken_from_callback_is_rejected) ... ok
+test_missing_journal_transition_is_rejected (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_missing_journal_transition_is_rejected) ... ok
+test_one_line_callback_is_accepted (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_one_line_callback_is_accepted) ... ok
+test_wrong_state_is_rejected (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_wrong_state_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.006s
+
+OK
+==== Confirm compiler/toolchain presence ====
+solc NOT available
+flutter NOT available
+dart NOT available

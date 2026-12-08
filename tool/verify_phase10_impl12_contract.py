@@ -48,8 +48,12 @@ check('journal-before-broadcast', coord.index('await journal.prepare(record)') <
       coord.index('await rpc.broadcastContractDeployment('))
 check('ambiguous-broadcast-is-unknown', "state: 'unknown'" in coord and
       'Do NOT retry' in read('lib/features/contracts/presentation/contract_deploy_screen.dart'))
+# The impl14 acceptance predicate moved to a dedicated pure domain function;
+# keep the original receipt+inspection requirement and follow the new helper.
+acceptance = read('lib/features/contracts/domain/contract_deployment_acceptance.dart') if 'ContractDeploymentAcceptance.matches(' in coord else coord
 check('receipt-and-onchain-erc20-verification', all(s in coord for s in
-      ('receipt.status == false', 'receipt.contractAddress', 'getDeploymentReceipt(', 'inspectErc20Contract(', 'observation.declaredOwner')))
+      ('receipt.status == false', 'receipt.contractAddress', 'getDeploymentReceipt(', 'inspectErc20Contract('))
+      and ('observation.declaredOwner' in coord or 'inspection.declaredOwner' in acceptance))
 check('per-account-chain-journal', 'r.chainId == AppConfig.current.chainId' in repo and
       'r.account == normalized' in repo)
 check('owner-tab-navigation', 'ContractDeployScreen(' in read(

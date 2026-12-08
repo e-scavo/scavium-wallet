@@ -9,6 +9,7 @@ import 'package:scavium_wallet/features/assets/domain/token_info.dart';
 import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
 import 'package:scavium_wallet/features/contracts/data/contract_deployment_repository.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_quote.dart';
+import 'package:scavium_wallet/features/contracts/domain/contract_deployment_acceptance.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_record.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_intent.dart';
 import 'package:scavium_wallet/features/contracts/domain/erc20_deployment_artifact.dart';
@@ -168,14 +169,16 @@ class ContractDeploymentCoordinator {
     // Successful receipt alone is not sufficient to consider deployment
     // usable or eligible for Faucet. Re-check actual deployed ERC-20 metadata.
     final observation = await rpc.inspectErc20Contract(contractAddress);
-    final expectedOwner = TokenInfo.normalizeContractAddress(record.account);
-    if (observation.chainId != record.chainId ||
-        observation.name != record.name ||
-        observation.symbol != record.symbol ||
-        observation.decimals != record.decimals ||
-        observation.declaredOwner == null ||
-        TokenInfo.normalizeContractAddress(observation.declaredOwner!) !=
-            expectedOwner) {
+    // A receipt's contractAddress must be the deterministic CREATE address
+    // of the journaled sender+nonce, not merely an address serving plausible
+    // ERC-20 metadata. Fixed-supply totalSupply must match constructor input.
+    final totalSupply = await rpc.getErc20TotalSupply(contractAddress);
+    if (!ContractDeploymentAcceptance.matches(
+      record: record,
+      receiptContractAddress: contractAddress,
+      inspection: observation,
+      observedTotalSupply: totalSupply,
+    )) {
       await journal.transition(
         id: record.id,
         state: 'review',

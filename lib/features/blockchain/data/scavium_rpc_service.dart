@@ -668,6 +668,33 @@ class ScaviumRpcService {
     });
   }
 
+  /// Strict fixed-supply post-deployment check. A zero or malformed supply
+  /// fails rather than falling back to local metadata. Read-only, chain-bound.
+  Future<BigInt> getErc20TotalSupply(String contractAddress) async {
+    final normalized = TokenInfo.normalizeContractAddress(contractAddress);
+    final erc20 = _erc20Contract(normalized);
+    return _executeReadWithFallback((web3) async {
+      if (await web3.getChainId() != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('Wrong chain for ERC-20 total supply');
+      }
+      final result = await web3.call(
+        contract: erc20,
+        function: erc20.function('totalSupply'),
+        params: const [],
+      );
+      if (result.length != 1 ||
+          (result.first is! BigInt && result.first is! int)) {
+        throw const FormatException('Malformed ERC-20 total supply');
+      }
+      final raw = result.first;
+      final supply = raw is BigInt ? raw : BigInt.from(raw as int);
+      if (supply <= BigInt.zero || supply >= (BigInt.one << 256)) {
+        throw const FormatException('Invalid ERC-20 total supply');
+      }
+      return supply;
+    });
+  }
+
   Future<TokenInfo> loadTokenMetadata(String contractAddress) async {
     final contract = _erc20Contract(contractAddress);
 

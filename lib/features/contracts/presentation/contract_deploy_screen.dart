@@ -10,6 +10,7 @@ import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart
 import 'package:scavium_wallet/features/contracts/application/contract_deployment_coordinator.dart';
 import 'package:scavium_wallet/features/contracts/data/contract_deployment_repository.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_quote.dart';
+import 'package:scavium_wallet/features/contracts/domain/contract_create_address.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_record.dart';
 import 'package:scavium_wallet/features/contracts/domain/erc20_deployment_artifact.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
@@ -190,7 +191,9 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
             content: SingleChildScrollView(
               child: SelectableText(
                 'From: ${quote.sender}\nChain ID: ${quote.chainId}\n'
-                'Nonce: ${quote.nonce}\nGas limit: ${quote.gasLimit}\n'
+                'Nonce: ${quote.nonce}\n'
+                'Predicted CREATE address: ${ContractCreateAddress.fromSenderAndNonce(quote.sender, quote.nonce)}\n'
+                'Gas limit: ${quote.gasLimit}\n'
                 'Maximum network fee: ${EvmFormat.formatUnits(quote.maximumFeeWei, 18, maxFractionDigits: 18)} SCV\n'
                 'Maximum network fee (wei): ${quote.maximumFeeWei}\n'
                 'Creation payload SHA256: ${quote.payloadSha256}\n\n'
