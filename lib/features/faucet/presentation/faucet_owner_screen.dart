@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/features/assets/application/token_registry_controller.dart';
+import 'package:scavium_wallet/features/assets/data/token_registry_repository_impl.dart';
+import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
+import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspection.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
@@ -10,11 +15,19 @@ import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
 
 // Owner self-service, never an alternate admin frontend. Nothing here assumes
 // the wallet can approve, activate, or control arbitrary Faucet resources.
-class FaucetOwnerScreen extends ConsumerWidget {
+class FaucetOwnerScreen extends ConsumerStatefulWidget {
   const FaucetOwnerScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FaucetOwnerScreen> createState() => _FaucetOwnerScreenState();
+}
+
+class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
+  String? _seedAccount;
+  String? _seedTokenId;
+
+  @override
+  Widget build(BuildContext context) {
     final address =
         ref.watch(walletControllerProvider).valueOrNull?.activeAccount.address;
     return ScaviumScaffold(
@@ -24,33 +37,51 @@ class FaucetOwnerScreen extends ConsumerWidget {
               ? const Center(child: Text('Unlock and select a wallet account.'))
               : DefaultTabController(
                 length: 2,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: SelectableText('Owner: $address'),
-                    ),
-                    const TabBar(
-                      tabs: [
-                        Tab(text: 'Register ERC-20'),
-                        Tab(text: 'My campaigns'),
-                      ],
-                    ),
-                    Expanded(
-                      child: TabBarView(
+                child: Builder(
+                  builder:
+                      (tabsContext) => Column(
                         children: [
-                          _RegisterTokenPanel(
-                            key: ValueKey('token-$address'),
-                            address: address,
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: SelectableText('Owner: $address'),
                           ),
-                          _OwnerCampaignPanel(
-                            key: ValueKey('campaign-$address'),
-                            address: address,
+                          const TabBar(
+                            tabs: [
+                              Tab(text: 'Register ERC-20'),
+                              Tab(text: 'My campaigns'),
+                            ],
+                          ),
+                          Expanded(
+                            child: TabBarView(
+                              children: [
+                                _RegisterTokenPanel(
+                                  key: ValueKey('token-$address'),
+                                  address: address,
+                                  onCampaignForToken: (id) {
+                                    setState(() {
+                                      _seedAccount = address;
+                                      _seedTokenId = id;
+                                    });
+                                    DefaultTabController.of(
+                                      tabsContext,
+                                    ).animateTo(1);
+                                  },
+                                ),
+                                _OwnerCampaignPanel(
+                                  key: ValueKey(
+                                    'campaign-$address-${_seedAccount == address ? _seedTokenId : ''}',
+                                  ),
+                                  address: address,
+                                  initialTokenId:
+                                      _seedAccount == address
+                                          ? _seedTokenId
+                                          : null,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
                 ),
               ),
     );
@@ -59,6 +90,10 @@ class FaucetOwnerScreen extends ConsumerWidget {
 
 String _ownerActionMessage(Object error) {
   if (error is FaucetException) {
+    if (error.message ==
+        'Contract inspection is missing, expired or no longer matches') {
+      return 'Contract inspection expired or changed. Inspect again before signing.';
+    }
     final reason = error.details['reason'];
     if (reason == 'reserved_token_id' || reason == 'token_already_exists') {
       return 'That token ID is already registered or reserved.';
@@ -103,7 +138,12 @@ String _registrationStatusMessage(FaucetOwnerTokenRegistration result) {
 
 class _RegisterTokenPanel extends ConsumerStatefulWidget {
   final String address;
-  const _RegisterTokenPanel({super.key, required this.address});
+  final ValueChanged<String> onCampaignForToken;
+  const _RegisterTokenPanel({
+    super.key,
+    required this.address,
+    required this.onCampaignForToken,
+  });
 
   @override
   ConsumerState<_RegisterTokenPanel> createState() =>
@@ -124,9 +164,127 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
   bool? _listedInPublicCatalog;
   bool _checkingCatalog = false;
   bool _busy = false;
+  bool _inspecting = false;
+  bool _importing = false;
+  Erc20ContractInspection? _inspection;
+  String? _inspectionError;
+
+  @override
+  void initState() {
+    super.initState();
+    _contract.addListener(_onContractChanged);
+  }
+
+  void _onContractChanged() {
+    final inspection = _inspection;
+    if ((inspection != null && !inspection.isForContract(_contract.text)) ||
+        _inspectionError != null) {
+      setState(() {
+        _inspection = null;
+        _inspectionError = null;
+      });
+    }
+  }
+
+  bool get _hasCurrentInspection {
+    final inspected = _inspection;
+    final decimals = int.tryParse(_decimals.text.trim());
+    return inspected != null &&
+        inspected.chainId == AppConfig.current.chainId &&
+        inspected.isFreshAt(DateTime.now().toUtc()) &&
+        decimals != null &&
+        inspected.matchesMetadata(
+          contract: _contract.text,
+          tokenName: _name.text,
+          tokenSymbol: _symbol.text,
+          tokenDecimals: decimals,
+        );
+  }
+
+  /// Read-only contract inspection; never requests a wallet signature or
+  /// sends a transaction. Metadata must be genuinely returned by the chain.
+  Future<void> _inspect() async {
+    if (_busy || _inspecting || _importing || _checkingCatalog) {
+      return;
+    }
+    final address = _contract.text.trim();
+    if (!validOwnerAddress(address)) {
+      setState(
+        () => _inspectionError = 'Enter a valid deployed ERC-20 address.',
+      );
+      return;
+    }
+    setState(() {
+      _inspecting = true;
+      _inspection = null;
+      _inspectionError = null;
+    });
+    try {
+      final inspected = await ref
+          .read(scaviumRpcServiceProvider)
+          .inspectErc20Contract(address);
+      if (!mounted || !inspected.isForContract(_contract.text)) {
+        return;
+      }
+      setState(() {
+        _inspection = inspected;
+        _name.text = inspected.name;
+        _symbol.text = inspected.symbol;
+        _decimals.text = inspected.decimals.toString();
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              _inspectionError =
+                  'Unable to verify an ERC-20 on the configured SCAVIUM chain. '
+                  'Check its contract address, RPC, network and metadata.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _inspecting = false);
+    }
+  }
+
+  Future<void> _importIntoWallet() async {
+    final inspected = _inspection;
+    if (_busy ||
+        _inspecting ||
+        _importing ||
+        !_hasCurrentInspection ||
+        inspected == null) {
+      return;
+    }
+    setState(() => _importing = true);
+    try {
+      // Reuse the already strictly verified chain metadata. No extra sign,
+      // network write or unsafe placeholder-metadata fallback is involved.
+      await ref
+          .read(tokenRegistryRepositoryProvider)
+          .addToken(inspected.toTokenInfo());
+      ref.invalidate(tokenRegistryControllerProvider);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ERC-20 added to this Wallet token list.'),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the token locally.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
 
   @override
   void dispose() {
+    _contract.removeListener(_onContractChanged);
     for (final controller in [
       _id,
       _symbol,
@@ -142,7 +300,23 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
   }
 
   Future<void> _submit() async {
-    if (!_key.currentState!.validate() || _busy || _checkingCatalog) return;
+    if (_busy || _inspecting || _importing || _checkingCatalog) {
+      return;
+    }
+    if (!_key.currentState!.validate()) {
+      return;
+    }
+    if (!_hasCurrentInspection) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Inspect this contract on-chain first. Its name, symbol and decimals '
+            'must match the inspected values before signing.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       // Capture the exact submitted contract before async signing/network work.
@@ -157,10 +331,16 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
         claimAmountWei: _amount.text.trim(),
         dailyBudgetWei: _budget.text.trim(),
       );
+      final inspected = _inspection;
+      if (inspected == null) {
+        return;
+      }
       final result = await ref
           .read(faucetOwnerRepositoryProvider)
-          .registerToken(request);
-      if (!mounted) return;
+          .registerInspectedToken(request, inspected);
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _last = result;
         _lastSubmittedContract = request.contractAddress;
@@ -226,11 +406,11 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Submit an already-deployed ERC-20 contract. A wallet signature '
-              'authenticates your account, while Faucet independently checks '
-              'contract authority when automatic verification is available. '
-              'Even approved registrations can remain disabled until activated. '
-              'SCAVIUM retains review, curation and moderation.',
+              'Inspect a deployed ERC-20 on the configured SCAVIUM network '
+              'before signing. On-chain name, symbol and decimals are loaded '
+              'automatically; the owner() hint is not authoritative. Faucet '
+              'independently validates owner rights and may hold registrations '
+              'for review. Approval does not guarantee public distribution or curation.',
             ),
             const SizedBox(height: 12),
             Form(
@@ -250,6 +430,7 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
                   _ownerField(
                     _symbol,
                     'Symbol',
+                    readOnly: true,
                     maxLength: 32,
                     validator:
                         (v) => (v ?? '').trim().isNotEmpty ? null : 'Required',
@@ -257,6 +438,7 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
                   _ownerField(
                     _name,
                     'Name',
+                    readOnly: true,
                     maxLength: 128,
                     validator:
                         (v) => (v ?? '').trim().isNotEmpty ? null : 'Required',
@@ -271,9 +453,84 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
                                 ? null
                                 : 'Enter a valid non-zero 0x address',
                   ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed:
+                              _busy || _inspecting || _importing
+                                  ? null
+                                  : _inspect,
+                          icon: const Icon(Icons.manage_search),
+                          label: Text(
+                            _inspecting
+                                ? 'Inspecting RPC…'
+                                : 'Inspect on-chain',
+                          ),
+                        ),
+                        if (_inspection != null)
+                          OutlinedButton.icon(
+                            onPressed:
+                                _busy || _importing || !_hasCurrentInspection
+                                    ? null
+                                    : _importIntoWallet,
+                            icon: const Icon(Icons.add_circle_outline),
+                            label: Text(
+                              _importing
+                                  ? 'Saving…'
+                                  : 'Add to my Wallet tokens',
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (_inspectionError != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        _inspectionError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  if (_inspection != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Observed on chain ${_inspection!.chainId}, '
+                        'block ${_inspection!.blockNumber}. '
+                        'Contract: ${_inspection!.contractAddress}',
+                      ),
+                    ),
+                    Text(switch (_inspection!.ownerFunctionMatches(
+                      widget.address,
+                    )) {
+                      true =>
+                        'owner() matches your selected wallet address. '
+                            'Faucet still independently verifies authorization.',
+                      false =>
+                        'owner() reports another address. '
+                            'Your wallet may not be authorized to register this token; '
+                            'Faucet makes the final determination.',
+                      null =>
+                        'No standard owner() authority hint was available. '
+                            'Faucet must independently verify your rights.',
+                    }),
+                    if (!_hasCurrentInspection)
+                      const Text(
+                        'Metadata changed since inspection. '
+                        'Restore the on-chain values or inspect again.',
+                      ),
+                    const SizedBox(height: 12),
+                  ],
                   _ownerField(
                     _decimals,
                     'Decimals (0–36)',
+                    readOnly: true,
                     maxLength: 2,
                     validator: (v) {
                       final d = int.tryParse((v ?? '').trim());
@@ -306,8 +563,17 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
               ),
             ),
             const SizedBox(height: 8),
+            if (_inspection == null)
+              const Text('Inspect the contract above to enable registration.'),
             FilledButton(
-              onPressed: _busy || _checkingCatalog ? null : _submit,
+              onPressed:
+                  _busy ||
+                          _inspecting ||
+                          _importing ||
+                          _checkingCatalog ||
+                          !_hasCurrentInspection
+                      ? null
+                      : _submit,
               child: Text(
                 _busy ? 'Signing and submitting…' : 'Submit registration',
               ),
@@ -330,7 +596,7 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
                       : 'Check public catalog',
                 ),
               ),
-              if (_listedInPublicCatalog != null)
+              if (_listedInPublicCatalog != null) ...[
                 Text(
                   _listedInPublicCatalog!
                       ? 'Listed in the active public Faucet catalog. '
@@ -338,6 +604,12 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
                       : 'Not listed as an active public Faucet token at this time. '
                           'An approval alone is not activation.',
                 ),
+                if (_listedInPublicCatalog!)
+                  OutlinedButton(
+                    onPressed: () => widget.onCampaignForToken(_last!.tokenId),
+                    child: const Text('Prepare campaign for this token'),
+                  ),
+              ],
             ],
           ],
         ),
@@ -348,7 +620,12 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
 
 class _OwnerCampaignPanel extends ConsumerStatefulWidget {
   final String address;
-  const _OwnerCampaignPanel({super.key, required this.address});
+  final String? initialTokenId;
+  const _OwnerCampaignPanel({
+    super.key,
+    required this.address,
+    this.initialTokenId,
+  });
 
   @override
   ConsumerState<_OwnerCampaignPanel> createState() =>
@@ -370,6 +647,14 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   FaucetOwnerCampaign? _editing;
   int _offset = 0;
   static const _limit = 20;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialTokenId != null) {
+      _tokenId.text = widget.initialTokenId!;
+    }
+  }
 
   @override
   void dispose() {
@@ -745,6 +1030,7 @@ Widget _ownerField(
   required int maxLength,
   String? Function(String?)? validator,
   bool enabled = true,
+  bool readOnly = false,
 }) => Padding(
   padding: const EdgeInsets.only(bottom: 12),
   child: TextFormField(
@@ -755,6 +1041,7 @@ Widget _ownerField(
     ),
     maxLength: maxLength,
     enabled: enabled,
+    readOnly: readOnly,
     validator: validator,
   ),
 );

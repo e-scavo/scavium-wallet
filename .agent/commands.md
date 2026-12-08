@@ -93,3 +93,17 @@ flutter test test/features/faucet/ test/app_route_category_test.dart
 ```
 
 No general suite or Testnet write is requested by this incremental.
+
+---
+
+## Phase 10 impl9 — Focused manual validation
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/owner_erc20_preflight_test.dart
+flutter test test/features/faucet/faucet_owner_integration_test.dart
+flutter test test/features/faucet/ test/app_route_category_test.dart
+python tool/verify_phase10_impl9_contract.py
+```
+
+Optional `--faucet-root ../scavium-netgen` for an independent read-only cross-contract check. The legacy Phase 9 examples above are historical; this section is the current focused target. Avoid a full suite or Testnet write unless separately agreed.

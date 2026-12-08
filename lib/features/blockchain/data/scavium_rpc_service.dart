@@ -9,6 +9,7 @@ import 'package:scavium_wallet/core/constants/storage_keys.dart';
 import 'package:scavium_wallet/core/services/local_storage_service.dart';
 import 'package:scavium_wallet/core/utils/rpc_url_validator.dart';
 import 'package:scavium_wallet/features/assets/domain/token_info.dart';
+import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspection.dart';
 import 'package:scavium_wallet/features/blockchain/domain/network_info.dart';
 import 'package:scavium_wallet/features/blockchain/domain/scavium_rpc_status.dart';
 import 'package:scavium_wallet/features/blockchain/domain/transaction_send_result.dart';
@@ -550,6 +551,107 @@ class ScaviumRpcService {
       ContractAbi.fromJson(_erc20Abi, 'ERC20'),
       EthereumAddress.fromHex(contractAddress),
     );
+  }
+
+  static const String _erc20OwnerAbi = '''
+[
+  {"constant":true,"inputs":[],"name":"owner","outputs":[{"name":"","type":"address"}],"type":"function","stateMutability":"view"}
+]
+''';
+
+  /// Strict, read-only on-chain inspection before owner self-service.
+  /// Unlike the portfolio metadata loader, this never invents placeholder
+  /// name/symbol/decimals when calls fail. All observations are made through
+  /// one RPC and only after checking its chain ID and non-empty contract code.
+  /// A backend owner-verification decision cannot be inferred from owner().
+  Future<Erc20ContractInspection> inspectErc20Contract(
+    String contractAddress,
+  ) async {
+    final normalized = TokenInfo.normalizeContractAddress(contractAddress);
+    if (BigInt.parse(normalized.substring(2), radix: 16) == BigInt.zero) {
+      throw const FormatException('Contract address must not be zero');
+    }
+    final address = EthereumAddress.fromHex(normalized);
+    final erc20 = _erc20Contract(normalized);
+
+    return _executeReadWithFallback((web3) async {
+      final chainId = await web3.getChainId();
+      if (chainId != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('RPC does not serve the configured SCAVIUM chain');
+      }
+      final code = await web3.getCode(address);
+      if (code.isEmpty) {
+        throw StateError('No deployed contract bytecode at this address');
+      }
+      final blockNumber = await web3.getBlockNumber();
+      final nameResult = await web3.call(
+        contract: erc20,
+        function: erc20.function('name'),
+        params: const [],
+      );
+      final symbolResult = await web3.call(
+        contract: erc20,
+        function: erc20.function('symbol'),
+        params: const [],
+      );
+      final decimalsResult = await web3.call(
+        contract: erc20,
+        function: erc20.function('decimals'),
+        params: const [],
+      );
+      if (nameResult.length != 1 ||
+          symbolResult.length != 1 ||
+          decimalsResult.length != 1 ||
+          nameResult.first is! String ||
+          symbolResult.first is! String ||
+          (decimalsResult.first is! BigInt && decimalsResult.first is! int)) {
+        throw const FormatException('Invalid ERC-20 metadata response');
+      }
+      final name = (nameResult.first as String).trim();
+      final symbol = (symbolResult.first as String).trim();
+      final rawDecimals = decimalsResult.first;
+      final decimalsRaw =
+          rawDecimals is BigInt ? rawDecimals : BigInt.from(rawDecimals as int);
+      if (name.isEmpty ||
+          name.length > 128 ||
+          symbol.isEmpty ||
+          symbol.length > 32 ||
+          decimalsRaw < BigInt.zero ||
+          decimalsRaw > BigInt.from(36)) {
+        throw const FormatException(
+          'ERC-20 metadata is outside supported bounds',
+        );
+      }
+
+      String? declaredOwner;
+      try {
+        final ownerContract = DeployedContract(
+          ContractAbi.fromJson(_erc20OwnerAbi, 'ERC20Owner'),
+          address,
+        );
+        final ownerResult = await web3.call(
+          contract: ownerContract,
+          function: ownerContract.function('owner'),
+          params: const [],
+        );
+        if (ownerResult.length == 1 && ownerResult.first is EthereumAddress) {
+          declaredOwner = (ownerResult.first as EthereumAddress).hexEip55;
+        }
+      } catch (_) {
+        // owner() is not part of ERC-20; absence is not an error and does not
+        // grant or deny authority. Faucet performs authoritative verification.
+      }
+      return Erc20ContractInspection(
+        chainId: chainId.toInt(),
+        blockNumber: blockNumber,
+        inspectedAtUtc: DateTime.now().toUtc(),
+        contractAddress: address.hexEip55,
+        name: name,
+        symbol: symbol,
+        decimals: decimalsRaw.toInt(),
+        declaredOwner: declaredOwner,
+      );
+    });
   }
 
   Future<TokenInfo> loadTokenMetadata(String contractAddress) async {

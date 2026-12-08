@@ -1,6 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspection.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_wallet_proof_service.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
@@ -24,6 +27,30 @@ class FaucetOwnerRepository {
     required this.client,
     required this.proofService,
   });
+
+  /// UI entry point: fail closed before obtaining one-use wallet proof if
+  /// on-chain metadata, configured chain, address, or freshness differs.
+  /// Faucet remains authoritative for on-chain ownership and publication.
+  Future<FaucetOwnerTokenRegistration> registerInspectedToken(
+    FaucetOwnerTokenRegistrationRequest request,
+    Erc20ContractInspection inspection, {
+    DateTime? nowUtc,
+  }) async {
+    request.validate();
+    if (inspection.chainId != AppConfig.current.chainId ||
+        !inspection.isFreshAt(nowUtc ?? DateTime.now().toUtc()) ||
+        !inspection.matchesMetadata(
+          contract: request.contractAddress,
+          tokenName: request.name,
+          tokenSymbol: request.symbol,
+          tokenDecimals: request.decimals,
+        )) {
+      throw const FaucetException(
+        'Contract inspection is missing, expired or no longer matches',
+      );
+    }
+    return registerToken(request);
+  }
 
   Future<FaucetOwnerTokenRegistration> registerToken(
     FaucetOwnerTokenRegistrationRequest request,
