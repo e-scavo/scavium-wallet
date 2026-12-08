@@ -44,7 +44,21 @@ def verify():
     tests = source('test/native_file_dialog_lifecycle_test.dart')
     checks = {
         'inactive-scoped-exemption': 'state == AppLifecycleState.inactive' in lifecycle and 'permitsInactiveFocusLoss' in lifecycle,
-        'normal-inactive-locks': 'if (!ref.read(nativeFileDialogGuardProvider).permitsInactiveFocusLoss)' in lifecycle and '.lock()' in lifecycle,
+        # impl15 adds a bounded Windows/non-secret transient-focus grace for
+        # screenshots; ordinary focus loss still locks after the deadline,
+        # and a hidden/paused/detached event still locks immediately.
+        'normal-inactive-locks': (
+            ('if (!ref.read(nativeFileDialogGuardProvider).permitsInactiveFocusLoss)' in lifecycle and '.lock()' in lifecycle)
+            or (
+                'if (_permitsGrace && !ref.read(appLockStateControllerProvider))' in lifecycle
+                and 'Timer(focusGrace' in lifecycle
+                and 'if (_isInactive &&' in lifecycle
+                and 'ref.read(appLockStateControllerProvider.notifier).lock();' in lifecycle
+                and 'TransientFocusPolicy.permitsShortFocusLoss' in lifecycle
+                and 'TargetPlatform.windows' in lifecycle
+                and '_cancelGrace();' in lifecycle
+            )
+        ),
         'background-locks': all(f'AppLifecycleState.{s}' in lifecycle for s in ('hidden','paused','detached')),
         'background-revokes-lease': 'nativeFileDialogGuardProvider).revoke()' in lifecycle,
         'picker-expiry-locks': 'Timer(_maximumFocusExemption' in lease and 'onTimeout:' in lease and 'appLockStateControllerProvider.notifier).lock()' in lease,

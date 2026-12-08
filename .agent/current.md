@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl15 (2026-12-08)
+
+Base: ZIP completo impl14.2 recibido del operador; flujo SCTEST1 desplegado en Testnet, inspeccionado y registrado por Wallet con HTTP 202 en Faucet (aún pendiente publicación/curaduría). Impl15 implementa sincronización controlada de CREATE confirmado con My contracts, destino seguro tras desbloquear y tolerancia breve de foco en pantallas no sensibles Windows. No se modifica Faucet ni se envían transacciones. Validación Flutter y aceptación Windows pendientes; ver `docs/phase10_impl15_handoff.md` y `.agent/step10.15.0.md`.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl14.2 verifier-only correction
 
 Base: complete operator ZIP impl14.1 (589 entries); local `flutter analyze` and Flutter focused tests passed. Python impl14.1 checker was 12/15 because of Dart formatter multiline chaining; runtime picker guard code was correct. Impl14.2 updates only structural Python verifier, adds 10 regression tests, docs and manifest; no changes to Dart production, wallet data or Faucet. Manual Windows JSON picker acceptance without any CREATE transaction is next. See `docs/phase10_impl14_2_handoff.md` and `.agent/step10.14.2.md`.

@@ -15,6 +15,50 @@ import 'package:scavium_wallet/features/wallet/application/wallet_controller.dar
 import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
 
+// Session-only tab restoration. No account data, keys or proof is persisted.
+final faucetOwnerTabIndexProvider = StateProvider<int>((ref) => 0);
+
+/// Keep the selected owner tab when a PIN redirect recreates this route.
+/// A swipe and a programmatic tab selection both update this same memory.
+class _OwnerTabMemory extends ConsumerStatefulWidget {
+  const _OwnerTabMemory({required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<_OwnerTabMemory> createState() => _OwnerTabMemoryState();
+}
+
+class _OwnerTabMemoryState extends ConsumerState<_OwnerTabMemory> {
+  TabController? _tabs;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = DefaultTabController.of(context);
+    if (!identical(next, _tabs)) {
+      _tabs?.removeListener(_remember);
+      _tabs = next;
+      _tabs!.addListener(_remember);
+    }
+  }
+
+  void _remember() {
+    final tab = _tabs?.index;
+    if (tab != null && tab >= 0 && tab < 3) {
+      ref.read(faucetOwnerTabIndexProvider.notifier).state = tab;
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs?.removeListener(_remember);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 // Owner self-service, never an alternate admin frontend. Nothing here assumes
 // the wallet can approve, activate, or control arbitrary Faucet resources.
 class FaucetOwnerScreen extends ConsumerStatefulWidget {
@@ -43,84 +87,87 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
               ? const Center(child: Text('Unlock and select a wallet account.'))
               : DefaultTabController(
                 length: 3,
-                child: Builder(
-                  builder:
-                      (tabsContext) => Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: SelectableText('Owner: $address'),
-                          ),
-                          const TabBar(
-                            isScrollable: true,
-                            tabs: [
-                              Tab(text: 'Register ERC-20'),
-                              Tab(text: 'My campaigns'),
-                              Tab(text: 'My contracts'),
-                            ],
-                          ),
-                          Expanded(
-                            child: TabBarView(
-                              children: [
-                                _RegisterTokenPanel(
-                                  key: ValueKey(
-                                    'token-$address-$_contractSeedGeneration',
-                                  ),
-                                  address: address,
-                                  initialContractAddress:
-                                      _seedContractAccount == address
-                                          ? _seedContractAddress
-                                          : null,
-                                  onCampaignForToken: (id) {
-                                    setState(() {
-                                      _seedAccount = address;
-                                      _seedTokenId = id;
-                                      _campaignSeedGeneration++;
-                                    });
-                                    DefaultTabController.of(
-                                      tabsContext,
-                                    ).animateTo(1);
-                                  },
-                                ),
-                                _OwnerCampaignPanel(
-                                  key: ValueKey(
-                                    'campaign-$address-$_campaignSeedGeneration',
-                                  ),
-                                  address: address,
-                                  initialTokenId:
-                                      _seedAccount == address
-                                          ? _seedTokenId
-                                          : null,
-                                ),
-                                TrackedContractsPanel(
-                                  key: ValueKey('tracked-$address'),
-                                  address: address,
-                                  onRegisterContract: (contractAddress) {
-                                    setState(() {
-                                      _seedContractAccount = address;
-                                      _seedContractAddress = contractAddress;
-                                      _contractSeedGeneration++;
-                                    });
-                                    DefaultTabController.of(
-                                      tabsContext,
-                                    ).animateTo(0);
-                                  },
-                                  onCampaignForToken: (id) {
-                                    setState(() {
-                                      _seedAccount = address;
-                                      _seedTokenId = id;
-                                      _campaignSeedGeneration++;
-                                    });
-                                    DefaultTabController.of(
-                                      tabsContext,
-                                    ).animateTo(1);
-                                  },
-                                ),
+                initialIndex: ref.read(faucetOwnerTabIndexProvider),
+                child: _OwnerTabMemory(
+                  child: Builder(
+                    builder:
+                        (tabsContext) => Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: SelectableText('Owner: $address'),
+                            ),
+                            const TabBar(
+                              isScrollable: true,
+                              tabs: [
+                                Tab(text: 'Register ERC-20'),
+                                Tab(text: 'My campaigns'),
+                                Tab(text: 'My contracts'),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
+                            Expanded(
+                              child: TabBarView(
+                                children: [
+                                  _RegisterTokenPanel(
+                                    key: ValueKey(
+                                      'token-$address-$_contractSeedGeneration',
+                                    ),
+                                    address: address,
+                                    initialContractAddress:
+                                        _seedContractAccount == address
+                                            ? _seedContractAddress
+                                            : null,
+                                    onCampaignForToken: (id) {
+                                      setState(() {
+                                        _seedAccount = address;
+                                        _seedTokenId = id;
+                                        _campaignSeedGeneration++;
+                                      });
+                                      DefaultTabController.of(
+                                        tabsContext,
+                                      ).animateTo(1);
+                                    },
+                                  ),
+                                  _OwnerCampaignPanel(
+                                    key: ValueKey(
+                                      'campaign-$address-$_campaignSeedGeneration',
+                                    ),
+                                    address: address,
+                                    initialTokenId:
+                                        _seedAccount == address
+                                            ? _seedTokenId
+                                            : null,
+                                  ),
+                                  TrackedContractsPanel(
+                                    key: ValueKey('tracked-$address'),
+                                    address: address,
+                                    onRegisterContract: (contractAddress) {
+                                      setState(() {
+                                        _seedContractAccount = address;
+                                        _seedContractAddress = contractAddress;
+                                        _contractSeedGeneration++;
+                                      });
+                                      DefaultTabController.of(
+                                        tabsContext,
+                                      ).animateTo(0);
+                                    },
+                                    onCampaignForToken: (id) {
+                                      setState(() {
+                                        _seedAccount = address;
+                                        _seedTokenId = id;
+                                        _campaignSeedGeneration++;
+                                      });
+                                      DefaultTabController.of(
+                                        tabsContext,
+                                      ).animateTo(1);
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                  ),
                 ),
               ),
     );

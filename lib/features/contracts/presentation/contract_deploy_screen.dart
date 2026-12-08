@@ -13,6 +13,7 @@ import 'package:scavium_wallet/features/contracts/data/contract_deployment_repos
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_quote.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_create_address.dart';
 import 'package:scavium_wallet/features/contracts/domain/contract_deployment_record.dart';
+import 'package:scavium_wallet/features/contracts/application/confirmed_deployment_tracker.dart';
 import 'package:scavium_wallet/features/contracts/domain/erc20_deployment_artifact.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 
@@ -258,6 +259,23 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
     }
   }
 
+  Future<void> _trackConfirmed(ContractDeploymentRecord record) async {
+    try {
+      final added = await ref
+          .read(confirmedDeploymentTrackerProvider)
+          .sync(record);
+      _status(
+        added
+            ? 'Deployed contract verified on-chain and saved in My contracts. Faucet registration is separate.'
+            : 'Deployed contract verified on-chain. An existing My contracts entry was preserved.',
+      );
+    } catch (_) {
+      _status(
+        'Deployment remains confirmed, but local My contracts tracking could not be updated. Retry tracking or inspect manually; never redeploy for this.',
+      );
+    }
+  }
+
   Future<void> _reconcile(ContractDeploymentRecord record) async {
     if (_busy || record.txHash == null) return;
     setState(() => _busy = true);
@@ -267,9 +285,7 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
           .reconcile(record);
       if (!mounted) return;
       if (checked.isConfirmed) {
-        _status(
-          'Deployed contract verified on-chain. You can now submit a separate Faucet registration.',
-        );
+        await _trackConfirmed(checked);
       } else {
         _status(
           'Current state: ${checked.state}. No new transaction was submitted.',
@@ -431,6 +447,12 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
                         OutlinedButton(
                           onPressed: _busy ? null : () => _reconcile(record),
                           child: const Text('Check receipt and contract'),
+                        ),
+                      if (record.isConfirmed)
+                        OutlinedButton(
+                          onPressed:
+                              _busy ? null : () => _trackConfirmed(record),
+                          child: const Text('Save to My contracts'),
                         ),
                       if (record.isConfirmed)
                         TextButton(

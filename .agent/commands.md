@@ -180,3 +180,19 @@ python -m unittest discover -s test/features/contracts -p "test_*.py" -v
 
 Flutter code was not changed; existing successful `flutter analyze` and
 focused Flutter tests on impl13 remain applicable. No chain writes.
+
+---
+
+## Phase 10 impl15 — seguimiento post-CREATE y foco seguro (Windows)
+
+```powershell
+flutter analyze
+flutter test test/features/contracts/confirmed_deployment_tracker_test.dart test/features/contracts/contract_deployment_acceptance_test.dart
+flutter test test/lock_return_and_focus_test.dart test/native_file_dialog_lifecycle_test.dart
+flutter test test/features/faucet/tracked_contract_repository_test.dart
+python tool/verify_phase10_impl15_contract.py
+python tool/verify_phase10_impl14_1_contract.py
+python tool/verify_phase10_impl14_2_contract.py
+```
+
+Focal: no ejecutar suite general ni mandar transacciones nuevas en Testnet. Después, probar la navegación y captura en una cuenta de prueba. Sin cambios de Faucet.

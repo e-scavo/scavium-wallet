@@ -26,6 +26,7 @@ class _ScaviumWalletAppState extends ConsumerState<ScaviumWalletApp> {
   void dispose() {
     if (_guard != null) {
       WidgetsBinding.instance.removeObserver(_guard!);
+      _guard!.dispose();
     }
     super.dispose();
   }

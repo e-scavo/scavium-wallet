@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:scavium_wallet/app/router/route_names.dart';
 import 'package:scavium_wallet/core/security/screenshot_guard.dart';
 import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/features/lock/application/lock_controller.dart';
@@ -45,7 +43,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
     if (ok) {
       ref.read(appLockStateControllerProvider.notifier).unlock();
-      context.go(RouteNames.home);
+      // GoRouter's lock redirect restores only an allowlisted safe route.
+      // Never resume an in-progress signing or deployment confirmation.
     } else {
       setState(() {
         _error = 'PIN inválido';
@@ -70,7 +69,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
     if (ok) {
       ref.read(appLockStateControllerProvider.notifier).unlock();
-      context.go(RouteNames.home);
+      // GoRouter's lock redirect restores only an allowlisted safe route.
+      // Never resume an in-progress signing or deployment confirmation.
     } else {
       setState(() {
         _error = 'No se pudo autenticar con biometría';

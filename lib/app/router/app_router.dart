@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
+import 'package:scavium_wallet/app/router/lock_return_destination.dart';
 import 'package:scavium_wallet/app/shell/app_shell.dart';
 import 'package:scavium_wallet/core/constants/storage_keys.dart';
 import 'package:scavium_wallet/core/services/local_storage_service.dart';
@@ -173,11 +174,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           isLocked &&
           current != RouteNames.lock &&
           current != RouteNames.splash) {
+        ref.read(lockReturnDestinationProvider).remember(current);
         return RouteNames.lock;
       }
 
       if (walletCreated && !isLocked && current == RouteNames.lock) {
-        return RouteNames.home;
+        return ref.read(lockReturnDestinationProvider).take();
       }
 
       return null;

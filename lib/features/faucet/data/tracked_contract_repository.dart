@@ -105,6 +105,37 @@ class TrackedContractRepository {
     });
   }
 
+  /// Non-destructive registration for an independently rechecked deployment.
+  /// A racing/manual entry is never replaced, even if its metadata differs.
+  /// Corrupt storage continues to fail closed without rewriting anything.
+  Future<bool> saveIfAbsent({
+    required Erc20ContractInspection inspection,
+    required String account,
+    int? chainId,
+  }) async {
+    final effectiveChainId = chainId ?? AppConfig.current.chainId;
+    final record = TrackedErc20Contract.fromInspection(
+      inspection: inspection,
+      account: account,
+      expectedChainId: effectiveChainId,
+      nowUtc: DateTime.now().toUtc(),
+    );
+    return _serialized(() async {
+      final records = await _loadAll();
+      if (records.any(
+        (existing) =>
+            existing.chainId == record.chainId &&
+            existing.trackedBy == record.trackedBy &&
+            existing.contractAddress == record.contractAddress,
+      )) {
+        return false;
+      }
+      records.add(record);
+      await _saveAll(records);
+      return true;
+    });
+  }
+
   Future<void> remove({
     required String account,
     required String contractAddress,
