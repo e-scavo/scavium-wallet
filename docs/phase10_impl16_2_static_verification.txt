@@ -1,0 +1,117 @@
+PASS: typed-http-status-code
+PASS: typed-request-id-and-path
+PASS: go-envelope-request-id
+PASS: request-id-constrained
+PASS: proof-bearing-get-keeps-path-only
+PASS: challenge-method-distinguished
+PASS: put-method-distinguished
+PASS: two-503-codes-tested
+PASS: non-json-error-tested
+PASS: malicious-response-scrubbed
+PASS: no-signatures-in-report
+PASS: allowlisted-http-status-code
+PASS: safe-ui-panel
+PASS: ui-displays-diagnostic-only
+PASS: no-raw-exception-print
+PASS: no-auto-retry-or-mutation
+PASS: unit-test-fails-safe
+PASS: no-faucet-server-changes
+impl16.1 structural checks: 18/18 PASS
+PASS: historical-impl16-1
+PASS: get-safe-scoped-metadata
+PASS: post-safe-scoped-metadata
+PASS: put-safe-scoped-metadata
+PASS: negative-tests-present
+PASS: faucet-evidence-separate
+PASS: wallet-handoff
+PASS: agent-step
+impl16.2 checks: 8/8 PASS
+PASS: journal-has-own-key
+PASS: journal-versioned
+PASS: journal-account-chain-scoped
+PASS: journal-no-secret-fields
+PASS: journal-serialize-mutations
+PASS: journal-fails-closed
+PASS: journal-readback
+PASS: journal-before-network
+PASS: journal-ack-after-response
+PASS: journal-response-failure-explicit
+PASS: no-auto-replay
+PASS: preflight-before-journal
+PASS: duplicate-request-explicit-confirmation
+PASS: ui-uses-recorder
+PASS: ui-local-history-visible
+PASS: ui-secret-proof-never-stored
+PASS: history-not-live-authority
+PASS: history-public-catalog-only
+PASS: history-unknown-is-not-rejection
+PASS: history-no-network-mutation
+PASS: test-timeout-unknown
+PASS: test-ack-failure
+PASS: test-corruption
+PASS: test-other-chain
+PASS: test-no-write-on-bad-preflight
+PASS: documentation
+impl16 static checks: 26/26 PASS
+PASS: confirmed-only
+PASS: reverify-create-address-and-supply
+PASS: onchain-reinspection
+PASS: no-automatic-broadcast
+PASS: account-network-scoped-watch
+PASS: non-destructive-save
+PASS: watchlist-corruption-fails-closed
+PASS: auto-sync-on-confirmation
+PASS: manual-historical-recovery
+PASS: no-automatic-re-add-removed
+PASS: route-return-allowlist
+PASS: no-sensitive-route-resume
+PASS: router-remembers-on-lock
+PASS: router-returns-on-unlock
+PASS: no-home-forced-by-unlock
+PASS: owner-tab-session-memory
+PASS: screenshot-grace-only-safe-routes
+PASS: windows-platform-restriction
+PASS: picker-precedence
+PASS: grace-cancellable-on-resume
+PASS: hidden-always-locks
+PASS: guard-disposed
+PASS: tests-cover-watchlist-corruption
+PASS: tests-cover-focus-and-sensitive
+PASS: handoff
+impl15 structural checks: 25/25 PASS
+PASS: 18/18 impl15 manifest files present in working tree
+test_existing_formatted_methods_all_pass (test_verify_impl16_1_structure.HttpMethodSafeMetadataTests.test_existing_formatted_methods_all_pass) ... ok
+test_no_missing_method_section (test_verify_impl16_1_structure.HttpMethodSafeMetadataTests.test_no_missing_method_section) ... ok
+test_rejects_hidden_query_logging (test_verify_impl16_1_structure.HttpMethodSafeMetadataTests.test_rejects_hidden_query_logging) ... ok
+test_rejects_missing_endpoint_metadata (test_verify_impl16_1_structure.HttpMethodSafeMetadataTests.test_rejects_missing_endpoint_metadata) ... ok
+test_rejects_raw_uri_in_any_metadata (test_verify_impl16_1_structure.HttpMethodSafeMetadataTests.test_rejects_raw_uri_in_any_metadata) ... ok
+test_rejects_wrong_http_verb (test_verify_impl16_1_structure.HttpMethodSafeMetadataTests.test_rejects_wrong_http_verb) ... ok
+test_single_line_format_is_accepted (test_verify_impl16_1_structure.HttpMethodSafeMetadataTests.test_single_line_format_is_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+test_artifact_verification_recompiles_and_rejects_rehashed_bytecode (test_compile_scavium_erc20.CompilerContractTest.test_artifact_verification_recompiles_and_rejects_rehashed_bytecode) ... ok
+test_pinned_input_settings_and_checksums (test_compile_scavium_erc20.CompilerContractTest.test_pinned_input_settings_and_checksums) ... ok
+test_wrong_compiler_version_is_rejected (test_compile_scavium_erc20.CompilerContractTest.test_wrong_compiler_version_is_rejected) ... ok
+test_dart_formatted_multiline_callback_is_accepted (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_dart_formatted_multiline_callback_is_accepted) ... ok
+test_hash_not_taken_from_callback_is_rejected (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_hash_not_taken_from_callback_is_rejected) ... ok
+test_missing_journal_transition_is_rejected (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_missing_journal_transition_is_rejected) ... ok
+test_one_line_callback_is_accepted (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_one_line_callback_is_accepted) ... ok
+test_wrong_state_is_rejected (test_verify_impl13_structure.SignedJournalAckVerifierTest.test_wrong_state_is_rejected) ... ok
+test_duplicate_unprotected_call_rejected (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_duplicate_unprotected_call_rejected) ... ok
+test_formatted_artifact_screen (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_formatted_artifact_screen) ... ok
+test_formatted_export_screen (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_formatted_export_screen) ... ok
+test_formatted_restore_screen (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_formatted_restore_screen) ... ok
+test_one_line_callback (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_one_line_callback) ... ok
+test_save_dialog_wrong_provider_rejected (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_save_dialog_wrong_provider_rejected) ... ok
+test_unknown_picker_rejected (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_unknown_picker_rejected) ... ok
+test_unprotected_call_rejected (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_unprotected_call_rejected) ... ok
+test_wrong_picker_rejected (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_wrong_picker_rejected) ... ok
+test_wrong_provider_rejected (test_verify_impl14_1_picker_structure.NativePickerScopeVerifierTest.test_wrong_provider_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.005s
+
+OK

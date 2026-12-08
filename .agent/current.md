@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 - impl16.2 (2026-12-08)
+
+Base completa impl16.1 del operador. Correctivo de verificador Python por `dart format`; cero cambios al runtime Dart. Nueva evidencia real: GET /api/v1/wallet/campaigns alterna lista vacia y 503 `wallet_proof_unavailable`; diagnosticar interfaz/verificacion/consumo de challenge en Faucet con request IDs del handoff, sin reenviar pruebas ni modificar backend desde este chat. Ver `.agent/step10.16.2.md` y `docs/phase10_impl16_2_handoff.md`.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl15.1 (2026-12-08)
 
 Base: ZIP completo impl15 del operador. Correctivo de paquete, NO de logica de Wallet: restaurado el test de foco `test/lock_return_and_focus_test.dart` que faltaba; verificador de presencia de manifiesto incluido. Impl15 historico 25/25 PASS y impl14.1 15/15 PASS tras restaurar el archivo. Pruebas Flutter de ese test pendientes en Windows. Ver `docs/phase10_impl15_1_handoff.md` y `.agent/step10.15.1.md`.

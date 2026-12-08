@@ -1,3 +1,13 @@
+# Impl16.2 - verificador de diagnostico de campanas (solo Python)
+
+```powershell
+python tool/verify_phase10_impl16_1_contract.py
+python tool/verify_phase10_impl16_2_contract.py
+python -m unittest discover -s test/features/faucet -p "test_*.py" -v
+```
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl16 (2026-12-08)
 
 Base ZIP completo impl15.1 validado localmente por el operador. Impl16: historial LOCAL de solicitudes Faucet por cuenta y Chain ID; sin firmas ni challenge IDs persistidos, sin reintentos automáticos. No equivale a estado real de revisión. No backfill de SCTEST1 anterior. Faucet se mantiene en otro chat. Ver `docs/phase10_impl16_handoff.md` y `.agent/step10.16.0.md`.
