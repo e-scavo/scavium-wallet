@@ -11,6 +11,7 @@ import 'package:scavium_wallet/features/faucet/application/faucet_owner_reposito
 import 'package:scavium_wallet/features/faucet/application/owner_registration_recorder.dart';
 import 'package:scavium_wallet/features/faucet/data/owner_registration_journal.dart';
 import 'package:scavium_wallet/features/faucet/presentation/owner_registration_history_panel.dart';
+import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_panel.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_diagnostic.dart';
@@ -1067,29 +1068,40 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
             if (_campaigns != null) ...[
               if (_campaigns!.isEmpty) const Text('No campaigns on this page.'),
               ..._campaigns!.map(
-                (c) => ListTile(
-                  title: Text(c.name),
-                  subtitle: Text(
-                    '${c.id} • ${c.tokenId} • ${c.scope} • '
-                    '${c.enabled ? 'enabled' : 'disabled'}',
-                  ),
-                  isThreeLine: false,
-                  trailing: Wrap(
-                    spacing: 4,
-                    children: [
-                      IconButton(
-                        tooltip: 'Edit',
-                        onPressed: _busy ? null : () => _edit(c),
-                        icon: const Icon(Icons.edit_outlined),
+                (c) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ListTile(
+                      title: Text(c.name),
+                      subtitle: Text(
+                        '${c.id} • ${c.tokenId} • ${c.scope} • '
+                        '${c.enabled ? 'enabled' : 'disabled'}',
                       ),
-                      IconButton(
-                        tooltip: 'Disable',
-                        onPressed:
-                            _busy || !c.enabled ? null : () => _disable(c),
-                        icon: const Icon(Icons.block_outlined),
+                      isThreeLine: false,
+                      trailing: Wrap(
+                        spacing: 4,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit',
+                            onPressed: _busy ? null : () => _edit(c),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                          IconButton(
+                            tooltip: 'Disable',
+                            onPressed:
+                                _busy || !c.enabled ? null : () => _disable(c),
+                            icon: const Icon(Icons.block_outlined),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    CampaignFundingPanel(
+                      key: ValueKey('funding-${widget.address}-${c.id}'),
+                      ownerAddress: widget.address,
+                      campaign: c,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 ),
               ),
               Row(

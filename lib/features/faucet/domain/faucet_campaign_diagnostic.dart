@@ -34,6 +34,14 @@ class FaucetCampaignDiagnostic {
           method == null
               ? 'Owner campaigns endpoint'
               : '$method /api/v1/wallet/campaigns';
+    } else if (RegExp(
+      r'^/api/v1/wallet/campaigns/[a-zA-Z0-9._-]+/funding$',
+    ).hasMatch(path)) {
+      operation = 'GET /api/v1/wallet/campaigns/{id}/funding';
+    } else if (RegExp(
+      r'^/api/v1/wallet/campaigns/[a-zA-Z0-9._-]+/funding/deposits$',
+    ).hasMatch(path)) {
+      operation = 'POST /api/v1/wallet/campaigns/{id}/funding/deposits';
     } else if (path.contains('/api/v1/wallet/campaigns/')) {
       operation = 'Owner campaign mutation endpoint';
     } else {

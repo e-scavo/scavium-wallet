@@ -141,3 +141,15 @@ python tool/verify_phase10_impl16_2_contract.py
 ```
 
 En Windows y sin realizar mutaciones: My Faucet resources -> My campaigns -> Load -> Edit `sctest1-pilot-1` -> confirmar campo Budget `2000000000000000000` -> Cancel edit. No pulsar Save, Enabled, transferir ni distribuir. Ver `docs/phase10_impl16_3_handoff.md`.
+
+
+## Wallet Phase 10 impl17 — financiación de campañas / Faucet 6562
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/faucet_campaign_funding_test.dart test/features/faucet/campaign_funding_panel_test.dart
+flutter test test/features/faucet/faucet_owner_integration_test.dart test/features/faucet/faucet_campaign_exact_budget_test.dart
+python tool/verify_phase10_impl17_contract.py
+```
+
+En TESTNET 6561 las consultas financieras están bloqueadas por defecto. Tras confirmación de despliegue Faucet 6562 y migraciones 112/113 se permite activar **solo lectura** mediante `--dart-define=FAUCET_FUNDING_API_6562_ENABLED=true`. La acreditación real permanece bloqueada (`FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED=false`). Ver `docs/phase10_impl17_funding_panel_handoff.md`.

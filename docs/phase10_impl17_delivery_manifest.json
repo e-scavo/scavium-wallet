@@ -1,0 +1,97 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": 10,
+  "iteration": "impl17",
+  "wallet_source": "scavium-wallet-impl16.3.implementado.zip",
+  "faucet_reference": "scavium-netgen-phaseX.impl26.iter6562.1.implementado.zip (read-only)",
+  "faucet_dev": "6562.1 validated",
+  "faucet_testnet": "6561, funding endpoints not yet deployed",
+  "original_file_count": 637,
+  "files": [
+    {
+      "path": "scavium-wallet/.agent/commands.md",
+      "action": "modified",
+      "size": 12564,
+      "sha256": "c0523900f23277fcd049f1c37df1ca7338af42a4c9e0c014891dd7b62c31814b"
+    },
+    {
+      "path": "scavium-wallet/.agent/current.md",
+      "action": "modified",
+      "size": 11298,
+      "sha256": "262990b149051427ef255ca21c37f18cfe6e4023332e2d041a56a459f2d6eb4d"
+    },
+    {
+      "path": "scavium-wallet/.agent/step10.17.0.md",
+      "action": "new",
+      "size": 740,
+      "sha256": "4f97a53d5798ede207e3066987164cd873ee5db372276b1806a4d79432338645"
+    },
+    {
+      "path": "scavium-wallet/docs/phase10_impl17_funding_panel_handoff.md",
+      "action": "new",
+      "size": 6601,
+      "sha256": "78e657163af98193a16ad5ba24174a18f61be053777dca172e72eceb9549e9af"
+    },
+    {
+      "path": "scavium-wallet/lib/features/faucet/application/faucet_owner_repository.dart",
+      "action": "modified",
+      "size": 5576,
+      "sha256": "16bef7ce62b0c9a862d4cf9e48c2cf04733b44b2e4f721dae2983337c5fbdae6"
+    },
+    {
+      "path": "scavium-wallet/lib/features/faucet/data/faucet_client.dart",
+      "action": "modified",
+      "size": 17364,
+      "sha256": "31156b464e8bee1e5323d7fb93e8308e4e151fa809ec34c134ab2ce14ee9bc8b"
+    },
+    {
+      "path": "scavium-wallet/lib/features/faucet/domain/faucet_campaign_diagnostic.dart",
+      "action": "modified",
+      "size": 3051,
+      "sha256": "5c2aea800307c16da804bebce3390b7e25467d3ad219abb5b214092dd620d98c"
+    },
+    {
+      "path": "scavium-wallet/lib/features/faucet/domain/faucet_campaign_funding.dart",
+      "action": "new",
+      "size": 8816,
+      "sha256": "cb7d7fcdd563876d076a3aa8d0c839f9cc1e9dc2f5e089273597212af6805bf0"
+    },
+    {
+      "path": "scavium-wallet/lib/features/faucet/presentation/campaign_funding_panel.dart",
+      "action": "new",
+      "size": 20387,
+      "sha256": "5db927972621d592f0a50feed3c0a4fc949e346318ddf03d5586b1c56279432f"
+    },
+    {
+      "path": "scavium-wallet/lib/features/faucet/presentation/faucet_owner_screen.dart",
+      "action": "modified",
+      "size": 45197,
+      "sha256": "2aefe86909c25649f92eded83315a8e313b351dd0a8626a460b9356cf06f8f7f"
+    },
+    {
+      "path": "scavium-wallet/test/features/faucet/campaign_funding_panel_test.dart",
+      "action": "new",
+      "size": 2709,
+      "sha256": "e08d405854cc9c8971cc5f396ae0f8d85015fd36fc7dc9f3d2b561479250bc5c"
+    },
+    {
+      "path": "scavium-wallet/test/features/faucet/faucet_campaign_funding_test.dart",
+      "action": "new",
+      "size": 15392,
+      "sha256": "543df0bc4119f10951a44f0954e359f79ce2fb42be23e5ebf161105733a6b40e"
+    },
+    {
+      "path": "scavium-wallet/tool/verify_phase10_impl17_contract.py",
+      "action": "new",
+      "size": 6280,
+      "sha256": "cb3022d788bc983d6aebfb486c0897d52ac136b3008526d2fe5262da51f1024a"
+    }
+  ],
+  "removed_files": [],
+  "constraints": [
+    "No changes to Faucet",
+    "No live transfers, deposits, activation, claims",
+    "Funding GET default disabled until deployment",
+    "Deposit registration default disabled independently"
+  ]
+}

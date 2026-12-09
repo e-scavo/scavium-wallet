@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 
 class FaucetClient {
   final http.Client client;
@@ -148,6 +149,60 @@ class FaucetClient {
         'Invalid campaign disable response',
       );
     }
+  }
+
+  // Faucet Impl26/6562. Distinct from global-admin wallet endpoints.
+  // This funding API is DEV-only until Faucet 6562 is deployed in TESTNET.
+  Future<FaucetCampaignFunding> getOwnerCampaignFunding(
+    String campaignId,
+    FaucetWalletProof proof,
+  ) async {
+    if (!validOwnerResourceId(campaignId) ||
+        !validOwnerAddress(proof.walletAddress)) {
+      throw ArgumentError('Invalid owner campaign funding query');
+    }
+    // A one-use proof in the query: never log, cache or expose this URI.
+    final uri = _uri('/api/v1/wallet/campaigns/$campaignId/funding').replace(
+      queryParameters: <String, String>{
+        'owner_address': proof.walletAddress,
+        'wallet_challenge_id': proof.challengeId,
+        'wallet_signature': proof.signature,
+      },
+    );
+    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    final snapshot = FaucetCampaignFunding.fromJson(json);
+    if (snapshot.campaignId != campaignId) {
+      throw const FaucetInvalidResponseError(
+        'Funding response campaign identity mismatch',
+      );
+    }
+    return snapshot;
+  }
+
+  /// Register an already-confirmed direct owner deposit (not a transfer).
+  /// Never retry automatically after timeout/503/unknown outcome. A 201 may
+  /// contain credited_chain_snapshot_pending: the ledger is committed.
+  Future<FaucetCampaignFunding> registerOwnerCampaignFundingDeposit(
+    FaucetFundingDepositRequest request,
+    FaucetWalletProof proof,
+  ) async {
+    final body = request.toJson(
+      proofAddress: proof.walletAddress,
+      challengeId: proof.challengeId,
+      signature: proof.signature,
+    );
+    final json = await _postJson(
+      '/api/v1/wallet/campaigns/${request.campaignId}/funding/deposits',
+      body,
+      expectedStatuses: const {201},
+    );
+    final snapshot = FaucetCampaignFunding.fromJson(json);
+    if (snapshot.campaignId != request.campaignId) {
+      throw const FaucetInvalidResponseError(
+        'Funding credit campaign identity mismatch',
+      );
+    }
+    return snapshot;
   }
 
   Future<Map<String, dynamic>> _getJson(

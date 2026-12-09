@@ -8,6 +8,7 @@ import 'package:scavium_wallet/features/faucet/application/faucet_repository.dar
 import 'package:scavium_wallet/features/faucet/application/faucet_wallet_proof_service.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 
 final faucetOwnerRepositoryProvider = Provider<FaucetOwnerRepository>((ref) {
   return FaucetOwnerRepository(
@@ -94,6 +95,30 @@ class FaucetOwnerRepository {
     }
     final proof = await proofService.createProof(request.ownerAddress);
     return client.updateOwnerCampaign(request, proof);
+  }
+
+  /// Separate fresh challenge for each funding consultation. A GET is
+  /// read-only but still cryptographically owner-scoped by Faucet.
+  Future<FaucetCampaignFunding> campaignFunding(
+    String ownerAddress,
+    String campaignId,
+  ) async {
+    if (!validOwnerAddress(ownerAddress) || !validOwnerResourceId(campaignId)) {
+      throw ArgumentError('Invalid owner campaign funding identity');
+    }
+    final proof = await proofService.createProof(ownerAddress);
+    return client.getOwnerCampaignFunding(campaignId, proof);
+  }
+
+  /// Private API for a future, explicitly authorized funding acceptance.
+  /// Does not broadcast a transfer and must not be used by the UI before
+  /// TESTNET backend deployment and separate operator authorization.
+  Future<FaucetCampaignFunding> registerConfirmedFundingDeposit(
+    FaucetFundingDepositRequest request,
+  ) async {
+    request.validate(); // Reject invalid evidence before burning challenge.
+    final proof = await proofService.createProof(request.ownerAddress);
+    return client.registerOwnerCampaignFundingDeposit(request, proof);
   }
 
   Future<void> disableCampaign(String ownerAddress, String id) async {

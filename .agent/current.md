@@ -100,3 +100,8 @@ Tracking **does not prove ownership**; Faucet remains the authority for signing,
 ## Acceptance
 
 Run focused commands in `.agent/commands.md`; assistant runtime has no Flutter/Dart SDK. Source checks are not a Flutter build. Manual read-only Testnet acceptance can use a known existing ERC-20 to inspect/save/reinspect/import; external submission must be explicitly authorized. To enable deploy-from-Wallet next, a reproducible reviewed Solidity template and compiled artifact plus safe nonce/gas/receipt workflows are needed; do not generate or deploy unreviewed bytecode.
+
+
+## Phase 10 impl17 — campaña financiera Faucet 6562.1
+
+Se implementó panel financiero owner-scoped para campañas, parseo BigInt exacto, consulta GET firmada con nuevo challenge por operación, registro POST de depósitos confirmados preparado pero no habilitado, y UI que distingue crédito real, lógico, pendiente, consumido, global y disponible. Base Wallet impl16.3; Faucet DEV Impl26 6562.1 solo como referencia (TESTNET sigue 6561). Para habilitar consultas firmadas **después** del despliegue 6562, flag `FAUCET_FUNDING_API_6562_ENABLED=true`; no habilitar registro de depósitos, transferencias, activación ni claims hasta nueva autorización. Ver `docs/phase10_impl17_funding_panel_handoff.md` y `.agent/step10.17.0.md`.
