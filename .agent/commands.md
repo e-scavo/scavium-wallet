@@ -129,3 +129,15 @@ python tool/verify_phase10_impl16_1_contract.py
 ```
 
 En Windows: My Faucet resources → My campaigns → Load my campaigns → (si falla) **Copy safe diagnostic**. No copiar la URL con la firma ni el challenge. Ver `docs/phase10_impl16_1_campaign_diagnostics.md`.
+
+
+## Wallet Phase 10 impl16.3 - presupuesto preciso de campanas
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/faucet_campaign_exact_budget_test.dart test/features/faucet/faucet_owner_integration_test.dart
+python tool/verify_phase10_impl16_3_contract.py
+python tool/verify_phase10_impl16_2_contract.py
+```
+
+En Windows y sin realizar mutaciones: My Faucet resources -> My campaigns -> Load -> Edit `sctest1-pilot-1` -> confirmar campo Budget `2000000000000000000` -> Cancel edit. No pulsar Save, Enabled, transferir ni distribuir. Ver `docs/phase10_impl16_3_handoff.md`.

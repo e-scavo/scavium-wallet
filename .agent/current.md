@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 - impl16.3 (2026-12-09)
+
+Base: ZIP completo impl16.2. Aceptacion real: SCTEST1 desplegado/aprobado/publicado; primera campana owner `sctest1-pilot-1` creada en Faucet TESTNET 6561 con HTTP 201 y consultada con HTTP 200, disabled. JSON administrativo devuelve `BudgetWei` numerico exacto 2000000000000000000, pero Wallet lo dejaba vacio en Edit por parser string-only. impl16.3 permite entero JSON exacto en VM Windows/Desktop y string decimal en cualquier plataforma, sin convertir double. Web sigue fail-closed para numeros > 2^53-1. No modifica Faucet, no actualiza la campana real. Ver `.agent/step10.16.3.md` y `docs/phase10_impl16_3_handoff.md`.
+
+---
+
 # SCAVIUM Wallet Phase 10 - impl16.2 (2026-12-08)
 
 Base completa impl16.1 del operador. Correctivo de verificador Python por `dart format`; cero cambios al runtime Dart. Nueva evidencia real: GET /api/v1/wallet/campaigns alterna lista vacia y 503 `wallet_proof_unavailable`; diagnosticar interfaz/verificacion/consumo de challenge en Faucet con request IDs del handoff, sin reenviar pruebas ni modificar backend desde este chat. Ver `.agent/step10.16.2.md` y `docs/phase10_impl16_2_handoff.md`.

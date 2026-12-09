@@ -903,8 +903,8 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
           const ['public', 'invite', 'allowlist'].contains(item.scope)
               ? item.scope
               : 'public';
-      // 6558 encodes Go *big.Int* as JSON number; parsing through JS double
-      // would destroy precision. Force the owner to supply the exact amount.
+      // Exact native integers are restored; unsafe Web/float values remain
+      // blank, so an update requires the owner to re-enter the exact budget.
       _budget.text = item.budgetWei ?? '';
       _startsAt.text = item.startsAt;
       _endsAt.text = item.endsAt;
@@ -1134,7 +1134,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                 'Invite and allowlist audiences currently require SCAVIUM administration. '
                 'Use public scope for self-service until owner audience APIs are available. '
                 'Budget amounts are exact decimal base units. '
-                'On edit, re-enter the exact budget if blank: 6558 returns '
+                'On edit, re-enter the exact budget if blank: Faucet returns '
                 'large JSON numbers that may lose precision in Web clients.',
               ),
               const SizedBox(height: 12),

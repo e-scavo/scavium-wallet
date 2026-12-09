@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 
@@ -34,12 +35,21 @@ String _optionalText(Map<String, dynamic> json, String upper, String lower) {
   return value is String ? value : '';
 }
 
-// Go domain structs at impl26/6558 serialize with capitalized keys (no JSON
-// tags). Read those and lower-case alternatives, but never silently convert a
-// JSON numeric *big.Int* to double on Web (precision loss).
+// Faucet currently emits Go big.Int as a JSON number, not a quoted string.
+// A native Dart VM decodes in-range JSON integer literals exactly; Flutter Web
+// may decode them via an imprecise JavaScript Number. Never round a budget.
+// Accept only exact decimal strings or safe integral JSON values. If an unsafe
+// Web number or floating-point value arrives, require manual re-entry instead.
 String? _exactWei(Map<String, dynamic> json, String upper, String lower) {
   final value = json[upper] ?? json[lower];
-  return value is String && validOwnerWei(value) ? value : null;
+  if (value is String) return validOwnerWei(value) ? value : null;
+  if (value is int) {
+    const maxJsSafeInteger = 9007199254740991;
+    if (kIsWeb && value > maxJsSafeInteger) return null;
+    final decimal = value.toString();
+    return validOwnerWei(decimal) ? decimal : null;
+  }
+  return null; // Never convert double, scientific notation or null to wei.
 }
 
 class FaucetOwnerTokenRegistrationRequest {
