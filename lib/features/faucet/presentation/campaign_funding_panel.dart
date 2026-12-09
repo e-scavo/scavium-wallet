@@ -10,12 +10,14 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 
-/// Faucet 6562 is DEV-only at the time of this Wallet cut.
-/// A read-only signed GET can be enabled in the build after the operator has
-/// confirmed TESTNET migration/deployment of 6562.
+/// The signed, read-only funding API is enabled by default in normal builds.
+/// Disable only when targeting a Faucet backend without funding support:
+///   --dart-define=FAUCET_FUNDING_API_6562_ENABLED=false
+/// This does not start network requests automatically and never enables
+/// deposit registration or transfers.
 const fundingApi6562Deployed = bool.fromEnvironment(
   'FAUCET_FUNDING_API_6562_ENABLED',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 /// Separate, OFF by default. Requires explicit *future* operator approval
@@ -423,10 +425,10 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           const SizedBox(height: 10),
           if (!fundingApi6562Deployed)
             const Text(
-              'PENDING DEPLOYMENT: Faucet TESTNET is still on 6561. '
-              'Funding 6562 API calls are disabled in this build. '
-              'Enable FAUCET_FUNDING_API_6562_ENABLED only after '
-              'operator-confirmed TESTNET deployment and migration 112/113.',
+              'Funding API read-only consultation is disabled in this '
+              'build. Rebuild without overrides to enable it (default), '
+              'or use FAUCET_FUNDING_API_6562_ENABLED=true. '
+              'The backend must support funding 6562 before consulting.',
             )
           else
             OutlinedButton.icon(

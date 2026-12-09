@@ -20,41 +20,52 @@ const campaign = FaucetOwnerCampaign(
 );
 
 void main() {
-  testWidgets('finance panel is available without enabling live 6562 calls', (
-    tester,
-  ) async {
-    expect(fundingApi6562Deployed, isFalse);
-    expect(fundingDepositRegistrationAuthorized, isFalse);
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: CampaignFundingPanel(
-                ownerAddress: owner,
-                campaign: campaign,
+  testWidgets(
+    'finance panel enables read-only refresh by default without automatic requests',
+    (tester) async {
+      expect(fundingApi6562Deployed, isTrue);
+      expect(fundingDepositRegistrationAuthorized, isFalse);
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: CampaignFundingPanel(
+                  ownerAddress: owner,
+                  campaign: campaign,
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    expect(find.textContaining('Campaign financing'), findsOneWidget);
-    await tester.tap(find.text('Funding details'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('PENDING DEPLOYMENT'), findsOneWidget);
-    expect(find.textContaining('Logical budget'), findsWidgets);
-    expect(find.text('Refresh funding'), findsNothing);
-    expect(find.textContaining('No transfer, credit'), findsOneWidget);
-    expect(find.text('Register verified deposit with Faucet'), findsOneWidget);
-    final register = tester.widget<FilledButton>(
-      find.widgetWithText(
-        FilledButton,
-        'Register verified deposit with Faucet',
-      ),
-    );
-    expect(register.onPressed, isNull);
-  });
+      );
+      expect(find.textContaining('Campaign financing'), findsOneWidget);
+      await tester.tap(find.text('Funding details'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('read-only consultation is disabled'),
+        findsNothing,
+      );
+      expect(find.textContaining('Logical budget'), findsWidgets);
+      expect(find.text('Refresh funding'), findsOneWidget);
+      final refresh = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Refresh funding'),
+      );
+      expect(refresh.onPressed, isNotNull);
+      expect(find.textContaining('No transfer, credit'), findsOneWidget);
+      expect(
+        find.text('Register verified deposit with Faucet'),
+        findsOneWidget,
+      );
+      final register = tester.widget<FilledButton>(
+        find.widgetWithText(
+          FilledButton,
+          'Register verified deposit with Faucet',
+        ),
+      );
+      expect(register.onPressed, isNull);
+    },
+  );
 
   testWidgets('local invalid deposit hash cannot issue any network mutation', (
     tester,

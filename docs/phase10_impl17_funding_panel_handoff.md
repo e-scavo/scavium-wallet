@@ -53,10 +53,26 @@ python tool/verify_phase10_impl17_contract.py
 python tool/verify_phase10_impl16_3_contract.py
 ```
 
-The runtime flag is **not** required for mock tests. After Faucet 6562 TESTNET deployment, signed *read-only* acceptance can use:
+The runtime flag is **not** required for mock tests.
+
+**Updated by impl17.1:** the signed, read-only funding query is enabled by
+default in a normal build, once the operator has deployed Faucet 6562.1
+and verified migrations 112/113:
 
 ```powershell
-flutter run -d windows --dart-define=FAUCET_FUNDING_API_6562_ENABLED=true
+flutter run -d windows
 ```
 
-Leave `FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED` **unset / false**. The operator must separately authorize any real deposit and its confirmation. On Faucet 6561 the default build displays **PENDING DEPLOYMENT** and makes no funding API calls.
+When intentionally targeting an older Faucet backend (6561), disable just the
+read-only funding action:
+
+```powershell
+flutter run -d windows --dart-define=FAUCET_FUNDING_API_6562_ENABLED=false
+```
+
+Expanding the funding panel makes no network call until **Refresh funding**
+is pressed. A 404 must never be treated as proof the campaign was deleted
+or that its credit balance is zero. Deposit registration remains locked
+without an independent, explicitly authorized flag:
+`FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED` (default false). No transfers,
+activations or claims are introduced by impl17.1.

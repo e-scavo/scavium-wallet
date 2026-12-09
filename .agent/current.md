@@ -105,3 +105,18 @@ Run focused commands in `.agent/commands.md`; assistant runtime has no Flutter/D
 ## Phase 10 impl17 — campaña financiera Faucet 6562.1
 
 Se implementó panel financiero owner-scoped para campañas, parseo BigInt exacto, consulta GET firmada con nuevo challenge por operación, registro POST de depósitos confirmados preparado pero no habilitado, y UI que distingue crédito real, lógico, pendiente, consumido, global y disponible. Base Wallet impl16.3; Faucet DEV Impl26 6562.1 solo como referencia (TESTNET sigue 6561). Para habilitar consultas firmadas **después** del despliegue 6562, flag `FAUCET_FUNDING_API_6562_ENABLED=true`; no habilitar registro de depósitos, transferencias, activación ni claims hasta nueva autorización. Ver `docs/phase10_impl17_funding_panel_handoff.md` y `.agent/step10.17.0.md`.
+
+## 2026-12-09 — Phase10 impl17.1 (read-only default)
+
+After supervised Faucet 6562 deployment, a normal Wallet build must show the
+signed funding **Refresh funding** action without any mandatory compile define.
+`FAUCET_FUNDING_API_6562_ENABLED` is optional, default **true**. For a backend
+that still runs Faucet 6561, explicitly build with
+`--dart-define=FAUCET_FUNDING_API_6562_ENABLED=false` to hide the read-only
+action. Merely opening the panel NEVER performs a signed request: only pressing
+Refresh funding obtains a fresh one-use challenge. All funding deposits,
+transfers, activation and claims stay disabled/not part of this acceptance.
+`FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED` stays default **false**.
+
+No Faucet source modifications. No live operations performed. Consult
+`.agent/step10.17.1.md` and `docs/phase10_impl17_1_readonly_default_handoff.md`.

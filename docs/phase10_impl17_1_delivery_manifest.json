@@ -1,0 +1,70 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "17.1",
+  "base": "Apply on top of full Wallet Phase 10 impl17",
+  "purpose": "Optional read-only funding flag defaults enabled (deposit write remains off)",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "sha256": "4b2cc0dfe4ae04bdcf12ffc0cadd88521ff8f85628a1e6d2838aa8e41f9c489a",
+      "action": "modified"
+    },
+    {
+      "path": ".agent/current.md",
+      "sha256": "74dae59f1f50933be6e73b126809e643e6956db3d28e2767973d55e7053f36b2",
+      "action": "modified"
+    },
+    {
+      "path": ".agent/step10.17.1.md",
+      "sha256": "da572fe49ea4367cf1e8ab284a2640ee1d0b809aa2b1384bb2ffa34e152f937a",
+      "action": "added"
+    },
+    {
+      "path": "docs/phase10_impl17_1_readonly_default_handoff.md",
+      "sha256": "b52fe4c33760665d0fd386d1489f08f163e7870ad52288b2d52136a34077a595",
+      "action": "added"
+    },
+    {
+      "path": "docs/phase10_impl17_funding_panel_handoff.md",
+      "sha256": "c166dd54ae444f00944826862907d7b529e826b49b2c013dde7a5440548fe8e4",
+      "action": "modified"
+    },
+    {
+      "path": "lib/features/faucet/presentation/campaign_funding_panel.dart",
+      "sha256": "33d3249ff8b062f9a811324fb368c7099bdbc9cad5740cde7d72e9eef2d212fd",
+      "action": "modified"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_panel_test.dart",
+      "sha256": "55c68270ef764b9ea289ad121172643d83bae4468621ce25f502f023c6e0169c",
+      "action": "modified"
+    },
+    {
+      "path": "tool/verify_phase10_impl17_1_contract.py",
+      "sha256": "f437afcb44a2c942c3663f983aeb0e2229b3eae1e80fb84dda16f108f73f355b",
+      "action": "added"
+    },
+    {
+      "path": "tool/verify_phase10_impl17_contract.py",
+      "sha256": "db8a5abb231627ee13402a06601c877e415ec10e6d77cf453d31a4524c85f528",
+      "action": "modified"
+    }
+  ],
+  "integrity": {
+    "base_unchanged_files": 8,
+    "removed_files": 0
+  },
+  "tests": {
+    "impl17_static": "29/29 PASS",
+    "impl17_1_static": "12/12 PASS",
+    "flutter_analyze": "not run SDK unavailable",
+    "flutter_tests": "not run SDK unavailable"
+  },
+  "safety": {
+    "default_signed_read_enabled": true,
+    "default_deposit_registration_enabled": false,
+    "transfers_executed": 0,
+    "production_or_testnet_changes": false
+  }
+}

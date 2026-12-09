@@ -152,4 +152,27 @@ flutter test test/features/faucet/faucet_owner_integration_test.dart test/featur
 python tool/verify_phase10_impl17_contract.py
 ```
 
-En TESTNET 6561 las consultas financieras están bloqueadas por defecto. Tras confirmación de despliegue Faucet 6562 y migraciones 112/113 se permite activar **solo lectura** mediante `--dart-define=FAUCET_FUNDING_API_6562_ENABLED=true`. La acreditación real permanece bloqueada (`FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED=false`). Ver `docs/phase10_impl17_funding_panel_handoff.md`.
+**Nota histórica de impl17**: en TESTNET 6561 las consultas financieras estuvieron bloqueadas por defecto. **Desde impl17.1**, la consulta firmada está habilitada por defecto en una compilación normal; para un backend antiguo sin 6562, desactivarla con `--dart-define=FAUCET_FUNDING_API_6562_ENABLED=false`. La acreditación real permanece bloqueada (`FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED=false`). Ver `docs/phase10_impl17_funding_panel_handoff.md`.
+
+## Phase 10 impl17.1 — flag de lectura opcional
+
+En un backend con Faucet 6562.1 ya desplegado:
+
+```powershell
+flutter run -d windows
+```
+
+Compilación opcional contra un Faucet anterior a 6562:
+
+```powershell
+flutter run -d windows --dart-define=FAUCET_FUNDING_API_6562_ENABLED=false
+```
+
+No se habilitan depósitos reales por omisión. Pruebas focales:
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_campaign_funding_test.dart
+python tool/verify_phase10_impl17_contract.py
+python tool/verify_phase10_impl17_1_contract.py
+```

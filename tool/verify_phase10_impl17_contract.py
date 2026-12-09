@@ -57,12 +57,12 @@ checks = {
         "asset != 'erc20' && asset != 'scv'" in domain,
     "no-admin-API": "/api/v1/admin/wallet" not in client[
         client.index("Future<FaucetCampaignFunding> getOwnerCampaignFunding"):],
-    "read-only-gate-default-off": "FAUCET_FUNDING_API_6562_ENABLED" in ui and
-        re.search(r"fundingApi6562Deployed = bool.fromEnvironment\([\s\S]{0,135}defaultValue: false",ui) is not None,
+    "read-only-gate-default-on": "FAUCET_FUNDING_API_6562_ENABLED" in ui and
+        re.search(r"fundingApi6562Deployed = bool.fromEnvironment\([\s\S]{0,135}defaultValue: true",ui) is not None,
     "deposit-gate-separate-default-off":
         "FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED" in ui and
         re.search(r"fundingDepositRegistrationAuthorized = bool.fromEnvironment\([\s\S]{0,135}defaultValue: false",ui) is not None,
-    "no-signed-read-on-6561":
+    "read-only-gate-honored-when-disabled":
         "if (_busy || !fundingApi6562Deployed) return;" in ui,
     "no-deposit-post-on-6561":
         "!fundingApi6562Deployed" in ui and
@@ -103,7 +103,7 @@ checks = {
         "409 duplicate", "JSON number",
         "status: 'credited_chain_snapshot_pending'",
         "optional live chain snapshot")),
-    "widgets-gated": "fundingApi6562Deployed, isFalse" in widgets and
+    "widgets-gated": "fundingApi6562Deployed, isTrue" in widgets and
         "register.onPressed, isNull" in widgets,
     "handoff-and-agent": all((ROOT / x).exists() for x in (
         ".agent/step10.17.0.md", "docs/phase10_impl17_funding_panel_handoff.md"))
