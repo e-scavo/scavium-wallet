@@ -1023,6 +1023,9 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         return;
       }
       final transferService = ref.read(faucetFundingTransferServiceProvider);
+      if (!mounted) {
+        return;
+      }
       final confirmed = await showDialog<bool>(
         context: context,
         builder:
