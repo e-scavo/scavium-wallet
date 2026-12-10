@@ -9,6 +9,8 @@ import 'package:scavium_wallet/features/faucet/application/faucet_wallet_proof_s
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_reconciliation.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 
 final faucetOwnerRepositoryProvider = Provider<FaucetOwnerRepository>((ref) {
   return FaucetOwnerRepository(
@@ -108,6 +110,24 @@ class FaucetOwnerRepository {
     }
     final proof = await proofService.createProof(ownerAddress);
     return client.getOwnerCampaignFunding(campaignId, proof);
+  }
+
+  /// Read-only, manually requested reconciliation; fresh owner proof each time.
+  Future<FaucetFundingReconciliation> fundingDepositStatus(
+    FaucetFundingRecoveryRecord expected, {
+    void Function()? assertCurrent,
+  }) async {
+    expected.request.validate();
+    if (!expected.submissionBlocked ||
+        expected.chainId != AppConfig.current.chainId) {
+      throw const FaucetException('Invalid funding reconciliation scope');
+    }
+    assertCurrent?.call();
+    final proof = await proofService.createProof(expected.request.ownerAddress);
+    assertCurrent?.call();
+    final result = await client.getOwnerFundingDepositStatus(expected, proof);
+    assertCurrent?.call();
+    return result;
   }
 
   /// Private API for a future, explicitly authorized funding acceptance.

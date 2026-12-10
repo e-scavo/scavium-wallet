@@ -277,3 +277,11 @@ flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/f
 Both modes run the panel regression; transfer and claim tests use mocks.
 Normal Wallet remains default-on; no real mutation is authorized.
 Do not run prior delivery manifests on intentionally modified later files.
+
+## Impl21.3 verification (mock tests only)
+```powershell
+python tool/verify_phase10_impl21_3_contract.py --check-delivery
+flutter analyze
+flutter test test/features/faucet
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart
+```

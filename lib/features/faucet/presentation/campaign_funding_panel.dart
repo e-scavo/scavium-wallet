@@ -69,6 +69,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
   FaucetDepositPolicy? _verifiedPolicy;
   FaucetFundingQuote? _quote;
   FaucetFundingObservation? _observation;
+  FaucetFundingRecoveryRecord? _retryRecord;
   FaucetFundingOwnerBalances? _ownerBalances;
   List<FaucetFundingRecoveryRecord>? _recoveryRecords;
   List<FaucetFundingTransferRecord>? _transferRecords;
@@ -103,6 +104,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _txHash.clear();
       _acknowledgeConfirmed = false;
       _evidencePrepared = false;
+      _retryRecord = null;
     }
   }
 
@@ -113,6 +115,9 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
   }
 
   /// Each call creates a *fresh* wallet challenge via the existing service.
+  bool get _hasUnresolvedTransfer =>
+      _transferRecords?.any((r) => r.unresolved) ?? false;
+
   Future<void> _refresh() async {
     if (_busy || !fundingApi6562Deployed) return;
     final revision = _scopeRevision;
@@ -124,8 +129,10 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _quote = null;
       _snapshot = null; // Never show stale figures as an active balance.
       _ownerBalances = null;
+      _transferRecords = null;
       _observation = null;
       _evidencePrepared = false;
+      _retryRecord = null;
       _acknowledgeConfirmed = false;
     });
     try {
@@ -176,7 +183,17 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         // Snapshot remains authoritative; denomination remains base units.
       }
       if (!mounted || revision != _scopeRevision) return;
+      List<FaucetFundingTransferRecord>? savedTransfers;
+      try {
+        savedTransfers = await ref
+            .read(faucetFundingTransferJournalProvider)
+            .listFor(AppConfig.current.chainId, widget.ownerAddress);
+      } catch (_) {
+        // Financial snapshot remains useful; writing remains blocked.
+      }
+      if (!mounted || revision != _scopeRevision) return;
       setState(() {
+        _transferRecords = savedTransfers;
         _snapshot = result;
         _verifiedPolicy = verified;
         _tokenDecimals = decimals;
@@ -241,11 +258,11 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       });
     } catch (_) {
       if (!mounted || revision != _scopeRevision) return;
-      setState(
-        () =>
-            _note =
-                'Recovery journal unavailable. Do not retry a deposit until reconciled.',
-      );
+      setState(() {
+        _transferRecords = null;
+        _note =
+            'Recovery journal unavailable. Do not retry a deposit until reconciled.';
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -320,6 +337,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     } catch (_) {
       setState(() {
         _evidencePrepared = false;
+        _retryRecord = null;
         _observation = null;
         _acknowledgeConfirmed = false;
         _note =
@@ -330,6 +348,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     if (_submittedHashes.contains(evidence.txHash.toLowerCase())) {
       setState(() {
         _evidencePrepared = false;
+        _retryRecord = null;
         _observation = null;
         _acknowledgeConfirmed = false;
         _note =
@@ -345,6 +364,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _busy = true;
       _acknowledgeConfirmed = false;
       _evidencePrepared = false;
+      _retryRecord = null;
       _observation = null;
       _note = null;
       _diagnostic = null;
@@ -404,6 +424,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       setState(() {
         _observation = null;
         _evidencePrepared = false;
+        _retryRecord = null;
         _note =
             'Deposit evidence could not be verified or saved. Check the transaction, campaign, chain and recovery journal. No credit request was sent.';
       });
@@ -412,10 +433,184 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     }
   }
 
+  /// Reconcile an earlier submission by exact hash, not aggregate balances.
+  /// This action never submits a deposit or broadcasts a transaction.
+  Future<void> _reconcilePreviousDeposit() async {
+    if (_busy || !fundingApi6562Deployed) return;
+    late final FaucetFundingDepositRequest request;
+    try {
+      request = _preparedEvidence();
+    } catch (_) {
+      setState(() {
+        _note = 'Select the original saved deposit hash before reconciliation.';
+      });
+      return;
+    }
+    final revision = _scopeRevision;
+    final chain = AppConfig.current.chainId;
+    final hash = request.txHash.toLowerCase();
+    final journal = ref.read(faucetFundingRecoveryJournalProvider);
+    final transfers = ref.read(faucetFundingTransferJournalProvider);
+    final repository = ref.read(faucetOwnerRepositoryProvider);
+    final service = ref.read(faucetFundingRecoveryServiceProvider);
+    if (!journal.acquireOperation(hash)) {
+      setState(() => _note = 'A deposit operation is already in progress.');
+      return;
+    }
+    void assertCurrent() {
+      if (!mounted ||
+          revision != _scopeRevision ||
+          AppConfig.current.chainId != chain ||
+          _txHash.text.trim().toLowerCase() != hash ||
+          _asset != request.asset ||
+          ref.read(appLockStateControllerProvider) ||
+          ref
+                  .read(walletControllerProvider)
+                  .asData
+                  ?.value
+                  ?.activeAccount
+                  .address
+                  .toLowerCase() !=
+              request.ownerAddress.toLowerCase()) {
+        throw const FaucetException('Funding reconciliation context changed');
+      }
+    }
+
+    setState(() {
+      _busy = true;
+      _quote = null;
+      _evidencePrepared = false;
+      _retryRecord = null;
+      _acknowledgeConfirmed = false;
+      _observation = null;
+      _diagnostic = null;
+      _note = null;
+    });
+    try {
+      assertCurrent();
+      final rows = await _records(journal);
+      assertCurrent();
+      final previous = rows.singleWhere(
+        (r) =>
+            r.request.txHash.toLowerCase() == hash &&
+            r.request.asset == request.asset &&
+            r.submissionBlocked,
+      );
+      final status = await repository.fundingDepositStatus(
+        previous,
+        assertCurrent: assertCurrent,
+      );
+      assertCurrent();
+      if (status.credited) {
+        final credited = await journal.reconcileCredited(previous, status);
+        // Keep the durable credit even if a subsequent local write fails.
+        await transfers.reconcileAcknowledgement(credited);
+        assertCurrent();
+        final updated = await _records(journal);
+        final sent = await transfers.listFor(
+          previous.chainId,
+          previous.request.ownerAddress,
+        );
+        assertCurrent();
+        setState(() {
+          _recoveryRecords = updated;
+          _transferRecords = sent;
+          _snapshot = null;
+          _verifiedPolicy = null;
+          _note =
+              'Faucet confirms this exact deposit is credited. Journals reconciled. '
+              'Refresh funding; do not repeat the deposit or transfer.';
+        });
+        return;
+      }
+      if (previous.state != FaucetFundingRecoveryState.submittedUnknown) {
+        throw const FaucetException(
+          'Authoritative absence conflicts with a previous credit observation',
+        );
+      }
+      // Independently re-inspect the ORIGINAL transfer and current policy.
+      await transfers.requireRequest(
+        request,
+        previous.chainId,
+        previous.tokenId,
+      );
+      assertCurrent();
+      final observation = await service.inspect(
+        request: request,
+        tokenId: previous.tokenId,
+      );
+      assertCurrent();
+      if (!_matchesEvidence(observation, request) ||
+          !previous.matchesObservation(observation) ||
+          observation.request.policy?.freshAt(DateTime.now().toUtc()) != true) {
+        throw const FaucetException('Original deposit evidence changed');
+      }
+      await transfers.recordObservation(observation);
+      assertCurrent();
+      // Obtain an absence lookup again after potentially slow RPC inspection.
+      // No durable retry permission is stored; only an audit event.
+      final current = await repository.fundingDepositStatus(
+        previous,
+        assertCurrent: assertCurrent,
+      );
+      assertCurrent();
+      if (current.credited) {
+        final credited = await journal.reconcileCredited(previous, current);
+        await transfers.reconcileAcknowledgement(credited);
+        assertCurrent();
+        final updated = await _records(journal);
+        final sent = await transfers.listFor(
+          previous.chainId,
+          previous.request.ownerAddress,
+        );
+        assertCurrent();
+        setState(() {
+          _recoveryRecords = updated;
+          _transferRecords = sent;
+          _snapshot = null;
+          _verifiedPolicy = null;
+          _note =
+              'Deposit credited while checking. Journals reconciled; do not repeat.';
+        });
+        return;
+      }
+      final retry = await journal.recordNotCredited(previous, current);
+      assertCurrent();
+      final updated = await _records(journal);
+      assertCurrent();
+      setState(() {
+        _recoveryRecords = updated;
+        _retryRecord = retry;
+        _observation = observation;
+        _verifiedPolicy = observation.request.policy;
+        _evidencePrepared = true;
+        _note =
+            'Faucet reports this exact hash is not credited. Original transfer '
+            'verified. Review and explicitly authorize one manual deposit '
+            'registration. No transfer or deposit was sent by this check.';
+      });
+    } catch (error) {
+      if (!mounted || revision != _scopeRevision) return;
+      setState(() {
+        _retryRecord = null;
+        _observation = null;
+        _evidencePrepared = false;
+        _diagnostic = FaucetCampaignDiagnostic.fromError(error);
+        _note =
+            'Deposit reconciliation could not be completed. Keep the original '
+            'journal and hash. Do not resend or register until resolved.';
+      });
+    } finally {
+      journal.releaseOperation(hash);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// Only reachable after explicit consent and a fresh verified 6564 policy.
   /// Re-read owner funding and the canonical transfer before journal/POST.
   Future<void> _register() async {
     final prepared = _observation;
+    final retryRecord = _retryRecord;
     if (_busy ||
         !fundingApi6562Deployed ||
         !fundingDepositRegistrationAuthorized ||
@@ -435,12 +630,36 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     }
     if (!_matchesEvidence(prepared, request)) return;
     final revision = _scopeRevision;
+    final chain = AppConfig.current.chainId;
     final hash = request.txHash.toLowerCase();
-    if (_submittedHashes.contains(hash)) return;
+    if (_submittedHashes.contains(hash) && retryRecord == null) return;
     final journal = ref.read(faucetFundingRecoveryJournalProvider);
     final transfers = ref.read(faucetFundingTransferJournalProvider);
     final service = ref.read(faucetFundingRecoveryServiceProvider);
     final repository = ref.read(faucetOwnerRepositoryProvider);
+    if (!journal.acquireOperation(hash)) {
+      setState(() => _note = 'A deposit operation is already in progress.');
+      return;
+    }
+    void assertCurrent() {
+      if (!mounted ||
+          revision != _scopeRevision ||
+          AppConfig.current.chainId != chain ||
+          _txHash.text.trim().toLowerCase() != hash ||
+          _asset != request.asset ||
+          ref.read(appLockStateControllerProvider) ||
+          ref
+                  .read(walletControllerProvider)
+                  .asData
+                  ?.value
+                  ?.activeAccount
+                  .address
+                  .toLowerCase() !=
+              request.ownerAddress.toLowerCase()) {
+        throw const FaucetException('Funding context changed; reconcile first');
+      }
+    }
+
     setState(() {
       _busy = true;
       _diagnostic = null;
@@ -450,10 +669,12 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _snapshot = null;
       _acknowledgeConfirmed = false;
       _evidencePrepared = false;
+      _retryRecord = null;
       _observation = null;
     });
     FaucetFundingObservation? submitting;
     try {
+      assertCurrent();
       await transfers.requireRequest(
         request,
         AppConfig.current.chainId,
@@ -478,23 +699,41 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         throw const FaucetException('Deposit evidence changed. Review again.');
       }
       await transfers.recordObservation(latest);
-      await journal.beginSubmission(latest);
+      if (retryRecord != null) {
+        assertCurrent();
+        final status = await repository.fundingDepositStatus(
+          retryRecord,
+          assertCurrent: assertCurrent,
+        );
+        assertCurrent();
+        if (status.credited) {
+          final credited = await journal.reconcileCredited(retryRecord, status);
+          await transfers.reconcileAcknowledgement(credited);
+          assertCurrent();
+          final updated = await _records(journal);
+          final sent = await transfers.listFor(
+            retryRecord.chainId,
+            retryRecord.request.ownerAddress,
+          );
+          assertCurrent();
+          setState(() {
+            _recoveryRecords = updated;
+            _transferRecords = sent;
+            _note = 'Deposit already credited in this scope. No POST sent.';
+          });
+          return;
+        }
+        await journal.beginReconciledSubmission(latest, retryRecord, status);
+      } else {
+        await journal.beginSubmission(latest);
+      }
       // The durable uncertainty stays even if the screen closes here.
       submitting = latest;
       if (!mounted || revision != _scopeRevision) return;
       _submittedHashes.add(hash);
       final result = await repository.registerConfirmedFundingDeposit(
         latest.request,
-        assertCurrent: () {
-          if (!mounted ||
-              revision != _scopeRevision ||
-              _txHash.text.trim().toLowerCase() != hash ||
-              _asset != request.asset) {
-            throw const FaucetException(
-              'Funding context changed. Reconcile before retrying.',
-            );
-          }
-        },
+        assertCurrent: assertCurrent,
       );
       if (result.tokenId != latest.tokenId ||
           result.campaignId != request.campaignId) {
@@ -538,6 +777,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     } catch (error) {
       var definiteRejectionRecorded = false;
       if (submitting != null &&
+          retryRecord == null &&
           error is FaucetException &&
           error.statusCode == 409 &&
           const {
@@ -550,6 +790,16 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           definiteRejectionRecorded = true;
         } catch (_) {
           // If persistence failed, preserve the uncertainty barrier.
+        }
+      }
+      if (submitting != null &&
+          error is FaucetException &&
+          error.statusCode == 422 &&
+          error.code == 'funding_deposit_invalid') {
+        try {
+          await journal.recordInvalidRejection(submitting);
+        } catch (_) {
+          // Existing durable uncertainty remains fail-closed.
         }
       }
       if (submitting != null &&
@@ -573,12 +823,19 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                 ? 'Evidence or journal not verified; no deposit POST attempted.'
                 : error is FaucetException &&
                     error.code == 'funding_deposit_already_credited'
-                ? 'The transaction was already credited. Do not retry; consult a fresh funding snapshot.'
+                ? 'The hash is already credited; attribution is not verified. Reconcile this exact hash with Faucet.'
+                : error is FaucetException &&
+                    error.statusCode == 422 &&
+                    error.code == 'funding_deposit_invalid'
+                ? 'Faucet rejected deposit evidence (422). The original hash '
+                    'remains blocked. Use Reconcile previous deposit with Faucet '
+                    'after the rejection has been investigated. Do not resend.'
                 : definiteRejectionRecorded
                 ? 'Faucet explicitly rejected the credit (409). Refresh funding, re-inspect the same hash and obtain new consent before a manual registration. Never resend the transfer.'
                 : 'Deposit registration outcome requires investigation. Do not replay the POST or resend the transfer.';
       });
     } finally {
+      journal.releaseOperation(hash);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -631,6 +888,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _note = null;
       _verifiedPolicy = null;
       _evidencePrepared = false;
+      _retryRecord = null;
       _acknowledgeConfirmed = false;
       _observation = null;
     });
@@ -751,6 +1009,19 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     try {
       intent.validate(DateTime.now().toUtc());
       assertCurrent();
+      final transferJournal = ref.read(faucetFundingTransferJournalProvider);
+      final saved = await transferJournal.listFor(intent.chainId, owner);
+      assertCurrent();
+      setState(() => _transferRecords = saved);
+      if (saved.any((record) => record.unresolved)) {
+        setState(() {
+          _quote = null;
+          _note =
+              'Unresolved funding transfer. Reconcile its original hash and '
+              'credit before another transfer.';
+        });
+        return;
+      }
       final transferService = ref.read(faucetFundingTransferServiceProvider);
       final confirmed = await showDialog<bool>(
         context: context,
@@ -807,6 +1078,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         _ownerBalances = null;
         _observation = null;
         _evidencePrepared = false;
+        _retryRecord = null;
         _acknowledgeConfirmed = false;
         _transferRecords = null;
         _note =
@@ -815,19 +1087,33 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       });
     } catch (error) {
       if (!mounted || revision != _scopeRevision) return;
+      List<FaucetFundingTransferRecord>? saved;
+      try {
+        saved = await ref
+            .read(faucetFundingTransferJournalProvider)
+            .listFor(intent.chainId, owner);
+      } catch (_) {
+        // A missing journal cannot permit sending.
+      }
+      if (!mounted || revision != _scopeRevision) return;
       setState(() {
         _quote = null;
         _verifiedPolicy = null;
         _observation = null;
         _evidencePrepared = false;
+        _retryRecord = null;
         _acknowledgeConfirmed = false;
-        _transferRecords = null;
+        _transferRecords = saved;
         if (error is FaucetFundingTransferUncertain) {
           _asset = quote.asset;
           _txHash.text = error.hash;
           _note =
               'Funding outcome uncertain. Original hash: ${error.hash}. '
               'Load recovery journal and inspect; never send again.';
+        } else if (saved?.any((record) => record.unresolved) == true) {
+          _note =
+              'Unresolved funding transfer. Reconcile the original hash and '
+              'credit before another transfer.';
         } else {
           _note =
               'Funding transfer not accepted for sending. Refresh funding '
@@ -1195,19 +1481,28 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                 ? 'Prepare a quote, then separately authorize one transfer. Registration is never automatic.'
                 : 'Transfer preparation is read-only in this build. Guided broadcast is disabled by configuration.',
           ),
+          if (_hasUnresolvedTransfer)
+            const Text(
+              'Unresolved funding transfer. Reconcile the original hash and '
+              'credit before preparing another transfer.',
+            )
+          else if (_transferRecords == null && _verifiedPolicy != null)
+            const Text(
+              'Load the recovery journal before authorizing a transfer.',
+            ),
           Wrap(
             spacing: 8,
             children: [
               OutlinedButton(
                 onPressed:
-                    _busy || _verifiedPolicy == null
+                    _busy || _hasUnresolvedTransfer || _verifiedPolicy == null
                         ? null
                         : () => _prepareQuote('erc20'),
                 child: const Text('Prepare ERC-20 funding quote'),
               ),
               OutlinedButton(
                 onPressed:
-                    _busy || _verifiedPolicy == null
+                    _busy || _hasUnresolvedTransfer || _verifiedPolicy == null
                         ? null
                         : () => _prepareQuote('scv'),
                 child: const Text('Prepare SCV funding quote'),
@@ -1230,6 +1525,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
               onPressed:
                   _busy ||
                           !faucetFundingTransferEnabled ||
+                          _hasUnresolvedTransfer ||
+                          _transferRecords == null ||
                           _verifiedPolicy?.freshAt(DateTime.now().toUtc()) !=
                               true
                       ? null
@@ -1269,6 +1566,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                       _asset = v ?? 'erc20';
                       _acknowledgeConfirmed = false;
                       _evidencePrepared = false;
+                      _retryRecord = null;
                       _observation = null;
                     }),
           ),
@@ -1279,6 +1577,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                 (_) => setState(() {
                   _acknowledgeConfirmed = false;
                   _evidencePrepared = false;
+                  _retryRecord = null;
                   _observation = null;
                 }),
             maxLength: 66,
@@ -1293,6 +1592,17 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           OutlinedButton(
             onPressed: _busy ? null : _prepareEvidence,
             child: const Text('Validate evidence locally'),
+          ),
+          const Text(
+            'For a previously submitted hash, reconcile its exact ledger '
+            'attribution. This check never sends funds or registers a deposit.',
+          ),
+          OutlinedButton(
+            onPressed:
+                _busy || !fundingApi6562Deployed
+                    ? null
+                    : _reconcilePreviousDeposit,
+            child: const Text('Reconcile previous deposit with Faucet'),
           ),
           if (_observation?.confirmed == true) ...[
             SelectableText(
@@ -1349,6 +1659,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                                     _txHash.text = record.txHash;
                                     _observation = null;
                                     _evidencePrepared = false;
+                                    _retryRecord = null;
                                     _acknowledgeConfirmed = false;
                                   }),
                           child: const Text(
@@ -1377,24 +1688,32 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                         '${record.request.asset.toUpperCase()} • ${record.state.name}',
                       ),
                       SelectableText(record.request.txHash),
+                      for (final event in record.history)
+                        Text(
+                          '${event.atUtc} • ${event.reason} • ${event.to.name}',
+                        ),
                       if (record.submissionBlocked)
                         const Text(
                           'Do not replay; reconcile the original transaction and credit.',
-                        )
-                      else
-                        TextButton(
-                          onPressed:
-                              _busy
-                                  ? null
-                                  : () => setState(() {
-                                    _asset = record.request.asset;
-                                    _txHash.text = record.request.txHash;
-                                    _evidencePrepared = false;
-                                    _acknowledgeConfirmed = false;
-                                    _observation = null;
-                                  }),
-                          child: const Text('Recover and recheck this hash'),
                         ),
+                      TextButton(
+                        onPressed:
+                            _busy
+                                ? null
+                                : () => setState(() {
+                                  _asset = record.request.asset;
+                                  _txHash.text = record.request.txHash;
+                                  _evidencePrepared = false;
+                                  _retryRecord = null;
+                                  _acknowledgeConfirmed = false;
+                                  _observation = null;
+                                }),
+                        child: Text(
+                          record.submissionBlocked
+                              ? 'Select hash for reconciliation'
+                              : 'Recover and recheck this hash',
+                        ),
+                      ),
                       const Divider(),
                     ],
                   ),
@@ -1407,6 +1726,11 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
             'client-selected credit amount. A duplicate deposit returns '
             'HTTP 409. Never auto-replay after an uncertain result.',
           ),
+          if (_retryRecord != null)
+            const Text(
+              'Previous submission reconciled as not credited. A new explicit '
+              'authorization and another exact-hash check are required.',
+            ),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: _acknowledgeConfirmed,

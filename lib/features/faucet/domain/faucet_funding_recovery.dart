@@ -239,6 +239,56 @@ enum FaucetFundingRecoveryState {
   alreadyCredited,
 }
 
+/// Public, non-secret state transition history. Legacy v1 records have no
+/// history field; their current state is retained as the first transition's
+/// starting point rather than inventing historical timestamps.
+class FaucetFundingRecoveryEvent {
+  final String atUtc;
+  final FaucetFundingRecoveryState from;
+  final FaucetFundingRecoveryState to;
+  final String reason;
+
+  const FaucetFundingRecoveryEvent(this.atUtc, this.from, this.to, this.reason);
+
+  static const reasons = {
+    'state_transition',
+    'submission_started',
+    'server_not_credited',
+    'reconciled_submission_started',
+    'server_credited',
+    'post_422_invalid',
+  };
+
+  Map<String, dynamic> toJson() => {
+    'at_utc': atUtc,
+    'from': from.name,
+    'to': to.name,
+    'reason': reason,
+  };
+
+  factory FaucetFundingRecoveryEvent.fromJson(Map<String, dynamic> json) {
+    final at = json['at_utc'];
+    final from = json['from'];
+    final to = json['to'];
+    final reason = json['reason'];
+    if (at is! String ||
+        !at.endsWith('Z') ||
+        DateTime.tryParse(at) == null ||
+        from is! String ||
+        to is! String ||
+        reason is! String ||
+        !reasons.contains(reason)) {
+      throw const FormatException('Invalid funding recovery event');
+    }
+    return FaucetFundingRecoveryEvent(
+      at,
+      FaucetFundingRecoveryState.values.byName(from),
+      FaucetFundingRecoveryState.values.byName(to),
+      reason,
+    );
+  }
+}
+
 /// A durable public-metadata record, never a proof or a private key.
 /// Even a locally verified record must be inspected anew before submission.
 class FaucetFundingRecoveryRecord {
@@ -250,6 +300,7 @@ class FaucetFundingRecoveryRecord {
   final String? observedRecipient;
   final String? amountWei;
   final int confirmations;
+  final List<FaucetFundingRecoveryEvent> history;
 
   const FaucetFundingRecoveryRecord({
     required this.chainId,
@@ -260,6 +311,7 @@ class FaucetFundingRecoveryRecord {
     required this.observedRecipient,
     required this.amountWei,
     required this.confirmations,
+    this.history = const [],
   });
 
   factory FaucetFundingRecoveryRecord.fromObservation(
@@ -296,17 +348,51 @@ class FaucetFundingRecoveryRecord {
       request.asset == other.request.asset &&
       request.txHash.toLowerCase() == other.request.txHash.toLowerCase();
 
-  FaucetFundingRecoveryRecord withState(FaucetFundingRecoveryState next) =>
-      FaucetFundingRecoveryRecord(
-        chainId: chainId,
-        tokenId: tokenId,
-        contractAddress: contractAddress,
-        request: request,
-        state: next,
-        observedRecipient: observedRecipient,
-        amountWei: amountWei,
-        confirmations: confirmations,
-      );
+  bool matchesObservation(FaucetFundingObservation observation) {
+    final other = FaucetFundingRecoveryRecord.fromObservation(observation);
+    return sameScope(other) &&
+        observation.readyForRegistration &&
+        amountWei == other.amountWei &&
+        observedRecipient?.toLowerCase() ==
+            other.observedRecipient?.toLowerCase();
+  }
+
+  FaucetFundingRecoveryRecord withHistory(
+    List<FaucetFundingRecoveryEvent> events,
+  ) => FaucetFundingRecoveryRecord(
+    chainId: chainId,
+    tokenId: tokenId,
+    contractAddress: contractAddress,
+    request: request,
+    state: state,
+    observedRecipient: observedRecipient,
+    amountWei: amountWei,
+    confirmations: confirmations,
+    history: List.unmodifiable(events),
+  );
+
+  FaucetFundingRecoveryRecord withState(
+    FaucetFundingRecoveryState next, {
+    String reason = 'state_transition',
+  }) => FaucetFundingRecoveryRecord(
+    chainId: chainId,
+    tokenId: tokenId,
+    contractAddress: contractAddress,
+    request: request,
+    state: next,
+    observedRecipient: observedRecipient,
+    amountWei: amountWei,
+    confirmations: confirmations,
+    history: List.unmodifiable([
+      ...history,
+      FaucetFundingRecoveryEvent(
+        DateTime.now().toUtc().toIso8601String(),
+        state,
+        next,
+        reason,
+      ),
+    ]),
+  );
 
   Map<String, dynamic> toJson() => {
     'chain_id': chainId,
@@ -320,6 +406,7 @@ class FaucetFundingRecoveryRecord {
     'observed_recipient': observedRecipient,
     'amount_wei': amountWei,
     'confirmations': confirmations,
+    if (history.isNotEmpty) 'history': history.map((e) => e.toJson()).toList(),
   };
 
   factory FaucetFundingRecoveryRecord.fromJson(Map<String, dynamic> json) {
@@ -334,6 +421,19 @@ class FaucetFundingRecoveryRecord {
     final recipient = json['observed_recipient'];
     final amount = json['amount_wei'];
     final confirmations = json['confirmations'];
+    final rawHistory = json['history'];
+    if (rawHistory != null && rawHistory is! List) {
+      throw const FormatException('Invalid funding recovery history');
+    }
+    final history = <FaucetFundingRecoveryEvent>[];
+    for (final event in rawHistory is List ? rawHistory : const <dynamic>[]) {
+      if (event is! Map) {
+        throw const FormatException('Invalid funding recovery event');
+      }
+      history.add(
+        FaucetFundingRecoveryEvent.fromJson(Map<String, dynamic>.from(event)),
+      );
+    }
     if (chain is! int ||
         token is! String ||
         contract is! String ||
@@ -349,6 +449,14 @@ class FaucetFundingRecoveryRecord {
       throw const FormatException('Invalid funding recovery record');
     }
     final parsed = FaucetFundingRecoveryState.values.byName(state);
+    if (history.isNotEmpty && history.last.to != parsed) {
+      throw const FormatException('Funding recovery history/state mismatch');
+    }
+    for (var i = 1; i < history.length; i++) {
+      if (history[i - 1].to != history[i].from) {
+        throw const FormatException('Discontinuous funding recovery history');
+      }
+    }
     final request = FaucetFundingDepositRequest(
       ownerAddress: owner,
       campaignId: campaign,
@@ -380,6 +488,7 @@ class FaucetFundingRecoveryRecord {
       observedRecipient: recipient,
       amountWei: amount as String?,
       confirmations: confirmations,
+      history: List.unmodifiable(history),
     );
   }
 }

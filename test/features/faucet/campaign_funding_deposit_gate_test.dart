@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
+import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
+import 'faucet_policy_6564_integration_test.dart' show TestWalletController;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
@@ -19,6 +22,11 @@ import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_pan
 
 import 'campaign_funding_panel_test.dart' show campaign, owner;
 import 'faucet_campaign_funding_test.dart' as fixtures;
+
+class _UnlockedFundingTest extends AppLockStateController {
+  @override
+  bool build() => false;
+}
 
 // Only a mock test. The separate opt-in is never used for real Testnet here.
 void main() {
@@ -62,6 +70,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            appLockStateControllerProvider.overrideWith(
+              _UnlockedFundingTest.new,
+            ),
+            walletControllerProvider.overrideWith(TestWalletController.new),
             faucetOwnerRepositoryProvider.overrideWithValue(repo),
             faucetFundingRecoveryServiceProvider.overrideWithValue(
               _MockVerifiedRecovery(),
@@ -85,6 +97,11 @@ void main() {
           ),
         ),
       );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CampaignFundingPanel)),
+        listen: false,
+      );
+      await container.read(walletControllerProvider.future);
       await tester.tap(find.text('Funding details'));
       await tester.pumpAndSettle();
       final register = find.widgetWithText(

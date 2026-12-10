@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/providers/service_providers.dart';
 import 'package:scavium_wallet/core/services/local_storage_service.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_reconciliation.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 
 final faucetFundingRecoveryJournalProvider =
@@ -16,7 +17,15 @@ class FaucetFundingRecoveryJournal {
   final LocalStorageService storage;
   FaucetFundingRecoveryJournal(this.storage);
 
-  Future<void> _tail = Future<void>.value();
+  static Future<void> _tail = Future<void>.value();
+  static final Set<String> _active = <String>{};
+
+  /// Keep manual reconciliation and registration mutually exclusive in this
+  /// process, even across panels/instances. Backend uniqueness is authoritative
+  /// across devices. The caller must release in finally.
+  bool acquireOperation(String hash) => _active.add(hash.toLowerCase());
+
+  void releaseOperation(String hash) => _active.remove(hash.toLowerCase());
 
   Future<T> _serial<T>(Future<T> Function() work) {
     final result = _tail.then((_) => work());
@@ -102,39 +111,164 @@ class FaucetFundingRecoveryJournal {
         throw StateError('Hash already linked to a different funding scope');
       }
       if (old.submissionBlocked) return old;
-      records[i] = record;
+      records[i] = record.withHistory([
+        ...old.history,
+        if (old.state != record.state)
+          FaucetFundingRecoveryEvent(
+            DateTime.now().toUtc().toIso8601String(),
+            old.state,
+            record.state,
+            'state_transition',
+          ),
+      ]);
     } else {
       records.add(record);
     }
     await _save(records);
-    return record;
+    return i >= 0 ? records[i] : record;
   });
 
   /// Persist uncertainty before requesting a fresh proof or POSTing.
   /// Only a new verified in-memory observation may authorize this transition.
-  Future<void> beginSubmission(
-    FaucetFundingObservation observation,
-  ) => _serial(() async {
-    if (!observation.readyForRegistration) {
-      throw StateError('Deposit destination is not verified');
-    }
-    final record = FaucetFundingRecoveryRecord.fromObservation(observation);
-    final records = await _all();
+  Future<void> beginSubmission(FaucetFundingObservation observation) =>
+      _serial(() async {
+        if (!observation.readyForRegistration) {
+          throw StateError('Deposit destination is not verified');
+        }
+        final record = FaucetFundingRecoveryRecord.fromObservation(observation);
+        final records = await _all();
+        final i = records.indexWhere(
+          (r) =>
+              r.request.txHash.toLowerCase() ==
+              record.request.txHash.toLowerCase(),
+        );
+        if (i < 0 ||
+            !records[i].sameScope(record) ||
+            records[i].submissionBlocked ||
+            records[i].state != FaucetFundingRecoveryState.verified ||
+            records[i].amountWei != record.amountWei ||
+            records[i].observedRecipient != record.observedRecipient) {
+          throw StateError('Funding evidence not current or already submitted');
+        }
+        records[i] = record
+            .withHistory(records[i].history)
+            .withState(
+              FaucetFundingRecoveryState.submittedUnknown,
+              reason: 'submission_started',
+            );
+        await _save(records);
+      });
+
+  /// Exact compare-and-set: no stale lookup can change a different record.
+  int _reconciliationIndex(
+    List<FaucetFundingRecoveryRecord> records,
+    FaucetFundingRecoveryRecord expected,
+    FaucetFundingReconciliation status,
+  ) {
     final i = records.indexWhere(
       (r) =>
-          r.request.txHash.toLowerCase() == record.request.txHash.toLowerCase(),
+          r.request.txHash.toLowerCase() ==
+          expected.request.txHash.toLowerCase(),
     );
     if (i < 0 ||
-        !records[i].sameScope(record) ||
-        records[i].submissionBlocked ||
-        records[i].state != FaucetFundingRecoveryState.verified ||
-        records[i].amountWei != record.amountWei ||
-        records[i].observedRecipient != record.observedRecipient) {
-      throw StateError('Funding evidence not current or already submitted');
+        jsonEncode(records[i].toJson()) != jsonEncode(expected.toJson()) ||
+        !status.matches(expected) ||
+        !status.freshAt(DateTime.now().toUtc()) ||
+        !_active.contains(expected.request.txHash.toLowerCase())) {
+      throw StateError('Funding reconciliation changed or expired');
     }
-    records[i] = record.withState(FaucetFundingRecoveryState.submittedUnknown);
+    return i;
+  }
+
+  /// Record a successful authoritative absence lookup WITHOUT unlocking the
+  /// durable record. A crash or restart cannot turn the lookup into consent.
+  Future<FaucetFundingRecoveryRecord> recordNotCredited(
+    FaucetFundingRecoveryRecord expected,
+    FaucetFundingReconciliation status,
+  ) => _serial(() async {
+    final records = await _all();
+    final i = _reconciliationIndex(records, expected, status);
+    if (status.credited ||
+        expected.state != FaucetFundingRecoveryState.submittedUnknown) {
+      throw StateError('Cannot reconcile a known credit as absent');
+    }
+    final row = expected.withState(
+      expected.state,
+      reason: 'server_not_credited',
+    );
+    records[i] = row;
+    await _save(records);
+    return row;
+  });
+
+  /// Called only after fresh chain/policy inspection, explicit consent and a
+  /// SECOND authoritative absence lookup. Preserve the uncertainty barrier
+  /// and history before the single new POST.
+  Future<void> beginReconciledSubmission(
+    FaucetFundingObservation observation,
+    FaucetFundingRecoveryRecord expected,
+    FaucetFundingReconciliation status,
+  ) => _serial(() async {
+    final records = await _all();
+    final i = _reconciliationIndex(records, expected, status);
+    if (status.credited ||
+        expected.state != FaucetFundingRecoveryState.submittedUnknown ||
+        expected.history.isEmpty ||
+        expected.history.last.reason != 'server_not_credited' ||
+        !expected.matchesObservation(observation) ||
+        observation.request.policy?.freshAt(DateTime.now().toUtc()) != true) {
+      throw StateError('Reconciled funding evidence is not current');
+    }
+    records[i] = expected.withState(
+      FaucetFundingRecoveryState.submittedUnknown,
+      reason: 'reconciled_submission_started',
+    );
     await _save(records);
   });
+
+  /// A positive matching 200 lookup proves attribution, including after a
+  /// lost 201 or an interrupted local journal update. Never POST here.
+  Future<FaucetFundingRecoveryRecord> reconcileCredited(
+    FaucetFundingRecoveryRecord expected,
+    FaucetFundingReconciliation status,
+  ) => _serial(() async {
+    final records = await _all();
+    final i = _reconciliationIndex(records, expected, status);
+    if (!expected.submissionBlocked ||
+        !status.credited ||
+        status.amountWei.toString() != expected.amountWei) {
+      throw StateError('Funding credit attribution not verified');
+    }
+    final row = expected.withState(
+      FaucetFundingRecoveryState.credited,
+      reason: 'server_credited',
+    );
+    records[i] = row;
+    await _save(records);
+    return row;
+  });
+
+  /// 422 is a documented rejection but does not itself authorize replay.
+  /// Preserve the blocked state; the exact-hash GET is still mandatory.
+  Future<void> recordInvalidRejection(FaucetFundingObservation observation) =>
+      _serial(() async {
+        final records = await _all();
+        final i = records.indexWhere(
+          (r) =>
+              r.request.txHash.toLowerCase() ==
+              observation.request.txHash.toLowerCase(),
+        );
+        if (i < 0 ||
+            records[i].state != FaucetFundingRecoveryState.submittedUnknown ||
+            !records[i].matchesObservation(observation)) {
+          throw StateError('Missing uncertain funding submission');
+        }
+        records[i] = records[i].withState(
+          records[i].state,
+          reason: 'post_422_invalid',
+        );
+        await _save(records);
+      });
 
   /// Only use on explicit backend 409 that contract 6564 defines as no credit.
   /// A fresh inspection and new human consent remain required; never auto-replay.

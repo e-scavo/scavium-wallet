@@ -1,0 +1,174 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "21.3",
+  "status": "candidate: proposed Faucet 6566, runtime verification pending",
+  "base": "scavium-wallet-impl21.2.implementado.zip",
+  "base_sha256": "066c35188aaffe2dd3fe3912577324a0a2816723c747610426d40730c36ae65a",
+  "manifest_self_excluded": "external ZIP SHA256 covers manifest",
+  "deleted": [],
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 19360,
+      "sha256": "6061df8e116f81a0a37e935f78ca0de77cc7e28e80d1535589ebb744b2f6d485",
+      "normalized_size": 19360,
+      "normalized_sha256": "6061df8e116f81a0a37e935f78ca0de77cc7e28e80d1535589ebb744b2f6d485"
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 18243,
+      "sha256": "2b6b45c3185dcbdcd5a9a4068fcd070d1a584cd2afd0a1d187d8e999f2c62416",
+      "normalized_size": 18243,
+      "normalized_sha256": "2b6b45c3185dcbdcd5a9a4068fcd070d1a584cd2afd0a1d187d8e999f2c62416"
+    },
+    {
+      "path": ".agent/rules.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 6181,
+      "sha256": "c164efb140e47bdeef98cfb2f5a67be23ee137d3034c676a711e1312cd112153",
+      "normalized_size": 6181,
+      "normalized_sha256": "c164efb140e47bdeef98cfb2f5a67be23ee137d3034c676a711e1312cd112153"
+    },
+    {
+      "path": ".agent/step10.21.3.md",
+      "action": "added",
+      "kind": "text",
+      "size": 465,
+      "sha256": "978357c344ea8c0ea00f4cfb340efc9e7bc2c68255785d75e0ea0f70ab3bd11a",
+      "normalized_size": 465,
+      "normalized_sha256": "978357c344ea8c0ea00f4cfb340efc9e7bc2c68255785d75e0ea0f70ab3bd11a"
+    },
+    {
+      "path": "docs/phase10_impl21_3_audit.md",
+      "action": "added",
+      "kind": "text",
+      "size": 1057,
+      "sha256": "5417d392dce4a4c9b6aa5576421dbb0b7660f5f95046f3991e858f694051e25f",
+      "normalized_size": 1057,
+      "normalized_sha256": "5417d392dce4a4c9b6aa5576421dbb0b7660f5f95046f3991e858f694051e25f"
+    },
+    {
+      "path": "docs/phase10_impl21_3_handoff.md",
+      "action": "added",
+      "kind": "text",
+      "size": 4255,
+      "sha256": "86cdd35c568bdc31af61626f615cf128f91a05fe16b5fa91c73caa6ed60b2df4",
+      "normalized_size": 4255,
+      "normalized_sha256": "86cdd35c568bdc31af61626f615cf128f91a05fe16b5fa91c73caa6ed60b2df4"
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_owner_repository.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 6637,
+      "sha256": "5ec647ffac3b94e527e8402a3e1b97a1d4b04de0f8c11764711485bfddf42ff1",
+      "normalized_size": 6637,
+      "normalized_sha256": "5ec647ffac3b94e527e8402a3e1b97a1d4b04de0f8c11764711485bfddf42ff1"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_client.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 22154,
+      "sha256": "a3a45630289270a0e365560cde2eb2e44c657e78cc0ac1492fc7dc8fc1f5aaf1",
+      "normalized_size": 22154,
+      "normalized_sha256": "a3a45630289270a0e365560cde2eb2e44c657e78cc0ac1492fc7dc8fc1f5aaf1"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_funding_recovery_journal.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 11877,
+      "sha256": "ed0f7b271ed40c0d4468117b61c9ad253fb4b67ef8213db033549673ed81aafd",
+      "normalized_size": 11877,
+      "normalized_sha256": "ed0f7b271ed40c0d4468117b61c9ad253fb4b67ef8213db033549673ed81aafd"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_funding_transfer_journal.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 7699,
+      "sha256": "fbd414e332c5eb3f3f84365540925a4f8b57e16fcc945e5bc8a03aec8ffff521",
+      "normalized_size": 7699,
+      "normalized_sha256": "fbd414e332c5eb3f3f84365540925a4f8b57e16fcc945e5bc8a03aec8ffff521"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_campaign_diagnostic.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 3343,
+      "sha256": "ae1550c55754a9cd054b44cccc09185463b609248d55f1eff2fde894a21bab61",
+      "normalized_size": 3343,
+      "normalized_sha256": "ae1550c55754a9cd054b44cccc09185463b609248d55f1eff2fde894a21bab61"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_funding_reconciliation.dart",
+      "action": "added",
+      "kind": "text",
+      "size": 2824,
+      "sha256": "4e3ca598914618af44c417d7d42deb08e4531545279645b35a30264674994705",
+      "normalized_size": 2824,
+      "normalized_sha256": "4e3ca598914618af44c417d7d42deb08e4531545279645b35a30264674994705"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_funding_recovery.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 16957,
+      "sha256": "5922bd06805b92bc5598c88d227285d0c2884b9567175e44abc49e1ea962a445",
+      "normalized_size": 16957,
+      "normalized_sha256": "5922bd06805b92bc5598c88d227285d0c2884b9567175e44abc49e1ea962a445"
+    },
+    {
+      "path": "lib/features/faucet/presentation/campaign_funding_panel.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 69923,
+      "sha256": "d9d5bde1a60373629e0d851bd8cbd04608b0284c749e5a9a9e51d3be0a18d101",
+      "normalized_size": 69923,
+      "normalized_sha256": "d9d5bde1a60373629e0d851bd8cbd04608b0284c749e5a9a9e51d3be0a18d101"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_deposit_gate_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 8024,
+      "sha256": "d4a082902faf2b6287af46ea83c669ae3c9e9b22fe6cdd940b2584fce77fcc47",
+      "normalized_size": 8024,
+      "normalized_sha256": "d4a082902faf2b6287af46ea83c669ae3c9e9b22fe6cdd940b2584fce77fcc47"
+    },
+    {
+      "path": "test/features/faucet/faucet_funding_reconciliation_test.dart",
+      "action": "added",
+      "kind": "text",
+      "size": 18541,
+      "sha256": "ac12e602537198bdfff7f9c787bb1fc575a171843c3f988a09244f67d26a637c",
+      "normalized_size": 18541,
+      "normalized_sha256": "ac12e602537198bdfff7f9c787bb1fc575a171843c3f988a09244f67d26a637c"
+    },
+    {
+      "path": "test/features/faucet/faucet_policy_6564_integration_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 13018,
+      "sha256": "518b0f462b0fa629598933f967749c624b73628b195f4c7000d6d3e391566be7",
+      "normalized_size": 13018,
+      "normalized_sha256": "518b0f462b0fa629598933f967749c624b73628b195f4c7000d6d3e391566be7"
+    },
+    {
+      "path": "tool/verify_phase10_impl21_3_contract.py",
+      "action": "added",
+      "kind": "text",
+      "size": 6921,
+      "sha256": "7e3997bf2011cf0a91458c1e94e1757d496d0d90804e15d9aa6add8871125bbb",
+      "normalized_size": 6921,
+      "normalized_sha256": "7e3997bf2011cf0a91458c1e94e1757d496d0d90804e15d9aa6add8871125bbb"
+    }
+  ]
+}

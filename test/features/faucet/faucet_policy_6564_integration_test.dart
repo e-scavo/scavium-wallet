@@ -22,6 +22,8 @@ import 'package:scavium_wallet/features/wallet/domain/imported_wallet_type.dart'
 import 'package:scavium_wallet/features/wallet/domain/wallet_account.dart';
 import 'package:scavium_wallet/features/wallet/domain/wallet_profile.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_primary_button.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_funding_transfer_journal.dart';
+import 'faucet_funding_transfer_test.dart' show MemoryTransferStorage;
 import 'faucet_campaign_funding_test.dart' as f;
 import 'faucet_policy_6564_test.dart' as p;
 import 'campaign_funding_panel_test.dart' show campaign;
@@ -308,6 +310,9 @@ void main() {
             faucetOwnerRepositoryProvider.overrideWithValue(repo),
             faucetClientProvider.overrideWithValue(repo.client),
             scaviumRpcServiceProvider.overrideWithValue(rpc),
+            faucetFundingTransferJournalProvider.overrideWithValue(
+              FaucetFundingTransferJournal(MemoryTransferStorage()),
+            ),
           ],
           child: const MaterialApp(
             home: Scaffold(

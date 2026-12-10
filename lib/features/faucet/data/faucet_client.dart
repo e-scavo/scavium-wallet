@@ -6,6 +6,8 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_reconciliation.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 
 class FaucetClient {
@@ -235,6 +237,46 @@ class FaucetClient {
       );
     }
     return snapshot;
+  }
+
+  /// Exact-hash ledger lookup. Never turn 404, 409, 503 or malformed
+  /// responses into absence. Do not retain the one-use proof URI.
+  Future<FaucetFundingReconciliation> getOwnerFundingDepositStatus(
+    FaucetFundingRecoveryRecord expected,
+    FaucetWalletProof proof,
+  ) async {
+    final request = expected.request;
+    request.validate();
+    if (!expected.submissionBlocked ||
+        request.ownerAddress.toLowerCase() !=
+            proof.walletAddress.toLowerCase() ||
+        proof.challengeId.isEmpty ||
+        proof.signature.isEmpty) {
+      throw const FaucetInvalidSignatureError(
+        'Invalid funding reconciliation proof or scope',
+      );
+    }
+    final uri = _uri(
+      '/api/v1/wallet/campaigns/${request.campaignId}/funding/deposits/${request.txHash.toLowerCase()}',
+    ).replace(
+      queryParameters: <String, String>{
+        'owner_address': proof.walletAddress,
+        'wallet_challenge_id': proof.challengeId,
+        'wallet_signature': proof.signature,
+        'asset': request.asset,
+      },
+    );
+    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    try {
+      return FaucetFundingReconciliation.fromJson(json, expected);
+    } on FaucetInvalidResponseError {
+      throw FaucetInvalidResponseError(
+        'Funding reconciliation response identity or amount is invalid',
+        statusCode: 200,
+        endpointPath: uri.path,
+        httpMethod: 'GET',
+      );
+    }
   }
 
   /// Register an already-confirmed direct owner deposit (not a transfer).
@@ -501,6 +543,8 @@ class FaucetClient {
       'funding_deposit_already_credited':
           'Deposit already credited. Reconcile without replay.',
       'funding_deposit_invalid': 'Deposit evidence rejected.',
+      'funding_deposit_attribution_conflict':
+          'Deposit attribution conflicts with this funding scope.',
     };
     if (messages6564.containsKey(code)) {
       return FaucetException(

@@ -164,8 +164,9 @@ class FaucetFundingTransferJournal {
     await _save(rows);
   });
 
-  /// Only a durable acknowledged 201 for this exact transfer resolves it.
-  /// A global 409 already-credited does not prove this campaign received it.
+  /// Only a durable acknowledged 201 or an authenticated exact-scope 200
+  /// reconciliation for this transfer resolves it. The recovery journal must
+  /// have committed the matching credit first. A global 409 alone is not proof.
   Future<void> reconcileAcknowledgement(
     FaucetFundingRecoveryRecord evidence,
   ) => _serial(() async {

@@ -112,3 +112,6 @@ both default and explicit override. Run the affected focal suite with
 the new default and the affected override tests before declaring acceptance.
 A clean analyzer or structural verifier does not replace widget tests.
 Do not change production behavior to satisfy obsolete test text.
+
+## Deposit reconciliation invariant
+Never infer per-hash absence from campaign totals or a failed lookup. Keep legacy `submittedUnknown` blocked until exact-scope authoritative reconciliation and new consent; verify again before POST. A matching durable credit can resolve journals without POST. Retain v1 history; never clear or retransmit a saved hash. Backend atomic global uniqueness is mandatory. Never report Dart/Flutter runtime validation without running it on a verified SDK.

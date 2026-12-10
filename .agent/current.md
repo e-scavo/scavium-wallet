@@ -194,3 +194,6 @@ automatic HTTP requests/signatures on opening the panel. No production Dart
 changes; all three flags retain default true. No real transfer, credit,
 activation or claim authorized. See `.agent/step10.21.2.md` and
 `docs/phase10_impl21_2_handoff.md`.
+
+## Impl21.3 candidate
+Exact-hash reconciliation (proposed Faucet 6566) implemented in candidate code. Base is accepted impl21.2. Pending SDK/runtime validation and definitive backend contract; no real funding operations. See `docs/phase10_impl21_3_handoff.md`.
