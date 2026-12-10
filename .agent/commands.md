@@ -203,3 +203,26 @@ flutter run -d windows
 ```
 
 Inspect My campaigns and Funding details; signed refresh is manual, normal read-only default. Do not send funds, register deposits, activate or claim. Testnet write acceptance requires distinct authorization. Historical delivery verifiers must be run on their own historical snapshot, not against files legitimately changed in impl19.
+
+## Phase 10 impl20 — Faucet 6564 / portable delivery
+
+```powershell
+python tool/verify_phase10_impl20_contract.py --check-delivery
+python test/features/faucet/test_verify_delivery_manifest.py
+flutter analyze
+flutter test test/features/faucet
+# Optional override test: mock only.
+flutter test --dart-define=FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED=false test/features/faucet/campaign_funding_deposit_gate_test.dart
+flutter run -d windows
+```
+
+Both funding flags default to true; they are optional overrides, not spending authorization.
+`--dart-define=FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED=false` disables registration.
+`--dart-define=FAUCET_FUNDING_API_6562_ENABLED=false` disables the funding API UI.
+No automatic transfer, registration, activation or claim. For normal TESTNET acceptance see `docs/phase10_impl20_faucet_acceptance.md`. Do not click any mutation or use real deposit hashes without separate operator authorization.
+
+Strict original delivery verification (on pristine extracted ZIP with all prior files present):
+`python tool/verify_phase10_impl20_contract.py --check-delivery --strict`.
+Local normalized checks must distinguish PASS EXACT and PASS EOL; both satisfy text content acceptance, neither changes files. For historical impl19 on the original snapshot only:
+`python tool/verify_delivery_manifest.py docs/phase10_impl19_delivery_manifest.json`.
+Do not rerun historic hash manifests against legitimate later source changes.

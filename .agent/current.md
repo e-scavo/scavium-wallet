@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl20 (2026-12-10)
+
+Base: operator ZIP impl19, SHA256 `c614ea32399f34f43aa092528dab9c1f351ad5f2fb86130fbf0d71a49396a301`. Acceptance of impl19: 105/105 focused Flutter, mock deposit 1/1, 10/10 structural, 22/22 normalized delivery (15 exact, 7 EOL only). Faucet DEV 6564.1 and TESTNET functional binary 6564 as operator-reported. Impl20 integrates actual 6564 owner deposit policy and public campaign compatibility, read-only separate funding quotes, policy-bound deposit recovery and registration, optional default-on feature flag, and portable delivery verification. No on-chain funding broadcast in this cut; no live mutation authorized. See `.agent/step10.20.0.md`, `docs/phase10_impl20_handoff.md`, and `docs/phase10_impl20_audit.md`. Accept read-only TESTNET API results from Wallet before any separate operation authorization. Phase 10 remains open.
+
+---
+
 # SCAVIUM Wallet Phase 10 - impl16.3 (2026-12-09)
 
 Base: ZIP completo impl16.2. Aceptacion real: SCTEST1 desplegado/aprobado/publicado; primera campana owner `sctest1-pilot-1` creada en Faucet TESTNET 6561 con HTTP 201 y consultada con HTTP 200, disabled. JSON administrativo devuelve `BudgetWei` numerico exacto 2000000000000000000, pero Wallet lo dejaba vacio en Edit por parser string-only. impl16.3 permite entero JSON exacto en VM Windows/Desktop y string decimal en cualquier plataforma, sin convertir double. Web sigue fail-closed para numeros > 2^53-1. No modifica Faucet, no actualiza la campana real. Ver `.agent/step10.16.3.md` y `docs/phase10_impl16_3_handoff.md`.

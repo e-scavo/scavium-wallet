@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
+import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_funding_recovery_service.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_funding_recovery_journal.dart';
@@ -23,11 +25,12 @@ const fundingApi6562Deployed = bool.fromEnvironment(
   defaultValue: true,
 );
 
-/// Separate, OFF by default. Requires explicit *future* operator approval
-/// after on-chain deposits exist and 6562 is operational. Never moves assets.
+/// Optional build override, enabled normally. Availability is not permission:
+/// a recent 6564 policy, verified receipt, journal and explicit consent gate
+/// every registration. No on-chain transfer is performed here.
 const fundingDepositRegistrationAuthorized = bool.fromEnvironment(
   'FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 /// Non-custodial display of the authoritative per-campaign funding ledger.
@@ -58,6 +61,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
   String? _note;
   FaucetCampaignDiagnostic? _diagnostic;
   FaucetCampaignFunding? _snapshot;
+  FaucetDepositPolicy? _verifiedPolicy;
+  FaucetFundingQuote? _quote;
   FaucetFundingObservation? _observation;
   FaucetFundingOwnerBalances? _ownerBalances;
   List<FaucetFundingRecoveryRecord>? _recoveryRecords;
@@ -78,6 +83,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       // In-flight responses from a prior campaign revision must not be shown.
       _scopeRevision++;
       // A cached credit must not be used after a campaign mutation.
+      _verifiedPolicy = null;
+      _quote = null;
       _snapshot = null;
       _diagnostic = null;
       _note = null;
@@ -106,6 +113,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _busy = true;
       _diagnostic = null;
       _note = null;
+      _verifiedPolicy = null;
+      _quote = null;
       _snapshot = null; // Never show stale figures as an active balance.
       _ownerBalances = null;
       _observation = null;
@@ -128,17 +137,31 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
 
       int? decimals;
       String? symbol;
+      FaucetDepositPolicy? verified;
       // The public token catalog supplies ERC20 display precision. Failure
       // does not prevent showing exact base units; never assume 18 for others.
       try {
         final tokens = await ref.read(faucetClientProvider).listTokens();
-        for (final token in tokens) {
-          if (token.id == widget.campaign.tokenId &&
+        final matches =
+            tokens.where((t) => t.id == widget.campaign.tokenId).toList();
+        for (final token in matches) {
+          if (matches.length == 1 &&
               token.type.toLowerCase() == 'erc20' &&
               token.decimals >= 0 &&
               token.decimals <= 36) {
             decimals = token.decimals;
             symbol = token.symbol;
+            final policy = result.depositPolicy;
+            if (policy != null && token.address != null) {
+              policy.requireScope(
+                chain: AppConfig.current.chainId,
+                campaign: widget.campaign.id,
+                token: widget.campaign.tokenId,
+                contract: token.address!,
+                now: DateTime.now().toUtc(),
+              );
+              verified = policy;
+            }
             break;
           }
         }
@@ -148,6 +171,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       if (!mounted || revision != _scopeRevision) return;
       setState(() {
         _snapshot = result;
+        _verifiedPolicy = verified;
         _tokenDecimals = decimals;
         _tokenSymbol = symbol;
       });
@@ -241,6 +265,27 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     }
   }
 
+  bool get _policyReady {
+    final o = _observation;
+    final p = o?.request.policy;
+    if (o == null || p == null) return false;
+    try {
+      p.requireScope(
+        chain: AppConfig.current.chainId,
+        campaign: widget.campaign.id,
+        token: widget.campaign.tokenId,
+        contract: o.contractAddress,
+        now: DateTime.now().toUtc(),
+        asset: o.request.asset,
+      );
+      return o.confirmations >= p.minConfirmations &&
+          o.observedRecipient?.toLowerCase() ==
+              p.recipientFor(o.request.asset).toLowerCase();
+    } on FaucetException {
+      return false;
+    }
+  }
+
   bool _matchesEvidence(
     FaucetFundingObservation observation,
     FaucetFundingDepositRequest request,
@@ -320,7 +365,9 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         _recoveryRecords = rows;
         _observation = observation;
         _evidencePrepared =
-            !record.submissionBlocked && observation.readyForRegistration;
+            !record.submissionBlocked &&
+            observation.readyForRegistration &&
+            observation.request.policy?.freshAt(DateTime.now().toUtc()) == true;
         _note =
             record.submissionBlocked
                 ? 'Hash already submitted. Reconcile with Faucet; do not resend.'
@@ -343,8 +390,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     }
   }
 
-  /// Only reachable after explicit authorization AND current verified
-  /// destination policy. 6563 cannot provide the latter. Mock-only in impl19.
+  /// Only reachable after explicit consent and a fresh verified 6564 policy.
+  /// Re-read owner funding and the canonical transfer before journal/POST.
   Future<void> _register() async {
     final prepared = _observation;
     if (_busy ||
@@ -353,7 +400,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         !_evidencePrepared ||
         !_acknowledgeConfirmed ||
         prepared == null ||
-        !prepared.readyForRegistration) {
+        !prepared.readyForRegistration ||
+        !_policyReady) {
       return;
     }
     late final FaucetFundingDepositRequest request;
@@ -374,6 +422,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _busy = true;
       _diagnostic = null;
       _note = null;
+      _verifiedPolicy = null;
+      _quote = null;
       _snapshot = null;
       _acknowledgeConfirmed = false;
       _evidencePrepared = false;
@@ -388,6 +438,9 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       if (!mounted || revision != _scopeRevision) return;
       if (!_matchesEvidence(latest, request) ||
           !latest.readyForRegistration ||
+          latest.request.policy == null ||
+          prepared.request.policy?.sameInstruction(latest.request.policy!) !=
+              true ||
           prepared.observedRecipient?.toLowerCase() !=
               latest.observedRecipient?.toLowerCase() ||
           prepared.amountWei != latest.amountWei ||
@@ -400,7 +453,19 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       submitting = latest;
       if (!mounted || revision != _scopeRevision) return;
       _submittedHashes.add(hash);
-      final result = await repository.registerConfirmedFundingDeposit(request);
+      final result = await repository.registerConfirmedFundingDeposit(
+        latest.request,
+        assertCurrent: () {
+          if (!mounted ||
+              revision != _scopeRevision ||
+              _txHash.text.trim().toLowerCase() != hash ||
+              _asset != request.asset) {
+            throw const FaucetException(
+              'Funding context changed. Reconcile before retrying.',
+            );
+          }
+        },
+      );
       if (result.tokenId != latest.tokenId ||
           result.campaignId != request.campaignId) {
         throw const FaucetInvalidResponseError(
@@ -427,8 +492,25 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                 : 'Faucet accepted the deposit credit. Verify the signed funding snapshot separately before any activation.';
       });
     } catch (error) {
+      var definiteRejectionRecorded = false;
       if (submitting != null &&
           error is FaucetException &&
+          error.statusCode == 409 &&
+          const {
+            'funding_policy_stale',
+            'funding_deposit_unconfirmed',
+          }.contains(error.code)) {
+        try {
+          await journal.rejectWithoutCredit(submitting);
+          _submittedHashes.remove(hash);
+          definiteRejectionRecorded = true;
+        } catch (_) {
+          // If persistence failed, preserve the uncertainty barrier.
+        }
+      }
+      if (submitting != null &&
+          error is FaucetException &&
+          error.statusCode == 409 &&
           error.code == 'funding_deposit_already_credited') {
         try {
           await journal.acknowledge(
@@ -448,10 +530,126 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                 : error is FaucetException &&
                     error.code == 'funding_deposit_already_credited'
                 ? 'The transaction was already credited. Do not retry; consult a fresh funding snapshot.'
-                : error is FaucetException &&
-                    error.code == 'funding_deposit_unconfirmed'
-                ? 'The transaction lacks required confirmations. Do not retry automatically; verify the receipt first.'
+                : definiteRejectionRecorded
+                ? 'Faucet explicitly rejected the credit (409). Refresh funding, re-inspect the same hash and obtain new consent before a manual registration. Never resend the transfer.'
                 : 'Deposit registration outcome requires investigation. Do not replay the POST or resend the transfer.';
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _fundingPolicyDetails() {
+    final p = _verifiedPolicy;
+    if (p == null) {
+      return const Text(
+        'Authorized destination not verified. Refresh signed funding and catalog; no transfer.',
+      );
+    }
+    return ExpansionTile(
+      initiallyExpanded: true,
+      tilePadding: EdgeInsets.zero,
+      title: Text(
+        p.freshAt(DateTime.now().toUtc())
+            ? 'Authorized funding policy (6564)'
+            : 'Expired funding policy — refresh',
+      ),
+      children: [
+        SelectableText(
+          'Chain ID: ${p.chainId}\\nCampaign: ${p.campaignId}\\n'
+          'Token: ${p.tokenId}\\nERC-20 contract: ${p.tokenContract}\\n'
+          'ERC-20 recipient: ${p.erc20Recipient}\\nSCV recipient: ${p.scvRecipient}\\n'
+          'Confirmations: ${p.minConfirmations}\\n'
+          'ERC-20 credit allowed: ${p.canCreditErc20}\\nSCV credit allowed: ${p.canCreditScv}\\n'
+          'Direct transfers only: ${p.directTransfersOnly}\\n'
+          'Revision: ${p.revision}\\nExpires (UTC): ${p.expiresAtRaw}',
+        ),
+        const Text(
+          'Policy is time-limited. Refresh before review or registration. No spending authorization is implied.',
+        ),
+      ],
+    );
+  }
+
+  Future<void> _prepareQuote(String asset) async {
+    if (_busy || _verifiedPolicy == null) return;
+    final reviewed = _verifiedPolicy!;
+    final revision = _scopeRevision;
+    final repository = ref.read(faucetOwnerRepositoryProvider);
+    final client = ref.read(faucetClientProvider);
+    final rpc = ref.read(scaviumRpcServiceProvider);
+    final owner = widget.ownerAddress;
+    final campaign = widget.campaign.id;
+    final token = widget.campaign.tokenId;
+    setState(() {
+      _busy = true;
+      _quote = null;
+      _note = null;
+      _verifiedPolicy = null;
+      _evidencePrepared = false;
+      _acknowledgeConfirmed = false;
+      _observation = null;
+    });
+    try {
+      final snapshot = await repository.campaignFunding(owner, campaign);
+      final policy = snapshot.depositPolicy;
+      if (policy == null ||
+          !reviewed.sameInstruction(policy) ||
+          snapshot.tokenId != token ||
+          snapshot.enabled != widget.campaign.enabled ||
+          (widget.campaign.budgetWei != null &&
+              snapshot.budgetWei.toString() != widget.campaign.budgetWei)) {
+        throw const FaucetException(
+          'Funding instruction changed; refresh and review again.',
+        );
+      }
+      final tokens = await client.listTokens();
+      final matches =
+          tokens.where((t) => t.id == token && t.type == 'erc20').toList();
+      if (matches.length != 1 ||
+          matches.single.address == null ||
+          await client.claimChainId() != AppConfig.current.chainId) {
+        throw const FaucetException('Token or network cannot be verified.');
+      }
+      policy.requireScope(
+        chain: AppConfig.current.chainId,
+        campaign: campaign,
+        token: token,
+        contract: matches.single.address!,
+        now: DateTime.now().toUtc(),
+        asset: asset,
+      );
+      final plan = FaucetCampaignFundingPlan.fromSnapshot(snapshot);
+      final amount =
+          asset == 'erc20'
+              ? plan?.tokenCreditShortfallWei
+              : plan?.gasCreditShortfallWei;
+      if (amount == null || amount <= BigInt.zero) {
+        throw const FaucetException(
+          'No positive current funding shortfall to prepare.',
+        );
+      }
+      if (!mounted || revision != _scopeRevision) return;
+      final quote = await rpc.quoteFaucetFunding(
+        owner: owner,
+        policy: policy,
+        asset: asset,
+        amountWei: amount,
+      );
+      if (!mounted || revision != _scopeRevision) return;
+      setState(() {
+        _snapshot = snapshot;
+        _verifiedPolicy = policy;
+        _quote = quote;
+        _tokenDecimals = matches.single.decimals;
+        _tokenSymbol = matches.single.symbol;
+      });
+    } catch (error) {
+      if (!mounted || revision != _scopeRevision) return;
+      setState(() {
+        _diagnostic = FaucetCampaignDiagnostic.fromError(error);
+        _note =
+            'Cannot prepare funding quote. Refresh funding and check owner balances; no transfer attempted.';
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -575,11 +773,11 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           plan == null
               ? 'Refresh and verify the funding snapshot.'
               : plan.tokenCreditShortfallWei > BigInt.zero
-              ? 'Review the ERC-20 credit target and owner balance. Transfer is locked until the destination is authorized.'
+              ? 'Review the ERC-20 credit target, owner balance and current authorized policy.'
               : plan.gasCreditShortfallWei == null
               ? 'Refresh the gas quote; no SCV target is available.'
               : plan.gasCreditShortfallWei! > BigInt.zero
-              ? 'Review the separate SCV credit target and owner balance. Transfer is locked.'
+              ? 'Review the separate SCV credit target, owner balance and current authorized policy.'
               : 'Reconcile credited deposits, available funds and solvency with Faucet. Activation requires separate authorization.',
         ),
         ExpansionTile(
@@ -805,9 +1003,41 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
               'Token contract: ${_ownerBalances!.contractAddress}',
             ),
           ],
+          _fundingPolicyDetails(),
           const Text(
-            'Step 3: destination and transfer fee estimate unavailable. No trusted distributor address or confirmation policy is exposed by Faucet 6563. Do not transfer.',
+            'Transfer preparation is read-only. No transfer is signed or broadcast here. Separate operator approval is required.',
           ),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed:
+                    _busy || _verifiedPolicy == null
+                        ? null
+                        : () => _prepareQuote('erc20'),
+                child: const Text('Prepare ERC-20 funding quote'),
+              ),
+              OutlinedButton(
+                onPressed:
+                    _busy || _verifiedPolicy == null
+                        ? null
+                        : () => _prepareQuote('scv'),
+                child: const Text('Prepare SCV funding quote'),
+              ),
+            ],
+          ),
+          if (_quote != null)
+            SelectableText(
+              'Prepared ${_quote!.asset.toUpperCase()} transfer (not sent)\\n'
+              'Owner: ${_quote!.owner}\\n'
+              'Recipient: ${_quote!.recipient}\\n'
+              'Amount: ${_quote!.asset == "erc20" ? _token(_quote!.amountWei) : _native(_quote!.amountWei)}\\n'
+              'Estimated transfer fee: ${_native(_quote!.feeWei)}\\n'
+              'Gas limit estimate: ${_quote!.gasLimit}\\n'
+              'Policy revision: ${_quote!.revision}\\n'
+              'Expires: ${_quote!.expiresAtRaw}\\n'
+              'Refresh before any authorized transfer; this quote is not a guarantee.',
+            ),
           const Divider(height: 28),
           Text(
             'Recover existing deposit evidence (no on-chain transfer)',
@@ -817,7 +1047,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           const Text(
             'Faucet accepts only confirmed direct owner deposits. Inspect an existing '
             'transaction without sending funds. A decoded recipient is NOT a trusted '
-            'destination; production registration remains locked.',
+            'destination; verify it against the fresh owner policy.',
           ),
           const SizedBox(height: 8),
           DropdownButton<String>(
@@ -867,13 +1097,13 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           ),
           if (_observation?.confirmed == true) ...[
             SelectableText(
-              'Observed recipient (NOT a trusted destination): ${_observation!.observedRecipient}',
+              'Observed recipient: ${_observation!.observedRecipient} (${_observation!.verifiedDestination ? "matches policy at inspection" : "not authorized"})',
             ),
             SelectableText(
               'Observed transfer: ${_observation!.request.asset == 'erc20' ? '${_observation!.amountWei!} base units' : _native(_observation!.amountWei!)}',
             ),
             Text(
-              'Observed confirmations: ${_observation!.confirmations} (Faucet policy not inferred)',
+              'Observed confirmations: ${_observation!.confirmations} (required: ${_observation!.request.policy?.minConfirmations ?? "not verified"})',
             ),
           ],
           OutlinedButton(
@@ -935,6 +1165,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                         fundingDepositRegistrationAuthorized &&
                         _evidencePrepared &&
                         _observation?.readyForRegistration == true &&
+                        _policyReady &&
                         !_busy
                     ? (v) => setState(() => _acknowledgeConfirmed = v ?? false)
                     : null,
@@ -949,20 +1180,20 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                         fundingDepositRegistrationAuthorized &&
                         _evidencePrepared &&
                         _observation?.readyForRegistration == true &&
+                        _policyReady &&
                         _acknowledgeConfirmed &&
                         !_busy
                     ? _register
                     : null,
             child: const Text('Register verified deposit with Faucet'),
           ),
-          if (!fundingDepositRegistrationAuthorized ||
-              _observation?.readyForRegistration != true)
+          if (!fundingDepositRegistrationAuthorized)
             const Text(
-              'Deposit registration is locked in this build. A future '
-              'separately approved acceptance must explicitly enable '
-              'FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED and a verified destination policy. No transfer, '
-              'credit registration, campaign activation or claim is '
-              'performed here.',
+              'Deposit registration disabled by optional build override.',
+            )
+          else if (!_policyReady || _observation?.readyForRegistration != true)
+            const Text(
+              'Deposit registration requires a fresh verified 6564 policy and confirmed evidence. No transfer, credit registration, campaign activation or claim is performed automatically.',
             ),
         ],
       ],

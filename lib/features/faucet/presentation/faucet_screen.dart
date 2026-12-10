@@ -8,6 +8,7 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_claim_review.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/shared/widgets/feedback/app_snackbar.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
@@ -30,6 +31,73 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   String? _selectedTokenId;
   bool _reviewing = false;
   int _contextRevision = 0;
+  FaucetClaimReview? _checkedReview;
+  FaucetCampaignCompatibility? _compatibility;
+  String? _compatibilityError;
+
+  void _clearCompatibility() {
+    _checkedReview = null;
+    _compatibility = null;
+    _compatibilityError = null;
+  }
+
+  bool _requiresPair() {
+    final tokens = _currentCatalog();
+    final selected = _selectedToken(tokens ?? [], _selectedTokenId);
+    return (selected != null && !selected.isNative) ||
+        _campaignController.text.trim().isNotEmpty;
+  }
+
+  Future<FaucetCampaignCompatibility?> _checkPair(
+    FaucetClaimReview review,
+  ) async {
+    if (review.campaignId.isEmpty) return null;
+    if (review.selection == legacyNativeClaimSelection) {
+      throw const FaucetException(
+        'Select an explicit token for a campaign claim.',
+      );
+    }
+    final result = await ref
+        .read(faucetClientProvider)
+        .campaignCompatibility(review.token.id, review.campaignId);
+    result.requireIdentity(
+      chain: review.chainId,
+      token: review.token.id,
+      campaign: review.campaignId,
+      type: review.token.type.toLowerCase(),
+      amount: review.token.amountWei,
+    );
+    return result;
+  }
+
+  Future<void> _checkCompatibility(String address) async {
+    if (_reviewing) return;
+    final revision = _contextRevision;
+    setState(() {
+      _reviewing = true;
+      _clearCompatibility();
+    });
+    try {
+      final review = await _freshReview(address);
+      if (!mounted || revision != _contextRevision) return;
+      final result = await _checkPair(review);
+      if (!mounted ||
+          revision != _contextRevision ||
+          _activeAddress()?.toLowerCase() != address.toLowerCase()) {
+        return;
+      }
+      setState(() {
+        _checkedReview = review;
+        _compatibility = result;
+      });
+    } catch (error) {
+      if (mounted && revision == _contextRevision) {
+        setState(() => _compatibilityError = faucetUserMessage(error));
+      }
+    } finally {
+      if (mounted) setState(() => _reviewing = false);
+    }
+  }
 
   List<FaucetToken>? _currentCatalog() {
     final state = ref.read(faucetTokenCatalogProvider);
@@ -126,6 +194,17 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               : _review(address, _currentCatalog());
       final review = await _freshReview(address);
       assertContext();
+      if (review.campaignId.isNotEmpty) {
+        if (_checkedReview?.sameIntent(review) != true ||
+            _compatibility?.publicEligibleNow != true) {
+          throw const FaucetException(
+            'Check public campaign compatibility first.',
+          );
+        }
+        final pair = await _checkPair(review);
+        assertContext();
+        pair!.requireEligible();
+      }
       if (!review.token.isNative &&
           !AppConfig.current.faucetEnableWalletProof) {
         throw const FaucetException("ERC-20 claims require wallet proof.");
@@ -179,6 +258,9 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       assertContext();
       final latest = await _freshReview(address);
       assertContext();
+      final pair = await _checkPair(latest);
+      assertContext();
+      pair?.requireEligible();
       void assertCurrent() {
         assertContext();
         final current = _review(
@@ -197,6 +279,19 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           .claim(
             request,
             assertCurrent: assertCurrent,
+            beforePost: () async {
+              assertCurrent();
+              final current = await _freshReview(address);
+              assertCurrent();
+              if (!review.sameIntent(current)) {
+                throw const FaucetException(
+                  'Claim details changed. Review again.',
+                );
+              }
+              final compatibility = await _checkPair(current);
+              assertCurrent();
+              compatibility?.requireEligible();
+            },
             assertResponse: (result) {
               if (result.walletAddress.toLowerCase() !=
                       review.address.toLowerCase() ||
@@ -220,6 +315,13 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       );
     } catch (error) {
       if (!mounted) return;
+      if (_requiresPair()) {
+        setState(() {
+          _clearCompatibility();
+          _compatibilityError =
+              'Recheck campaign compatibility before another review.';
+        });
+      }
       if (ref.read(faucetClaimUncertainKeyProvider) != null) {
         AppSnackbar.showError(
           context,
@@ -244,6 +346,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       if (before != after) {
         setState(() {
           _contextRevision++;
+          _clearCompatibility();
           _selectedTokenId = null;
           _campaignController.clear();
           _invitationController.clear();
@@ -253,8 +356,11 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       }
     });
     ref.listen(faucetTokenCatalogProvider, (previous, next) {
-      if (next.isLoading || next.hasError) {
+      if (next.isLoading ||
+          next.hasError ||
+          previous?.asData?.value != next.asData?.value) {
         _contextRevision++;
+        _clearCompatibility();
       }
     });
     final profileState = ref.watch(walletControllerProvider);
@@ -354,6 +460,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                             (value) => setState(() {
                               _selectedTokenId = value;
                               _contextRevision++;
+                              _clearCompatibility();
                               _campaignController.clear();
                             }),
                         onRefresh:
@@ -405,7 +512,32 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   label: 'Campaign ID',
                   hint: 'required for ERC-20; explicit campaign ID',
                   maxLength: 96,
+                  onChanged:
+                      (_) => setState(() {
+                        _contextRevision++;
+                        _clearCompatibility();
+                      }),
                 ),
+                if (_requiresPair()) ...[
+                  OutlinedButton(
+                    onPressed:
+                        account == null ||
+                                _reviewing ||
+                                _currentCatalog() == null ||
+                                _campaignController.text.trim().isEmpty ||
+                                _selectedTokenId == null ||
+                                _selectedTokenId == legacyNativeClaimSelection
+                            ? null
+                            : () => _checkCompatibility(account.address),
+                    child: const Text('Check public campaign compatibility'),
+                  ),
+                  if (_compatibility != null)
+                    SelectableText(
+                      'Campaign: ${_compatibility!.campaignId} • '
+                      '${_compatibility!.publicEligibleNow ? "Eligible at last check" : _compatibility!.reason}',
+                    ),
+                  if (_compatibilityError != null) Text(_compatibilityError!),
+                ],
                 const SizedBox(height: ScavoSpacing.sm),
                 _FaucetTextField(
                   controller: _invitationController,
@@ -439,6 +571,8 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                               _reviewing ||
                               uncertainKey != null ||
                               _selectedTokenId == null ||
+                              (_requiresPair() &&
+                                  _compatibility?.publicEligibleNow != true) ||
                               tokensState.isLoading ||
                               tokensState.hasError ||
                               (_selectedTokenId != legacyNativeClaimSelection &&
@@ -694,12 +828,14 @@ class _FaucetTextField extends StatelessWidget {
   final String label;
   final String hint;
   final int maxLength;
+  final ValueChanged<String>? onChanged;
 
   const _FaucetTextField({
     required this.controller,
     required this.label,
     required this.hint,
     required this.maxLength,
+    this.onChanged,
   });
 
   @override
@@ -707,6 +843,7 @@ class _FaucetTextField extends StatelessWidget {
     return TextField(
       controller: controller,
       maxLength: maxLength,
+      onChanged: onChanged,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,

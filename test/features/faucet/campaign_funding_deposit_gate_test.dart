@@ -11,6 +11,7 @@ import 'package:scavium_wallet/features/faucet/data/faucet_funding_recovery_jour
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'faucet_funding_recovery_test.dart' show MemoryFundingStorage;
 import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_panel.dart';
 
@@ -40,6 +41,8 @@ void main() {
         expect(body['tx_hash'], '0x${'b' * 64}');
         expect(body['asset'], 'erc20');
         expect(body.containsKey('amount_wei'), isFalse);
+        expect(body['policy_revision'], 'sha256:${'a' * 64}');
+        expect(body['policy_expires_at'], isA<String>());
         return http.Response(
           jsonEncode({
             'campaign_id': 'sctest1-pilot-1',
@@ -133,8 +136,7 @@ void main() {
   );
 }
 
-/// Only this isolated test can produce a verified-destination observation.
-/// The production 6563 service always returns verifiedDestination=false.
+/// Mock verified observation; no network or real transfer.
 class _MockVerifiedRecovery implements FaucetFundingRecoveryService {
   @override
   Future<FaucetFundingObservation> inspect({
@@ -144,7 +146,30 @@ class _MockVerifiedRecovery implements FaucetFundingRecoveryService {
     chainId: AppConfig.current.chainId,
     tokenId: tokenId,
     contractAddress: '0x3333333333333333333333333333333333333333',
-    request: request,
+    request: FaucetFundingDepositRequest(
+      ownerAddress: request.ownerAddress,
+      campaignId: request.campaignId,
+      asset: request.asset,
+      txHash: request.txHash,
+      policy: FaucetDepositPolicy.fromJson({
+        'chain_id': '${AppConfig.current.chainId}',
+        'campaign_id': request.campaignId,
+        'token_id': tokenId,
+        'token_contract': '0x3333333333333333333333333333333333333333',
+        'erc20_recipient': '0x2222222222222222222222222222222222222222',
+        'scv_recipient': '0x2222222222222222222222222222222222222222',
+        'min_canonical_confirmations': 1,
+        'can_credit_erc20': true,
+        'can_credit_scv': true,
+        'direct_transfers_only': true,
+        'revision': 'sha256:${'a' * 64}',
+        'expires_at':
+            DateTime.now()
+                .toUtc()
+                .add(const Duration(minutes: 2))
+                .toIso8601String(),
+      }),
+    ),
     observedRecipient: '0x2222222222222222222222222222222222222222',
     amountWei: BigInt.from(1),
     confirmations: 2,

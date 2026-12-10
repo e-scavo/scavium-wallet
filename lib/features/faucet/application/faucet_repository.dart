@@ -63,9 +63,12 @@ class FaucetRepository {
     FaucetClaimRequest request, {
     void Function()? assertCurrent,
     void Function()? onPostStarted,
+    Future<void> Function()? beforePost,
   }) async {
     assertCurrent?.call();
     if (!enableWalletProof) {
+      if (beforePost != null) await beforePost();
+      assertCurrent?.call();
       onPostStarted?.call();
       return client.submitClaim(request);
     }
@@ -75,6 +78,7 @@ class FaucetRepository {
       retried: false,
       assertCurrent: assertCurrent,
       onPostStarted: onPostStarted,
+      beforePost: beforePost,
     );
   }
 
@@ -87,15 +91,19 @@ class FaucetRepository {
     required bool retried,
     void Function()? assertCurrent,
     void Function()? onPostStarted,
+    Future<void> Function()? beforePost,
   }) async {
     try {
       assertCurrent?.call();
       final proof = await proofService.createProof(request.walletAddress);
       assertCurrent?.call();
+      if (beforePost != null) await beforePost();
+      assertCurrent?.call();
       onPostStarted?.call();
       return await client.submitClaim(request.withWalletProof(proof));
     } on FaucetException catch (error) {
       if (assertCurrent == null &&
+          beforePost == null &&
           !retried &&
           retryChallengeOnce &&
           error.isRecoverableChallengeError) {
@@ -123,6 +131,7 @@ class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
     FaucetClaimRequest request, {
     void Function()? assertCurrent,
     void Function(FaucetClaimResponse)? assertResponse,
+    Future<void> Function()? beforePost,
   }) async {
     if (state.isLoading || ref.read(faucetClaimUncertainKeyProvider) != null) {
       throw const FaucetException(
@@ -137,6 +146,7 @@ class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
           .claim(
             request,
             assertCurrent: assertCurrent,
+            beforePost: beforePost,
             onPostStarted: () {
               postStarted = true;
               if (assertCurrent != null) {

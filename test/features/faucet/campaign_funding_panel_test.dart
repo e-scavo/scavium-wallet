@@ -166,7 +166,7 @@ void main() {
     'finance panel enables read-only refresh by default without automatic requests',
     (tester) async {
       expect(fundingApi6562Deployed, isTrue);
-      expect(fundingDepositRegistrationAuthorized, isFalse);
+      // The flag is optional; no evidence or policy still blocks registration.
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -194,7 +194,10 @@ void main() {
         find.widgetWithText(OutlinedButton, 'Refresh funding'),
       );
       expect(refresh.onPressed, isNotNull);
-      expect(find.textContaining('No transfer, credit'), findsOneWidget);
+      expect(
+        find.textContaining('Transfer preparation is read-only'),
+        findsOneWidget,
+      );
       expect(
         find.text('Register verified deposit with Faucet'),
         findsOneWidget,

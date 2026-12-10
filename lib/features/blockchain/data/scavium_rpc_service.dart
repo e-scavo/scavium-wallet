@@ -18,6 +18,7 @@ import 'package:scavium_wallet/features/blockchain/domain/transaction_send_resul
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/signing/domain/signing_mode.dart';
 import 'package:scavium_wallet/features/signing/domain/signing_result.dart';
 import 'package:scavium_wallet/features/wallet/data/wallet_repository_impl.dart';
@@ -850,6 +851,89 @@ class ScaviumRpcService {
         contractAddress: contractAddress,
       );
     });
+  }
+
+  /// Estimate a direct funding transfer and check owner balances, on a single
+  /// chain-verified read endpoint. Does not sign or broadcast.
+  Future<FaucetFundingQuote> quoteFaucetFunding({
+    required String owner,
+    required FaucetDepositPolicy policy,
+    required String asset,
+    required BigInt amountWei,
+  }) async {
+    final active = await getCurrentAddress();
+    if (!validOwnerAddress(owner) ||
+        active.hex.toLowerCase() != owner.toLowerCase() ||
+        amountWei <= BigInt.zero ||
+        amountWei.bitLength > 256) {
+      throw StateError('Invalid funding quote scope');
+    }
+    void checkPolicy() => policy.requireScope(
+      chain: AppConfig.current.chainId,
+      campaign: policy.campaignId,
+      token: policy.tokenId,
+      contract: policy.tokenContract,
+      now: DateTime.now().toUtc(),
+      asset: asset,
+    );
+    checkPolicy();
+    final recipient = EthereumAddress.fromHex(policy.recipientFor(asset));
+    if (recipient == active) throw StateError('Funding receiver equals owner');
+    final quote = await _executeReadWithFallback((web3) async {
+      if (await web3.getChainId() != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('Wrong chain for funding quote');
+      }
+      final nativeBalance = (await web3.getBalance(active)).getInWei;
+      final BigInt gas;
+      if (asset == 'erc20') {
+        final contract = _erc20Contract(policy.tokenContract);
+        final balance = await web3.call(
+          contract: contract,
+          function: contract.function('balanceOf'),
+          params: [active],
+        );
+        if ((balance.single as BigInt) < amountWei) {
+          throw StateError('Insufficient owner token balance');
+        }
+        gas = await web3.estimateGas(
+          sender: active,
+          to: contract.address,
+          data: contract.function('transfer').encodeCall([
+            recipient,
+            amountWei,
+          ]),
+        );
+      } else {
+        gas = await web3.estimateGas(
+          sender: active,
+          to: recipient,
+          value: EtherAmount.inWei(amountWei),
+        );
+      }
+      final price = (await web3.getGasPrice()).getInWei;
+      if (gas <= BigInt.zero ||
+          gas > BigInt.from(8000000) ||
+          price <= BigInt.zero ||
+          nativeBalance <
+              gas * price + (asset == 'scv' ? amountWei : BigInt.zero)) {
+        throw StateError('Insufficient native balance or invalid gas quote');
+      }
+      return FaucetFundingQuote(
+        owner: owner,
+        asset: asset,
+        recipient: recipient.hex,
+        amountWei: amountWei,
+        gasLimit: gas,
+        gasPriceWei: price,
+        revision: policy.revision,
+        expiresAtRaw: policy.expiresAtRaw,
+      );
+    });
+    checkPolicy();
+    if ((await getCurrentAddress()).hex.toLowerCase() != owner.toLowerCase()) {
+      throw StateError('Owner changed during quote');
+    }
+    return quote;
   }
 
   /// Read an existing transfer from the chain. Never broadcasts, and never

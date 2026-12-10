@@ -219,6 +219,42 @@ void main() {
       await expectLater(restored.recordInspection(other), throwsStateError);
     },
   );
+  test(
+    'definite 409 no-credit transition permits fresh manual inspection only',
+    () async {
+      final journal = FaucetFundingRecoveryJournal(MemoryFundingStorage());
+      final verified = FaucetFundingObservation(
+        chainId: chain,
+        tokenId: token,
+        contractAddress: contract,
+        request: request(),
+        observedRecipient: receiver,
+        amountWei: amount,
+        confirmations: 2,
+        verifiedDestination: true,
+      );
+      await journal.recordInspection(verified);
+      await journal.beginSubmission(verified);
+      await journal.rejectWithoutCredit(verified);
+      final records = await journal.listFor(
+        owner: owner,
+        chainId: chain,
+        campaignId: campaign,
+        tokenId: token,
+      );
+      expect(records.single.state, FaucetFundingRecoveryState.rejectedNoCredit);
+      expect(records.single.submissionBlocked, false);
+      await expectLater(journal.beginSubmission(verified), throwsStateError);
+      await journal.recordInspection(verified);
+      await journal.beginSubmission(verified);
+      await journal.acknowledge(verified, FaucetFundingRecoveryState.credited);
+      await expectLater(
+        journal.rejectWithoutCredit(verified),
+        throwsStateError,
+      );
+    },
+  );
+
   test('corruption and failed journal write fail closed', () async {
     final storage = MemoryFundingStorage();
     storage.value = '{"version":99}';

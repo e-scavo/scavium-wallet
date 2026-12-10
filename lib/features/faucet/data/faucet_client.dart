@@ -6,6 +6,7 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 
 class FaucetClient {
   final http.Client client;
@@ -53,6 +54,29 @@ class FaucetClient {
     );
     final id = json['default_token_id'];
     return id is String && validOwnerResourceId(id) ? id : null;
+  }
+
+  Future<FaucetCampaignCompatibility> campaignCompatibility(
+    String tokenId,
+    String campaignId,
+  ) async {
+    if (!validOwnerResourceId(tokenId) ||
+        !validOwnerResourceId(campaignId) ||
+        tokenId.trim() != tokenId ||
+        campaignId.trim() != campaignId) {
+      throw const FaucetException('Invalid public campaign pair');
+    }
+    final uri = _uri('/api/v1/campaigns/compatibility').replace(
+      queryParameters: {'token_id': tokenId, 'campaign_id': campaignId},
+    );
+    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    final result = FaucetCampaignCompatibility.fromJson(json);
+    if (result.tokenId != tokenId || result.campaignId != campaignId) {
+      throw const FaucetInvalidResponseError(
+        'Campaign compatibility identity mismatch',
+      );
+    }
+    return result;
   }
 
   Future<FaucetChallengeResponse> createChallenge(
@@ -464,6 +488,30 @@ class FaucetClient {
     final reason =
         details['reason'] is String ? details['reason'] as String : '';
     final normalized = '${code ?? ''} ${message ?? ''} $reason'.toLowerCase();
+    const messages6564 = <String, String>{
+      'invalid_campaign_pair': 'Invalid public token and campaign pair.',
+      'campaign_pair_not_found':
+          'Public campaign pair not found or incompatible.',
+      'campaign_compatibility_unavailable':
+          'Campaign compatibility unavailable. Check again manually.',
+      'funding_policy_stale':
+          'Funding policy expired or rotated. Refresh funding.',
+      'funding_deposit_unconfirmed':
+          'Deposit lacks required canonical confirmations.',
+      'funding_deposit_already_credited':
+          'Deposit already credited. Reconcile without replay.',
+      'funding_deposit_invalid': 'Deposit evidence rejected.',
+    };
+    if (messages6564.containsKey(code)) {
+      return FaucetException(
+        messages6564[code]!,
+        code: code,
+        statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
+      );
+    }
 
     if (code == 'origin_not_allowed' ||
         statusCode == 403 && normalized.contains('origin')) {

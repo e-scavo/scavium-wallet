@@ -74,3 +74,13 @@ Report:
 - Read only necessary files.
 - Prioritize paths in `.agent/current*.md`.
 - Reading explicitly allowed source/test files is permitted; executing project commands is not.
+
+## Delivery verification — Phase 10 impl20 onward
+
+- For an explicitly authorized incremental offline development/validation task, the operator's separate validation authorization applies to that task; it does not grant the VSCode agent general shell, deployment, or network-write permission.
+- Preserve the exact operator ZIP as source of truth. Never regenerate historical hashes to force a pass.
+- Generate UTF-8 text in LF where `.gitattributes` requires LF; preserve explicit CRLF and binary rules. Do not mass-normalize unaffected files.
+- New delivery manifests declare `kind` (`text` or `binary`), exact `sha256` and `size`, and for declared text `normalized_sha256`/`normalized_size` of UTF-8 bytes after CRLF-to-LF only.
+- Accept local text files as `PASS EXACT` or `PASS EOL`, never normalize binary or whitespace/content. A content change, missing file, or invalid encoding must fail. The original ZIP must pass strict exact verification and its external SHA256.
+- Use `tool/verify_delivery_manifest.py` for portable checks; test LF, CRLF, mixed EOL, real content changes, binary changes and invalid text. Historic impl19 may use this tool's specific UTF-8 compatibility mode on its original snapshot; retain its original manifest and verifier.
+- Deliver only new/modified source and explicitly authorized documentation; exclude generated tooling, cache, builds, private keys, signed proof data, and logs. Keep evidence separately.

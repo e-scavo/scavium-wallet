@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
 import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
@@ -14,6 +15,7 @@ final faucetFundingRecoveryServiceProvider =
       (ref) => ReadOnlyFaucetFundingRecoveryService(
         ref.read(faucetClientProvider),
         ref.read(scaviumRpcServiceProvider),
+        ref.read(faucetOwnerRepositoryProvider),
       ),
     );
 
@@ -29,15 +31,19 @@ abstract class FaucetFundingRecoveryService {
   });
 }
 
-/// 6563 exposes neither a trusted destination nor a live confirmation policy.
-/// Actual production observations therefore NEVER authorize registration.
-/// This interface enables isolated tests of a future verified-policy path.
+/// Chain observation is read-only. A fresh authenticated 6564 policy is
+/// required before evidence can be registered; older backends remain read-only.
 class ReadOnlyFaucetFundingRecoveryService
     implements FaucetFundingRecoveryService {
   final FaucetClient client;
   final ScaviumRpcService rpc;
+  final FaucetOwnerRepository ownerRepository;
 
-  const ReadOnlyFaucetFundingRecoveryService(this.client, this.rpc);
+  const ReadOnlyFaucetFundingRecoveryService(
+    this.client,
+    this.rpc,
+    this.ownerRepository,
+  );
 
   Future<FaucetToken> _token(String tokenId) async {
     if (!validOwnerResourceId(tokenId) ||
@@ -84,10 +90,50 @@ class ReadOnlyFaucetFundingRecoveryService
     required String tokenId,
   }) async {
     request.validate();
-    return rpc.observeFaucetFundingTransfer(
+    final token = await _token(tokenId);
+    final snapshot = await ownerRepository.campaignFunding(
+      request.ownerAddress,
+      request.campaignId,
+    );
+    if (snapshot.tokenId != tokenId ||
+        snapshot.campaignId != request.campaignId) {
+      throw const FaucetException('Funding snapshot identity mismatch');
+    }
+    final observation = await rpc.observeFaucetFundingTransfer(
       request: request,
       tokenId: tokenId,
-      contractAddress: (await _token(tokenId)).address!,
+      contractAddress: token.address!,
     );
+    final policy = snapshot.depositPolicy;
+    if (policy == null || !observation.confirmed) return observation;
+    policy.requireScope(
+      chain: observation.chainId,
+      campaign: request.campaignId,
+      token: tokenId,
+      contract: token.address!,
+      now: DateTime.now().toUtc(),
+      asset: request.asset,
+    );
+    if (observation.confirmations < policy.minConfirmations ||
+        observation.observedRecipient?.toLowerCase() !=
+            policy.recipientFor(request.asset).toLowerCase()) {
+      return observation;
+    }
+    return FaucetFundingObservation(
+      chainId: observation.chainId,
+      tokenId: tokenId,
+      contractAddress: observation.contractAddress,
+      request: FaucetFundingDepositRequest(
+        ownerAddress: request.ownerAddress,
+        campaignId: request.campaignId,
+        asset: request.asset,
+        txHash: request.txHash,
+        policy: policy,
+      ),
+      observedRecipient: observation.observedRecipient,
+      amountWei: observation.amountWei,
+      confirmations: observation.confirmations,
+      verifiedDestination: true,
+    )..validate();
   }
 }

@@ -1,4 +1,5 @@
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 
 /// Faucet 6562: exact, owner-scoped campaign funding snapshot.
@@ -38,6 +39,7 @@ class FaucetCampaignFunding {
   final BigInt? distributorTokenBalanceWei;
   final BigInt? distributorNativeBalanceWei;
   final DateTime? latestDepositAt;
+  final FaucetDepositPolicy? depositPolicy;
 
   const FaucetCampaignFunding({
     required this.campaignId,
@@ -63,6 +65,7 @@ class FaucetCampaignFunding {
     required this.distributorTokenBalanceWei,
     required this.distributorNativeBalanceWei,
     required this.latestDepositAt,
+    this.depositPolicy,
   });
 
   factory FaucetCampaignFunding.fromJson(Map<String, dynamic> json) {
@@ -144,6 +147,20 @@ class FaucetCampaignFunding {
       }
     }
 
+    final rawPolicy = json['deposit_policy'];
+    if (rawPolicy != null && rawPolicy is! Map<String, dynamic>) {
+      throw const FaucetInvalidResponseError('Invalid deposit policy object');
+    }
+    final policy =
+        rawPolicy == null
+            ? null
+            : FaucetDepositPolicy.fromJson(rawPolicy as Map<String, dynamic>);
+    if (policy != null &&
+        (policy.campaignId != id || policy.tokenId != token)) {
+      throw const FaucetInvalidResponseError(
+        'Deposit policy identity mismatch',
+      );
+    }
     final result = FaucetCampaignFunding(
       campaignId: id,
       tokenId: token,
@@ -172,6 +189,7 @@ class FaucetCampaignFunding {
         'distributor_native_balance_wei',
       ),
       latestDepositAt: latest,
+      depositPolicy: policy,
     );
     // A ledger response with impossible values is not proof of funding.
     if (result.perClaimWei <= BigInt.zero ||
@@ -313,15 +331,23 @@ class FaucetFundingDepositRequest {
   final String campaignId;
   final String asset;
   final String txHash;
+  final FaucetDepositPolicy? policy;
 
   const FaucetFundingDepositRequest({
     required this.ownerAddress,
     required this.campaignId,
     required this.asset,
     required this.txHash,
+    this.policy,
   });
 
   void validate() {
+    final p = policy;
+    if (p != null && (p.campaignId != campaignId || !p.allows(asset))) {
+      throw const FaucetException(
+        'Deposit policy incompatible. Refresh funding.',
+      );
+    }
     if (!validOwnerAddress(ownerAddress) ||
         !validOwnerResourceId(campaignId) ||
         asset != 'erc20' && asset != 'scv' ||
@@ -332,12 +358,19 @@ class FaucetFundingDepositRequest {
     }
   }
 
+  void validatePolicyFreshness() {
+    if (policy != null && !policy!.freshAt(DateTime.now().toUtc())) {
+      throw const FaucetException('Deposit policy expired. Refresh funding.');
+    }
+  }
+
   Map<String, dynamic> toJson({
     required String proofAddress,
     required String challengeId,
     required String signature,
   }) {
     validate();
+    validatePolicyFreshness();
     if (proofAddress.toLowerCase() != ownerAddress.toLowerCase() ||
         challengeId.isEmpty ||
         signature.isEmpty) {
@@ -351,6 +384,8 @@ class FaucetFundingDepositRequest {
       'wallet_signature': signature,
       'asset': asset,
       'tx_hash': txHash,
+      if (policy != null) 'policy_revision': policy!.revision,
+      if (policy != null) 'policy_expires_at': policy!.expiresAtRaw,
     }; // Intentionally no amount, distributor address, or secret.
   }
 }

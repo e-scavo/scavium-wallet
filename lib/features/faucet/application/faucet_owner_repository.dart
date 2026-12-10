@@ -114,10 +114,15 @@ class FaucetOwnerRepository {
   /// Does not broadcast a transfer and must not be used by the UI before
   /// TESTNET backend deployment and separate operator authorization.
   Future<FaucetFundingDepositResult> registerConfirmedFundingDeposit(
-    FaucetFundingDepositRequest request,
-  ) async {
+    FaucetFundingDepositRequest request, {
+    void Function()? assertCurrent,
+  }) async {
     request.validate(); // Reject invalid evidence before burning challenge.
+    request.validatePolicyFreshness();
+    assertCurrent?.call();
     final proof = await proofService.createProof(request.ownerAddress);
+    assertCurrent?.call();
+    request.validatePolicyFreshness();
     return client.registerOwnerCampaignFundingDeposit(request, proof);
   }
 

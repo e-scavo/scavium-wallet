@@ -136,6 +136,28 @@ class FaucetFundingRecoveryJournal {
     await _save(records);
   });
 
+  /// Only use on explicit backend 409 that contract 6564 defines as no credit.
+  /// A fresh inspection and new human consent remain required; never auto-replay.
+  Future<void> rejectWithoutCredit(FaucetFundingObservation observation) =>
+      _serial(() async {
+        final record = FaucetFundingRecoveryRecord.fromObservation(observation);
+        final records = await _all();
+        final i = records.indexWhere(
+          (r) =>
+              r.request.txHash.toLowerCase() ==
+              record.request.txHash.toLowerCase(),
+        );
+        if (i < 0 ||
+            !records[i].sameScope(record) ||
+            records[i].state != FaucetFundingRecoveryState.submittedUnknown) {
+          throw StateError('Missing uncertain funding submission');
+        }
+        records[i] = records[i].withState(
+          FaucetFundingRecoveryState.rejectedNoCredit,
+        );
+        await _save(records);
+      });
+
   Future<void> acknowledge(
     FaucetFundingObservation observation,
     FaucetFundingRecoveryState state,
