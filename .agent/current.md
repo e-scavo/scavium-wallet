@@ -156,3 +156,24 @@ failed their size/hash checks in this session, so Dart/Flutter validation of
 the new implementation is still required. Do not treat this as a closed
 financial milestone or authorize TESTNET writes. See `.agent/step10.21.0.md`
 and `docs/phase10_impl21_handoff.md`.
+
+## Phase 10 impl21 acceptance / impl21.1 — optional default-on sender
+
+Operator Windows impl21: Flutter Analyze clean, 140/140 focused tests,
+17/17 sender tests with explicit true (mocks only), 8/8 Python EOL tests.
+Presentation newline correction accepted; historical static check 13/14
+and manifest 11/17 due to six Dart-format differences, previously audited.
+Source of truth: operator `scavium-wallet-impl21.implementado.zip`,
+SHA256 `0adde44c510965e9a2de0eecf638ba39b22634915096e8d7f3329bcac2c822b0`.
+Preserve original impl21 manifest and historical verifier unchanged.
+
+impl21.1 enables `FAUCET_FUNDING_TRANSFER_ENABLED` by default, with optional
+false override. The existing funding read and deposit registration flags
+remain true by default. No changes to the transaction signing, RPC, policy
+validation, journal, deposit or claim logic. Testnet-only scope retained.
+Separate operator approval remains required for each real transfer, credit,
+activation and claim. None is authorized by this source change.
+
+Use `.agent/step10.21.1.md`, `docs/phase10_impl21_1_handoff.md` and the new
+verifier for this cut. The pinned SDK resources are incomplete here;
+Dart/Flutter checks on this subiteration remain pending local validation.

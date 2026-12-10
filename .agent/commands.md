@@ -245,3 +245,22 @@ Normal Wallet still has the two existing default-true flags; use no defines.
 Validate the newline correction and saved journal UI with read-only actions.
 Original impl21 ZIP must pass `--check-delivery --strict`. Use normalized
 verification on Windows and do not rehash historical manifests.
+
+## Phase 10 impl21.1 — default-on guided TESTNET funding
+
+```powershell
+python tool/verify_phase10_impl21_1_contract.py --check-delivery
+python test/features/faucet/test_verify_impl21_1_structure.py
+python test/features/faucet/test_verify_delivery_manifest.py
+flutter analyze
+flutter test test/features/faucet
+# Explicit OFF override, mocks only; verifies no RPC request on disabled path.
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart
+```
+
+Normal focused tests cover the default ON sender with mock RPC. For a
+read-only visual check, use `flutter run -d windows` and prepare a quote.
+Do not authorize/send, register, activate or claim without separate approval.
+Optional override: `flutter run -d windows --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false`.
+No mandatory defines for the three funding features. Strict SHA256 checks
+are for the original delivery; historical manifests remain immutable.

@@ -164,6 +164,14 @@ class MockWallet implements WalletRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('guided transfer defaults on and honors the optional override', () {
+    const expected = bool.fromEnvironment(
+      'FAUCET_FUNDING_TRANSFER_ENABLED',
+      defaultValue: true,
+    );
+    expect(faucetFundingTransferEnabled, expected);
+  });
+
   test(
     'reviewed intents bind asset-specific destinations and exact positive amount',
     () {
@@ -382,7 +390,7 @@ void main() {
   }
 
   // These use the REAL RPC signing method and a local MockClient only.
-  // With the normal flag off the method must reject before any HTTP request.
+  // With an explicit false override, reject before any HTTP request.
   for (final scenario in [
     'erc20',
     'scv',

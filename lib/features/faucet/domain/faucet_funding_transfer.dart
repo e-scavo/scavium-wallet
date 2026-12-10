@@ -3,11 +3,11 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.da
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 
-/// Optional safety switch for the new broadcast path. Preparation and recovery
-/// remain available without it. Explicit acceptance is required before enabling.
+/// Optional safety switch for the TESTNET broadcast path. Preparation and
+/// recovery remain available when disabled. Availability is not authorization.
 const faucetFundingTransferEnabled = bool.fromEnvironment(
   'FAUCET_FUNDING_TRANSFER_ENABLED',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 /// A reviewed, exact transfer. Never serialize signed bytes or wallet proofs.

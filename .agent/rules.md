@@ -84,3 +84,22 @@ Report:
 - Accept local text files as `PASS EXACT` or `PASS EOL`, never normalize binary or whitespace/content. A content change, missing file, or invalid encoding must fail. The original ZIP must pass strict exact verification and its external SHA256.
 - Use `tool/verify_delivery_manifest.py` for portable checks; test LF, CRLF, mixed EOL, real content changes, binary changes and invalid text. Historic impl19 may use this tool's specific UTF-8 compatibility mode on its original snapshot; retain its original manifest and verifier.
 - Deliver only new/modified source and explicitly authorized documentation; exclude generated tooling, cache, builds, private keys, signed proof data, and logs. Keep evidence separately.
+
+## Phase 10 impl21.1 onward — formatting and optional features
+
+- The normal build includes supported funding functionality without mandatory
+  Dart defines. All three funding switches default true; explicit false
+  overrides remain available. Availability is never permission to spend.
+  Guided funding broadcast remains Testnet-only and requires separate operator
+  authorization, human review, current policy and durable pre-broadcast journal.
+- For explicitly authorized offline incremental development, format only new
+  and modified Dart files using the pinned SDK before final hashes; check
+  `dart format --output=none --set-exit-if-changed <files>` on the same set.
+  If the pinned SDK cannot be verified, do not claim formatting or compilation;
+  document the blocker and use the operator's actual formatted ZIP as the next
+  base. Do not force a whole-tree formatter or adjust historic hashes.
+- Structural verifiers must tolerate legitimate formatting, e.g. multiline
+  calls and optional trailing commas, while retaining argument and ordering
+  checks. Add positive and negative regression fixtures. Static checks do not
+  certify Dart syntax or runtime behavior. Never relax the exact/EOL SHA256
+  verifier to ignore arbitrary whitespace, punctuation or semantic changes.

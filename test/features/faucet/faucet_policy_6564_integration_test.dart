@@ -12,6 +12,7 @@ import 'package:scavium_wallet/features/faucet/application/faucet_owner_reposito
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_transfer.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/faucet/presentation/faucet_screen.dart';
@@ -335,6 +336,10 @@ void main() {
         expect(find.textContaining('Estimated transfer fee:'), findsOneWidget);
         expect(find.textContaining('not sent'), findsOneWidget);
         expect(find.textContaining(r'\n'), findsNothing);
+        final review = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Review and send funding transfer'),
+        );
+        expect(review.onPressed != null, faucetFundingTransferEnabled);
       }
       expect(rpc.assets, ['erc20', 'scv']);
       expect(signedGets, 3);

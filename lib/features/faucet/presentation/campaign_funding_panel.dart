@@ -1193,7 +1193,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           const Text(
             faucetFundingTransferEnabled
                 ? 'Prepare a quote, then separately authorize one transfer. Registration is never automatic.'
-                : 'Transfer preparation is read-only in this build. Guided broadcast is disabled pending acceptance.',
+                : 'Transfer preparation is read-only in this build. Guided broadcast is disabled by configuration.',
           ),
           Wrap(
             spacing: 8,
