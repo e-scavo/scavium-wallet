@@ -17,7 +17,7 @@ class FaucetFundingRecoveryJournal {
   final LocalStorageService storage;
   FaucetFundingRecoveryJournal(this.storage);
 
-  static Future<void> _tail = Future<void>.value();
+  static Future<void>? _tail;
   static final Set<String> _active = <String>{};
 
   /// Keep manual reconciliation and registration mutually exclusive in this
@@ -28,8 +28,19 @@ class FaucetFundingRecoveryJournal {
   void releaseOperation(String hash) => _active.remove(hash.toLowerCase());
 
   Future<T> _serial<T>(Future<T> Function() work) {
-    final result = _tail.then((_) => work());
-    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    // Retain only an active queue, not a completed Future from an old zone.
+    // Pending calls remain globally serialized across journal instances.
+    final result = (_tail ?? Future<void>.value()).then((_) => work());
+    late final Future<void> tail;
+    void release() {
+      if (identical(_tail, tail)) _tail = null;
+    }
+
+    tail = result.then<void>(
+      (_) => release(),
+      onError: (Object _, StackTrace _) => release(),
+    );
+    _tail = tail;
     return result;
   }
 

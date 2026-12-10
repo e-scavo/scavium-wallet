@@ -20,11 +20,22 @@ class FaucetFundingTransferJournal {
   FaucetFundingTransferJournal(this.storage);
 
   // Across instances using the same storage in this process.
-  static Future<void> _tail = Future<void>.value();
+  static Future<void>? _tail;
 
   Future<T> _serial<T>(Future<T> Function() task) {
-    final result = _tail.then((_) => task());
-    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    // Retain only an active queue, not a completed Future from an old zone.
+    // Pending calls remain globally serialized across journal instances.
+    final result = (_tail ?? Future<void>.value()).then((_) => task());
+    late final Future<void> tail;
+    void release() {
+      if (identical(_tail, tail)) _tail = null;
+    }
+
+    tail = result.then<void>(
+      (_) => release(),
+      onError: (Object _, StackTrace _) => release(),
+    );
+    _tail = tail;
     return result;
   }
 

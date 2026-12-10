@@ -197,3 +197,14 @@ activation or claim authorized. See `.agent/step10.21.2.md` and
 
 ## Impl21.3 candidate
 Exact-hash reconciliation (proposed Faucet 6566) implemented in candidate code. Base is accepted impl21.2. Pending SDK/runtime validation and definitive backend contract; no real funding operations. See `docs/phase10_impl21_3_handoff.md`.
+
+## Impl21.3.1 — local regression correction
+Applied base `scavium-wallet-impl21.3.implementado.zip`, SHA256 `3d464d9b9e4365c4d161910e16cce6aa845617fce61eb607058c6e8eebbf8b1f`.
+Two reproduced failures: financial refresh test lacked a mock transfer journal,
+and retained completed journal queue Futures crossed Flutter test async zones.
+Both journal queues now release only their own completed tail; global in-process
+serialization and active-hash exclusion remain. Explicit concurrent regression
+test covers success, rejection, and subsequent reads. Operator's missing-comma
+and mounted fixes retained. No financial API, sender, storage schema or
+dependency changes. See `.agent/step10.21.3.1.md`. Faucet 6566 contract and
+operational acceptance remain pending.

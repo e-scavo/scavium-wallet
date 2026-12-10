@@ -348,6 +348,47 @@ void main() {
     },
   );
 
+  test(
+    'journal queues retain cross-instance exclusion after failure',
+    () async {
+      final row = tr.signed(tr.intent());
+      final storage = tr.MemoryTransferStorage();
+      final first = FaucetFundingTransferJournal(storage);
+      final second = FaucetFundingTransferJournal(storage);
+      final results = await Future.wait([
+        first.recordSigned(row).then((_) => true, onError: (Object _) => false),
+        second
+            .recordSigned(row)
+            .then((_) => true, onError: (Object _) => false),
+      ]);
+      expect(results, [true, false]);
+      expect(
+        (await second.listFor(p.chain, f.owner)).single.txHash,
+        row.txHash,
+      );
+      await first.markSubmitted(row);
+      expect(
+        (await second.listFor(p.chain, f.owner)).single.state,
+        FaucetFundingTransferState.submitted,
+      );
+
+      final recoveryStorage = MemoryFundingStorage();
+      final journal = FaucetFundingRecoveryJournal(recoveryStorage);
+      final other = FaucetFundingRecoveryJournal(recoveryStorage);
+      await journal.recordInspection(_fresh(row));
+      final attempts = await Future.wait([
+        journal
+            .beginSubmission(_fresh(row))
+            .then((_) => true, onError: (Object _) => false),
+        other
+            .beginSubmission(_fresh(row))
+            .then((_) => true, onError: (Object _) => false),
+      ]);
+      expect(attempts, [true, false]);
+      expect((await _saved(other)).submissionBlocked, true);
+    },
+  );
+
   test('safe diagnostic recognizes lookup without exposing hash or proof', () {
     final diagnostic = FaucetCampaignDiagnostic.fromError(
       FaucetException(

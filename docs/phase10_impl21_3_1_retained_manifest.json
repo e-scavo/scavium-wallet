@@ -1,0 +1,120 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "21.3.1",
+  "base": "scavium-wallet-impl21.3.implementado.zip",
+  "base_sha256": "3d464d9b9e4365c4d161910e16cce6aa845617fce61eb607058c6e8eebbf8b1f",
+  "manifest_self_excluded": true,
+  "deleted": [],
+  "files": [
+    {
+      "path": ".agent/step10.21.3.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 465,
+      "sha256": "978357c344ea8c0ea00f4cfb340efc9e7bc2c68255785d75e0ea0f70ab3bd11a",
+      "normalized_size": 465,
+      "normalized_sha256": "978357c344ea8c0ea00f4cfb340efc9e7bc2c68255785d75e0ea0f70ab3bd11a"
+    },
+    {
+      "path": "docs/phase10_impl21_3_audit.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 1057,
+      "sha256": "5417d392dce4a4c9b6aa5576421dbb0b7660f5f95046f3991e858f694051e25f",
+      "normalized_size": 1057,
+      "normalized_sha256": "5417d392dce4a4c9b6aa5576421dbb0b7660f5f95046f3991e858f694051e25f"
+    },
+    {
+      "path": "docs/phase10_impl21_3_handoff.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 4255,
+      "sha256": "86cdd35c568bdc31af61626f615cf128f91a05fe16b5fa91c73caa6ed60b2df4",
+      "normalized_size": 4255,
+      "normalized_sha256": "86cdd35c568bdc31af61626f615cf128f91a05fe16b5fa91c73caa6ed60b2df4"
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_owner_repository.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 6637,
+      "sha256": "5ec647ffac3b94e527e8402a3e1b97a1d4b04de0f8c11764711485bfddf42ff1",
+      "normalized_size": 6637,
+      "normalized_sha256": "5ec647ffac3b94e527e8402a3e1b97a1d4b04de0f8c11764711485bfddf42ff1"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_client.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 22875,
+      "sha256": "74231a76ce21d993dbc3265a0f9a5bfc63ed7a005e4bc23bcdc37f9f8f848490",
+      "normalized_size": 22189,
+      "normalized_sha256": "461dcd5644b8a59bf3c92373a6a684309c2262cd2122312a0cc3019d1f9086a2"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_campaign_diagnostic.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 3343,
+      "sha256": "ae1550c55754a9cd054b44cccc09185463b609248d55f1eff2fde894a21bab61",
+      "normalized_size": 3343,
+      "normalized_sha256": "ae1550c55754a9cd054b44cccc09185463b609248d55f1eff2fde894a21bab61"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_funding_reconciliation.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 2824,
+      "sha256": "4e3ca598914618af44c417d7d42deb08e4531545279645b35a30264674994705",
+      "normalized_size": 2824,
+      "normalized_sha256": "4e3ca598914618af44c417d7d42deb08e4531545279645b35a30264674994705"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_funding_recovery.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 16957,
+      "sha256": "f75227a52781f21696508033dfa64e28afa5e2854e853cea141e252629616d61",
+      "normalized_size": 16957,
+      "normalized_sha256": "f75227a52781f21696508033dfa64e28afa5e2854e853cea141e252629616d61"
+    },
+    {
+      "path": "lib/features/faucet/presentation/campaign_funding_panel.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 70320,
+      "sha256": "3bc61cb5af6db299c13f2f05d0d9c4ef452887272fb4e66970b4761cadfd0e6d",
+      "normalized_size": 70320,
+      "normalized_sha256": "3bc61cb5af6db299c13f2f05d0d9c4ef452887272fb4e66970b4761cadfd0e6d"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_deposit_gate_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 8053,
+      "sha256": "14452d02fa0ab91dac4c9ecb5395d7d3681b5354d0c1757da5fdd360ce4181fb",
+      "normalized_size": 8053,
+      "normalized_sha256": "14452d02fa0ab91dac4c9ecb5395d7d3681b5354d0c1757da5fdd360ce4181fb"
+    },
+    {
+      "path": "test/features/faucet/faucet_policy_6564_integration_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 13018,
+      "sha256": "518b0f462b0fa629598933f967749c624b73628b195f4c7000d6d3e391566be7",
+      "normalized_size": 13018,
+      "normalized_sha256": "518b0f462b0fa629598933f967749c624b73628b195f4c7000d6d3e391566be7"
+    },
+    {
+      "path": "tool/verify_phase10_impl21_3_contract.py",
+      "action": "modified",
+      "kind": "text",
+      "size": 6921,
+      "sha256": "7e3997bf2011cf0a91458c1e94e1757d496d0d90804e15d9aa6add8871125bbb",
+      "normalized_size": 6921,
+      "normalized_sha256": "7e3997bf2011cf0a91458c1e94e1757d496d0d90804e15d9aa6add8871125bbb"
+    }
+  ],
+  "scope": "Retained prior-delivery paths in accepted applied 21.3 base, not delta payload"
+}

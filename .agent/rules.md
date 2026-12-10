@@ -115,3 +115,14 @@ Do not change production behavior to satisfy obsolete test text.
 
 ## Deposit reconciliation invariant
 Never infer per-hash absence from campaign totals or a failed lookup. Keep legacy `submittedUnknown` blocked until exact-scope authoritative reconciliation and new consent; verify again before POST. A matching durable credit can resolve journals without POST. Retain v1 history; never clear or retransmit a saved hash. Backend atomic global uniqueness is mandatory. Never report Dart/Flutter runtime validation without running it on a verified SDK.
+
+### Journal queues and formatting — impl21.3.1
+- Keep global in-process journal serialization and hash exclusion; release
+  only the current completed queue tail, on success and error, without clearing
+  newer pending work. Test across distinct journal instances.
+- Override storage providers in widget tests exercising journal reads; do not
+  depend on desktop plugin channels in mock-only tests.
+- Run pinned Dart Format before hashing every changed Dart source. If formatting
+  fails, do not certify delivery; disclose runtime limitations and keep prior
+  manifests immutable. Audit operator modifications individually, never treat
+  punctuation or logic changes as EOL equivalence.

@@ -1,0 +1,119 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "21.3.1",
+  "base": "scavium-wallet-impl21.3.implementado.zip",
+  "base_sha256": "3d464d9b9e4365c4d161910e16cce6aa845617fce61eb607058c6e8eebbf8b1f",
+  "manifest_self_excluded": true,
+  "deleted": [],
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 19963,
+      "sha256": "92f6275baf1689702ba78c95969c5d17cb86806ceb1a22a08130bb527c1213a9",
+      "normalized_size": 19963,
+      "normalized_sha256": "92f6275baf1689702ba78c95969c5d17cb86806ceb1a22a08130bb527c1213a9"
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 19007,
+      "sha256": "a50aed6fa369db8e75e49644c593cf66475fdd4d05b48f2c195fdec2c4fa7f30",
+      "normalized_size": 19007,
+      "normalized_sha256": "a50aed6fa369db8e75e49644c593cf66475fdd4d05b48f2c195fdec2c4fa7f30"
+    },
+    {
+      "path": ".agent/rules.md",
+      "action": "modified",
+      "kind": "text",
+      "size": 6870,
+      "sha256": "ddc7ccf02976efab5be4b2feedf2d8ea7de1b0ef4c3d540e17b7a20c2568a31a",
+      "normalized_size": 6870,
+      "normalized_sha256": "ddc7ccf02976efab5be4b2feedf2d8ea7de1b0ef4c3d540e17b7a20c2568a31a"
+    },
+    {
+      "path": ".agent/step10.21.3.1.md",
+      "action": "added",
+      "kind": "text",
+      "size": 424,
+      "sha256": "591d5908f5e7858b8f3d2a96c4e3432af704938527ded19cfe7b7e29589adbd9",
+      "normalized_size": 424,
+      "normalized_sha256": "591d5908f5e7858b8f3d2a96c4e3432af704938527ded19cfe7b7e29589adbd9"
+    },
+    {
+      "path": "docs/phase10_impl21_3_1_audit.md",
+      "action": "added",
+      "kind": "text",
+      "size": 1967,
+      "sha256": "a0c6e8810baa5ae994c309d1ab0873033f55a8f2ded3a2034e63021255fce91c",
+      "normalized_size": 1967,
+      "normalized_sha256": "a0c6e8810baa5ae994c309d1ab0873033f55a8f2ded3a2034e63021255fce91c"
+    },
+    {
+      "path": "docs/phase10_impl21_3_1_handoff.md",
+      "action": "added",
+      "kind": "text",
+      "size": 740,
+      "sha256": "75d621a8e52fb9738a834de4a420037007b01f3eb2a67b73950b2effd9ee2b41",
+      "normalized_size": 740,
+      "normalized_sha256": "75d621a8e52fb9738a834de4a420037007b01f3eb2a67b73950b2effd9ee2b41"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_funding_recovery_journal.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 12371,
+      "sha256": "9975a1f7312e001c3728706fa4254de2046f68298a9fdf73ed69ae7c949c543a",
+      "normalized_size": 12371,
+      "normalized_sha256": "9975a1f7312e001c3728706fa4254de2046f68298a9fdf73ed69ae7c949c543a"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_funding_transfer_journal.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 8020,
+      "sha256": "029654c9a2cda33e666bed388201994e6530b0f7b3d8f4d46e9c45d64a2cb234",
+      "normalized_size": 8020,
+      "normalized_sha256": "029654c9a2cda33e666bed388201994e6530b0f7b3d8f4d46e9c45d64a2cb234"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_panel_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 9324,
+      "sha256": "2e310d39f4e7f0f28caca8fb5a16ec548cd7e5042c5af27521521a69e21e5e3b",
+      "normalized_size": 9324,
+      "normalized_sha256": "2e310d39f4e7f0f28caca8fb5a16ec548cd7e5042c5af27521521a69e21e5e3b"
+    },
+    {
+      "path": "test/features/faucet/faucet_funding_reconciliation_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "size": 21076,
+      "sha256": "aeb49214f6903c0deb77579f1397b52153e834c027f10bb6f7694f6de05c261e",
+      "normalized_size": 21076,
+      "normalized_sha256": "aeb49214f6903c0deb77579f1397b52153e834c027f10bb6f7694f6de05c261e"
+    },
+    {
+      "path": "tool/verify_phase10_impl21_3_1_contract.py",
+      "action": "added",
+      "kind": "text",
+      "size": 2455,
+      "sha256": "612edde72592b733f173cf464f720788c90c20ba1e50eecd6c4486bcc99e2057",
+      "normalized_size": 2455,
+      "normalized_sha256": "612edde72592b733f173cf464f720788c90c20ba1e50eecd6c4486bcc99e2057"
+    },
+    {
+      "path": "docs/phase10_impl21_3_1_retained_manifest.json",
+      "action": "added",
+      "kind": "text",
+      "size": 4696,
+      "sha256": "45abcac223a6d0986a39b9426eecac0662f83761574190ce68b4788bbb0452b2",
+      "normalized_size": 4696,
+      "normalized_sha256": "45abcac223a6d0986a39b9426eecac0662f83761574190ce68b4788bbb0452b2"
+    }
+  ]
+}

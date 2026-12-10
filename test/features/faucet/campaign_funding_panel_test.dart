@@ -9,6 +9,8 @@ import 'package:scavium_wallet/features/faucet/application/faucet_owner_reposito
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
 import 'faucet_campaign_funding_test.dart' as fixtures;
+import 'faucet_funding_transfer_test.dart' show MemoryTransferStorage;
+import 'package:scavium_wallet/features/faucet/data/faucet_funding_transfer_journal.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_transfer.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_panel.dart';
@@ -121,6 +123,9 @@ void main() {
         ProviderScope(
           overrides: [
             faucetOwnerRepositoryProvider.overrideWithValue(repo),
+            faucetFundingTransferJournalProvider.overrideWithValue(
+              FaucetFundingTransferJournal(MemoryTransferStorage()),
+            ),
             faucetClientProvider.overrideWithValue(
               FaucetClient(client: mock, baseUrl: 'https://faucet.example'),
             ),

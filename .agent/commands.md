@@ -285,3 +285,13 @@ flutter analyze
 flutter test test/features/faucet
 flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart
 ```
+
+## Impl21.3.1
+```powershell
+python tool/verify_phase10_impl21_3_1_contract.py --check-delivery
+flutter analyze
+flutter test test/features/faucet
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart
+```
+Do not apply historical delivery manifests to later modified files. The new
+verifier checks the current delta and independently checks retained 21.3 files.
