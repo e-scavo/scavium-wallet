@@ -6,6 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_funding_recovery_service.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_funding_recovery_journal.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
+import 'package:scavium_wallet/core/config/app_config.dart';
+import 'faucet_funding_recovery_test.dart' show MemoryFundingStorage;
 import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_panel.dart';
 
 import 'campaign_funding_panel_test.dart' show campaign, owner;
@@ -50,7 +56,15 @@ void main() {
       final repo = fixtures.repository(mock, signer);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [faucetOwnerRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            faucetOwnerRepositoryProvider.overrideWithValue(repo),
+            faucetFundingRecoveryServiceProvider.overrideWithValue(
+              _MockVerifiedRecovery(),
+            ),
+            faucetFundingRecoveryJournalProvider.overrideWithValue(
+              FaucetFundingRecoveryJournal(MemoryFundingStorage()),
+            ),
+          ],
           child: const MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
@@ -117,4 +131,29 @@ void main() {
       expect(posts, 1);
     },
   );
+}
+
+/// Only this isolated test can produce a verified-destination observation.
+/// The production 6563 service always returns verifiedDestination=false.
+class _MockVerifiedRecovery implements FaucetFundingRecoveryService {
+  @override
+  Future<FaucetFundingObservation> inspect({
+    required FaucetFundingDepositRequest request,
+    required String tokenId,
+  }) async => FaucetFundingObservation(
+    chainId: AppConfig.current.chainId,
+    tokenId: tokenId,
+    contractAddress: '0x3333333333333333333333333333333333333333',
+    request: request,
+    observedRecipient: '0x2222222222222222222222222222222222222222',
+    amountWei: BigInt.from(1),
+    confirmations: 2,
+    verifiedDestination: true,
+  );
+
+  @override
+  Future<FaucetFundingOwnerBalances> readBalances({
+    required String owner,
+    required String tokenId,
+  }) => throw StateError('Unexpected balance request');
 }

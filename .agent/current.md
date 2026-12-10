@@ -124,3 +124,8 @@ No Faucet source modifications. No live operations performed. Consult
 ## Phase 10 impl18 — full-budget funding preparation (2026-12-09)
 
 Base Wallet impl17.1, Faucet DEV 6563.1, TESTNET binary 6563 operator-confirmed. Offline v1.0 continuity between chats accepted: clean official initialization, original SHA256 checks, isolated Dart/Flutter analyses exit 0. impl18 shows exact cumulative-credit targets based on live quote and handles a committed POST 201 with missing post-commit snapshot without fake balances or replay. Default read on / real deposits off; no transfer, activation or claim. See `.agent/step10.18.0.md` and `docs/phase10_impl18_funding_preparation_handoff.md`. Pending real 6563 read and negative owner acceptance, then separately approved funding and distribution. On integrity discrepancy recheck large resources reasonably before replacement; never bypass SHA256 or use partial SDK.
+
+
+## Phase 10 impl19 — safe claims and guided funding
+
+Base: operator impl18 (restored documentation), Faucet DEV 6563.1 / TESTNET 6563 (operator evidence, not revalidated live). Explicit asset selection and reviewed claims; no implicit native fallback. Compact campaign list and finance detail, exact targets, owner balance reads, canonical deposit observation and persistent local recovery journal. No trusted destination/confirmation policy is supplied by 6563, so production transfer and registration remain locked even with the registration flag. No live operations. See `.agent/step10.19.0.md`, `docs/phase10_impl19_handoff.md`, `docs/phase10_impl19_audit.md` and `docs/phase10_impl19_faucet_handoff.md`.

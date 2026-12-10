@@ -14,11 +14,16 @@ class FaucetTokenCatalogResponse {
     }
 
     final tokens = <FaucetToken>[];
+    final ids = <String>{};
     for (final item in rawTokens) {
       if (item is! Map) {
         throw const FaucetInvalidResponseError('Invalid Faucet token entry');
       }
-      tokens.add(FaucetToken.fromJson(Map<String, dynamic>.from(item)));
+      final token = FaucetToken.fromJson(Map<String, dynamic>.from(item));
+      if (!ids.add(token.id)) {
+        throw const FaucetInvalidResponseError('Duplicate Faucet token ID');
+      }
+      tokens.add(token);
     }
 
     return FaucetTokenCatalogResponse(tokens: List.unmodifiable(tokens));
@@ -50,10 +55,21 @@ class FaucetToken {
     final id = _string(json['id'] ?? json['token_id']);
     final symbol = _string(json['symbol']);
     final type = _string(json['type']);
-    final decimals = _int(json['decimals']);
+    final rawDecimals = json['decimals'];
+    final decimals =
+        rawDecimals is int
+            ? rawDecimals
+            : rawDecimals is String
+            ? int.tryParse(rawDecimals)
+            : null;
     final amountWei = _string(json['amount_wei'] ?? json['amount']);
 
-    if (id.isEmpty || symbol.isEmpty || type.isEmpty) {
+    if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$').hasMatch(id) ||
+        symbol.isEmpty ||
+        type.isEmpty ||
+        decimals == null ||
+        decimals < 0 ||
+        decimals > 36) {
       throw const FaucetInvalidResponseError('Invalid Faucet token entry');
     }
 
@@ -153,6 +169,7 @@ class FaucetWalletProof {
 class FaucetClaimRequest {
   final String walletAddress;
   final String? tokenId;
+  final String? idempotencyKey;
   final String? campaignId;
   final String? invitationCode;
   final String? captchaToken;
@@ -163,6 +180,7 @@ class FaucetClaimRequest {
   const FaucetClaimRequest({
     required this.walletAddress,
     this.tokenId,
+    this.idempotencyKey,
     this.campaignId,
     this.invitationCode,
     this.captchaToken,
@@ -175,6 +193,7 @@ class FaucetClaimRequest {
     return FaucetClaimRequest(
       walletAddress: walletAddress,
       tokenId: tokenId,
+      idempotencyKey: idempotencyKey,
       campaignId: campaignId,
       invitationCode: invitationCode,
       captchaToken: captchaToken,
@@ -272,13 +291,6 @@ String? _nullableString(Object? value) {
 String? _blankToNull(String? value) {
   final trimmed = value?.trim();
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
-}
-
-int _int(Object? value) {
-  if (value is int) return value;
-  if (value is num) return value.toInt();
-  if (value is String) return int.tryParse(value) ?? 0;
-  return 0;
 }
 
 DateTime? _parseOptionalDate(Object? value) {

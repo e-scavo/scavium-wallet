@@ -85,8 +85,11 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = ref.watch(walletControllerProvider);
     final address =
-        ref.watch(walletControllerProvider).valueOrNull?.activeAccount.address;
+        profile.isLoading || profile.hasError
+            ? null
+            : profile.asData?.value?.activeAccount.address;
     return ScaviumScaffold(
       appBar: AppBar(title: const Text('My Faucet resources')),
       child:
@@ -845,6 +848,8 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   String _scope = 'public';
   bool _enabled = false;
   bool _busy = false;
+  bool _showForm = false;
+  String? _selectedCampaignId;
   List<FaucetOwnerCampaign>? _campaigns;
   FaucetCampaignDiagnostic? _lastCampaignDiagnostic;
   FaucetOwnerCampaign? _editing;
@@ -856,6 +861,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
     super.initState();
     if (widget.initialTokenId != null) {
       _tokenId.text = widget.initialTokenId!;
+      _showForm = true;
     }
   }
 
@@ -884,6 +890,9 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
       if (!mounted) return;
       setState(() {
         _campaigns = rows;
+        if (!rows.any((c) => c.id == _selectedCampaignId)) {
+          _selectedCampaignId = rows.length == 1 ? rows.single.id : null;
+        }
         _offset = offset;
         _lastCampaignDiagnostic = null;
       });
@@ -897,6 +906,8 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   void _edit(FaucetOwnerCampaign item) {
     setState(() {
       _editing = item;
+      _selectedCampaignId = item.id;
+      _showForm = true;
       _id.text = item.id;
       _name.text = item.name;
       _tokenId.text = item.tokenId;
@@ -916,6 +927,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   void _clear() {
     setState(() {
       _editing = null;
+      _showForm = false;
       for (final controller in [
         _id,
         _name,
@@ -1006,7 +1018,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
             ],
           ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _busy) return;
     setState(() => _busy = true);
     try {
       await ref
@@ -1024,232 +1036,303 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      ScaviumCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'My owner-scoped campaigns',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'A fresh one-use wallet challenge is signed for each operation. '
-              'Only enabled, approved dynamic tokens owned by this account are eligible. '
-              'SCAVIUM keeps administrative oversight.',
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _busy ? null : () => _load(),
-              child: Text(_busy ? 'Working…' : 'Load my campaigns'),
-            ),
-            if (_lastCampaignDiagnostic != null) ...[
-              const SizedBox(height: 12),
-              const Text('Campaign request diagnostic (safe to share)'),
-              const SizedBox(height: 4),
-              SelectableText(_lastCampaignDiagnostic!.safeReport),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    final report = _lastCampaignDiagnostic?.safeReport;
-                    if (report != null) {
-                      Clipboard.setData(ClipboardData(text: report));
-                    }
-                  },
-                  icon: const Icon(Icons.copy_outlined),
-                  label: const Text('Copy safe diagnostic'),
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 960),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ScaviumCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'My owner-scoped campaigns',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              ),
-            ],
-            if (_campaigns != null) ...[
-              if (_campaigns!.isEmpty) const Text('No campaigns on this page.'),
-              ..._campaigns!.map(
-                (c) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 8),
+                const Text(
+                  'A fresh one-use wallet challenge is signed for each operation. '
+                  'Only enabled, approved dynamic tokens owned by this account are eligible. '
+                  'SCAVIUM keeps administrative oversight.',
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
                   children: [
-                    ListTile(
-                      title: Text(c.name),
-                      subtitle: Text(
-                        '${c.id} • ${c.tokenId} • ${c.scope} • '
-                        '${c.enabled ? 'enabled' : 'disabled'}',
-                      ),
-                      isThreeLine: false,
-                      trailing: Wrap(
-                        spacing: 4,
+                    OutlinedButton(
+                      onPressed: _busy ? null : () => _load(),
+                      child: Text(_busy ? 'Working…' : 'Load my campaigns'),
+                    ),
+                    FilledButton.icon(
+                      onPressed:
+                          _busy
+                              ? null
+                              : () {
+                                _clear();
+                                setState(() => _showForm = true);
+                              },
+                      icon: const Icon(Icons.add),
+                      label: const Text('New campaign'),
+                    ),
+                  ],
+                ),
+                if (_lastCampaignDiagnostic != null) ...[
+                  const SizedBox(height: 12),
+                  const Text('Campaign request diagnostic (safe to share)'),
+                  const SizedBox(height: 4),
+                  SelectableText(_lastCampaignDiagnostic!.safeReport),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        final report = _lastCampaignDiagnostic?.safeReport;
+                        if (report != null) {
+                          Clipboard.setData(ClipboardData(text: report));
+                        }
+                      },
+                      icon: const Icon(Icons.copy_outlined),
+                      label: const Text('Copy safe diagnostic'),
+                    ),
+                  ),
+                ],
+                if (_campaigns != null) ...[
+                  if (_campaigns!.isEmpty)
+                    const Text('No campaigns on this page.'),
+                  ..._campaigns!.map(
+                    (c) => Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          IconButton(
-                            tooltip: 'Edit',
-                            onPressed: _busy ? null : () => _edit(c),
-                            icon: const Icon(Icons.edit_outlined),
+                          const Divider(),
+                          Text(
+                            c.name,
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          IconButton(
-                            tooltip: 'Disable',
-                            onPressed:
-                                _busy || !c.enabled ? null : () => _disable(c),
-                            icon: const Icon(Icons.block_outlined),
+                          Text(
+                            '${c.id} • ${c.tokenId} • ${c.scope} • '
+                            '${c.enabled ? 'enabled' : 'disabled'}',
                           ),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              TextButton.icon(
+                                onPressed:
+                                    _busy
+                                        ? null
+                                        : () => setState(() {
+                                          _selectedCampaignId =
+                                              _selectedCampaignId == c.id
+                                                  ? null
+                                                  : c.id;
+                                        }),
+                                icon: Icon(
+                                  _selectedCampaignId == c.id
+                                      ? Icons.expand_less
+                                      : Icons.expand_more,
+                                ),
+                                label: Text(
+                                  _selectedCampaignId == c.id
+                                      ? 'Hide campaign'
+                                      : 'View campaign',
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: _busy ? null : () => _edit(c),
+                                icon: const Icon(Icons.edit_outlined),
+                                label: const Text('Edit'),
+                              ),
+                              TextButton.icon(
+                                onPressed:
+                                    _busy || !c.enabled
+                                        ? null
+                                        : () => _disable(c),
+                                icon: const Icon(Icons.block_outlined),
+                                label: const Text('Disable'),
+                              ),
+                            ],
+                          ),
+                          if (_selectedCampaignId == c.id)
+                            CampaignFundingPanel(
+                              key: ValueKey(
+                                'funding-${widget.address}-${c.id}',
+                              ),
+                              ownerAddress: widget.address,
+                              campaign: c,
+                            ),
                         ],
                       ),
                     ),
-                    CampaignFundingPanel(
-                      key: ValueKey('funding-${widget.address}-${c.id}'),
-                      ownerAddress: widget.address,
-                      campaign: c,
+                  ),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed:
+                            _busy || _offset == 0
+                                ? null
+                                : () => _load(
+                                  offset:
+                                      (_offset - _limit)
+                                          .clamp(0, _offset)
+                                          .toInt(),
+                                ),
+                        child: const Text('Previous'),
+                      ),
+                      Text('Offset $_offset'),
+                      TextButton(
+                        onPressed:
+                            _busy || _campaigns!.length < _limit
+                                ? null
+                                : () => _load(offset: _offset + _limit),
+                        child: const Text('Next'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (_showForm) ...[
+            const SizedBox(height: 16),
+            ScaviumCard(
+              child: Form(
+                key: _key,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _editing == null
+                          ? 'Create campaign'
+                          : 'Edit ${_editing!.id}',
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
+                    const Text(
+                      'Invite and allowlist audiences currently require SCAVIUM administration. '
+                      'Use public scope for self-service until owner audience APIs are available. '
+                      'Budget amounts are exact decimal base units. '
+                      'On edit, re-enter the exact budget if blank: Faucet returns '
+                      'large JSON numbers that may lose precision in Web clients.',
+                    ),
+                    const SizedBox(height: 12),
+                    _ownerField(
+                      _id,
+                      'Campaign ID',
+                      maxLength: 96,
+                      enabled: _editing == null,
+                      validator:
+                          (v) =>
+                              validOwnerResourceId(v ?? '')
+                                  ? null
+                                  : 'Invalid campaign ID',
+                    ),
+                    _ownerField(
+                      _name,
+                      'Name',
+                      maxLength: 128,
+                      validator:
+                          (v) =>
+                              (v ?? '').trim().isNotEmpty ? null : 'Required',
+                    ),
+                    _ownerField(
+                      _tokenId,
+                      'My approved token ID',
+                      maxLength: 96,
+                      validator:
+                          (v) =>
+                              validOwnerResourceId(v ?? '')
+                                  ? null
+                                  : 'Invalid token ID',
+                    ),
+                    DropdownButtonFormField<String>(
+                      // FormField.initialValue is not refreshed for existing state.
+                      // Remount only this field when the selected campaign changes.
+                      key: ValueKey('${_editing?.id ?? 'new'}:$_scope'),
+                      initialValue: _scope,
+                      decoration: const InputDecoration(labelText: 'Scope'),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'public',
+                          child: Text('Public'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'invite',
+                          child: Text('Invitation'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'allowlist',
+                          child: Text('Allowlist'),
+                        ),
+                      ],
+                      onChanged:
+                          _busy
+                              ? null
+                              : (v) => setState(() => _scope = v ?? 'public'),
+                    ),
+                    _ownerField(
+                      _budget,
+                      'Budget (exact base units / wei)',
+                      maxLength: 78,
+                      validator:
+                          (v) =>
+                              validOwnerWei(v ?? '')
+                                  ? null
+                                  : 'Enter a non-negative integer',
+                    ),
+                    _ownerField(
+                      _startsAt,
+                      'Starts at (RFC3339 UTC, optional)',
+                      maxLength: 40,
+                      validator: _validateUtcTime,
+                    ),
+                    _ownerField(
+                      _endsAt,
+                      'Ends at (RFC3339 UTC, optional)',
+                      maxLength: 40,
+                      validator: _validateUtcTime,
+                    ),
+                    CheckboxListTile(
+                      title: const Text('Enabled'),
+                      value: _enabled,
+                      onChanged:
+                          _busy
+                              ? null
+                              : (v) => setState(() => _enabled = v ?? false),
+                    ),
+                    Wrap(
+                      spacing: 12,
+                      children: [
+                        FilledButton(
+                          onPressed: _busy ? null : _save,
+                          child: Text(
+                            _busy
+                                ? 'Signing…'
+                                : _editing == null
+                                ? 'Create campaign'
+                                : 'Save update',
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _busy ? null : _clear,
+                          child: Text(
+                            _editing == null
+                                ? 'Cancel creation'
+                                : 'Cancel edit',
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              Row(
-                children: [
-                  TextButton(
-                    onPressed:
-                        _busy || _offset == 0
-                            ? null
-                            : () => _load(
-                              offset:
-                                  (_offset - _limit).clamp(0, _offset).toInt(),
-                            ),
-                    child: const Text('Previous'),
-                  ),
-                  Text('Offset $_offset'),
-                  TextButton(
-                    onPressed:
-                        _busy || _campaigns!.length < _limit
-                            ? null
-                            : () => _load(offset: _offset + _limit),
-                    child: const Text('Next'),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
-      const SizedBox(height: 16),
-      ScaviumCard(
-        child: Form(
-          key: _key,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _editing == null ? 'Create campaign' : 'Edit ${_editing!.id}',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Invite and allowlist audiences currently require SCAVIUM administration. '
-                'Use public scope for self-service until owner audience APIs are available. '
-                'Budget amounts are exact decimal base units. '
-                'On edit, re-enter the exact budget if blank: Faucet returns '
-                'large JSON numbers that may lose precision in Web clients.',
-              ),
-              const SizedBox(height: 12),
-              _ownerField(
-                _id,
-                'Campaign ID',
-                maxLength: 96,
-                enabled: _editing == null,
-                validator:
-                    (v) =>
-                        validOwnerResourceId(v ?? '')
-                            ? null
-                            : 'Invalid campaign ID',
-              ),
-              _ownerField(
-                _name,
-                'Name',
-                maxLength: 128,
-                validator:
-                    (v) => (v ?? '').trim().isNotEmpty ? null : 'Required',
-              ),
-              _ownerField(
-                _tokenId,
-                'My approved token ID',
-                maxLength: 96,
-                validator:
-                    (v) =>
-                        validOwnerResourceId(v ?? '')
-                            ? null
-                            : 'Invalid token ID',
-              ),
-              DropdownButtonFormField<String>(
-                // FormField.initialValue is not refreshed for existing state.
-                // Remount only this field when the selected campaign changes.
-                key: ValueKey('${_editing?.id ?? 'new'}:$_scope'),
-                initialValue: _scope,
-                decoration: const InputDecoration(labelText: 'Scope'),
-                items: const [
-                  DropdownMenuItem(value: 'public', child: Text('Public')),
-                  DropdownMenuItem(value: 'invite', child: Text('Invitation')),
-                  DropdownMenuItem(
-                    value: 'allowlist',
-                    child: Text('Allowlist'),
-                  ),
-                ],
-                onChanged:
-                    _busy
-                        ? null
-                        : (v) => setState(() => _scope = v ?? 'public'),
-              ),
-              _ownerField(
-                _budget,
-                'Budget (exact base units / wei)',
-                maxLength: 78,
-                validator:
-                    (v) =>
-                        validOwnerWei(v ?? '')
-                            ? null
-                            : 'Enter a non-negative integer',
-              ),
-              _ownerField(
-                _startsAt,
-                'Starts at (RFC3339 UTC, optional)',
-                maxLength: 40,
-                validator: _validateUtcTime,
-              ),
-              _ownerField(
-                _endsAt,
-                'Ends at (RFC3339 UTC, optional)',
-                maxLength: 40,
-                validator: _validateUtcTime,
-              ),
-              CheckboxListTile(
-                title: const Text('Enabled'),
-                value: _enabled,
-                onChanged:
-                    _busy ? null : (v) => setState(() => _enabled = v ?? false),
-              ),
-              Wrap(
-                spacing: 12,
-                children: [
-                  FilledButton(
-                    onPressed: _busy ? null : _save,
-                    child: Text(
-                      _busy
-                          ? 'Signing…'
-                          : _editing == null
-                          ? 'Create campaign'
-                          : 'Save update',
-                    ),
-                  ),
-                  if (_editing != null)
-                    TextButton(
-                      onPressed: _busy ? null : _clear,
-                      child: const Text('Cancel edit'),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ],
+    ),
   );
 }
 

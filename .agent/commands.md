@@ -189,3 +189,17 @@ flutter run -d windows
 ```
 
 In TESTNET 6563, My campaigns -> Funding details -> Refresh funding a few times. Verify exact budget, targets, zero attributed deposits and disabled campaign. Never send deposits, activate or claim without separate authorization. See `docs/phase10_impl18_funding_preparation_handoff.md`.
+
+
+## Phase 10 impl19 — focused acceptance
+
+```powershell
+python tool/verify_phase10_impl19_contract.py --check-delivery
+flutter analyze
+flutter test test/features/faucet
+# MOCKS ONLY; do not launch a live Wallet with this define:
+flutter test --dart-define=FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED=true test/features/faucet/campaign_funding_deposit_gate_test.dart
+flutter run -d windows
+```
+
+Inspect My campaigns and Funding details; signed refresh is manual, normal read-only default. Do not send funds, register deposits, activate or claim. Testnet write acceptance requires distinct authorization. Historical delivery verifiers must be run on their own historical snapshot, not against files legitimately changed in impl19.

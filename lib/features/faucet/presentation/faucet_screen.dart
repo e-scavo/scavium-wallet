@@ -5,6 +5,8 @@ import 'package:scavium_wallet/app/theme/tokens/scavo_tokens.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_claim_review.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/shared/widgets/feedback/app_snackbar.dart';
@@ -26,6 +28,57 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   final _captchaController = TextEditingController();
   final _fingerprintController = TextEditingController();
   String? _selectedTokenId;
+  bool _reviewing = false;
+  int _contextRevision = 0;
+
+  List<FaucetToken>? _currentCatalog() {
+    final state = ref.read(faucetTokenCatalogProvider);
+    return state.isLoading || state.hasError ? null : state.asData?.value;
+  }
+
+  String? _activeAddress() {
+    final state = ref.read(walletControllerProvider);
+    return state.isLoading || state.hasError
+        ? null
+        : state.asData?.value?.activeAccount.address;
+  }
+
+  FaucetClaimReview _review(
+    String address,
+    List<FaucetToken>? tokens, {
+    String? defaultTokenId,
+  }) => FaucetClaimReview.validate(
+    selection: _selectedTokenId,
+    catalog: tokens,
+    address: address,
+    chainId: AppConfig.current.chainId,
+    campaignId: _campaignController.text,
+    nativeSymbol: AppConfig.current.nativeSymbol,
+    nativeDecimals: AppConfig.current.nativeDecimals,
+    defaultTokenId: defaultTokenId,
+  );
+
+  Future<FaucetClaimReview> _freshReview(String address) async {
+    final client = ref.read(faucetClientProvider);
+    final chain = await client.claimChainId();
+    if (chain != AppConfig.current.chainId) {
+      throw const FaucetException(
+        'Faucet network differs from Wallet network.',
+      );
+    }
+    final tokens = await client.listTokens();
+    if (!mounted) {
+      throw const FaucetException('Claim screen closed.');
+    }
+    final defaultId =
+        _selectedTokenId == legacyNativeClaimSelection
+            ? await client.defaultClaimTokenId(address)
+            : null;
+    if (!mounted) {
+      throw const FaucetException('Claim screen closed.');
+    }
+    return _review(address, tokens, defaultTokenId: defaultId);
+  }
 
   @override
   void dispose() {
@@ -37,20 +90,129 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   }
 
   Future<void> _claim(String address) async {
+    if (_reviewing || ref.read(faucetClaimUncertainKeyProvider) != null) return;
+    final revision = _contextRevision;
+    final selection = _selectedTokenId;
+    final campaign = _campaignController.text;
+    final invitation = _invitationController.text;
+    final captcha = _captchaController.text;
+    final fingerprint = _fingerprintController.text;
+    setState(() => _reviewing = true);
+    void assertContext() {
+      if (!mounted ||
+          revision != _contextRevision ||
+          _activeAddress()?.toLowerCase() != address.toLowerCase() ||
+          selection != _selectedTokenId ||
+          _currentCatalog() == null ||
+          campaign != _campaignController.text ||
+          invitation != _invitationController.text ||
+          captcha != _captchaController.text ||
+          fingerprint != _fingerprintController.text) {
+        throw const FaucetException(
+          'Account, selection or catalog changed. Review again.',
+        );
+      }
+    }
+
     try {
-      final selectedTokenId = _effectiveSelectedTokenId();
-      final request = FaucetClaimRequest(
-        walletAddress: address,
-        tokenId: selectedTokenId,
-        campaignId: _campaignController.text,
+      assertContext();
+      if (selection == null) {
+        throw const FaucetException('Select a token explicitly.');
+      }
+      // Validate known ERC20/native selections before any HTTP request.
+      final initial =
+          selection == legacyNativeClaimSelection
+              ? null
+              : _review(address, _currentCatalog());
+      final review = await _freshReview(address);
+      assertContext();
+      if (!review.token.isNative &&
+          !AppConfig.current.faucetEnableWalletProof) {
+        throw const FaucetException("ERC-20 claims require wallet proof.");
+      }
+      final displayed =
+          initial ??
+          _review(address, _currentCatalog(), defaultTokenId: review.token.id);
+      if (!displayed.sameIntent(review)) {
+        throw const FaucetException(
+          'Catalog changed. Refresh and review the token again.',
+        );
+      }
+      final request = review.request(
+        idempotencyKey: FaucetClaimReview.newRequestKey(),
         invitationCode: _invitationController.text,
         captchaToken: _captchaController.text,
         fingerprint: _fingerprintController.text,
       );
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder:
+            (context) => AlertDialog(
+              title: const Text('Review Faucet claim'),
+              content: SingleChildScrollView(
+                child: SelectableText(
+                  'Asset: ${review.token.displayName}\\n'
+                  'Amount: ${FaucetCampaignFunding.formatUnits(BigInt.parse(review.token.amountWei), review.token.decimals)} ${review.token.symbol}\\n'
+                  'Chain ID: ${review.chainId}\\n'
+                  'Recipient: ${review.address}\\n'
+                  'Contract: ${review.token.address ?? "Native"}\\n'
+                  'Campaign: ${review.campaignId.isEmpty ? "None" : review.campaignId}\\n'
+                  'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\\n\\n'
+                  'Faucet independently checks campaign compatibility, eligibility and funding. '
+                  'Do not repeat a claim if its outcome is uncertain.',
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Confirm claim'),
+                ),
+              ],
+            ),
+      );
+      if (confirmed != true || !mounted) return;
+      assertContext();
+      final latest = await _freshReview(address);
+      assertContext();
+      void assertCurrent() {
+        assertContext();
+        final current = _review(
+          address,
+          _currentCatalog(),
+          defaultTokenId: review.token.id,
+        );
+        if (!review.sameIntent(current) || !review.sameIntent(latest)) {
+          throw const FaucetException('Claim details changed. Review again.');
+        }
+      }
+
+      assertCurrent();
       final result = await ref
           .read(faucetClaimControllerProvider.notifier)
-          .claim(request);
-
+          .claim(
+            request,
+            assertCurrent: assertCurrent,
+            assertResponse: (result) {
+              if (result.walletAddress.toLowerCase() !=
+                      review.address.toLowerCase() ||
+                  (selection != legacyNativeClaimSelection &&
+                      result.tokenId != review.token.id) ||
+                  (result.tokenId != null &&
+                      result.tokenId != review.token.id) ||
+                  (review.campaignId.isNotEmpty &&
+                      result.campaignId != review.campaignId) ||
+                  result.amountWei != review.token.amountWei) {
+                throw const FaucetInvalidResponseError(
+                  'Claim response identity or amount mismatch.',
+                );
+              }
+            },
+          );
       if (!mounted) return;
       AppSnackbar.showSuccess(
         context,
@@ -58,33 +220,57 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      AppSnackbar.showError(context, faucetUserMessage(error));
+      if (ref.read(faucetClaimUncertainKeyProvider) != null) {
+        AppSnackbar.showError(
+          context,
+          'Claim outcome uncertain. Check Faucet history before any new claim.',
+        );
+      } else {
+        AppSnackbar.showError(context, faucetUserMessage(error));
+      }
+    } finally {
+      if (mounted) setState(() => _reviewing = false);
     }
-  }
-
-  String? _effectiveSelectedTokenId() {
-    final selectedTokenId = _selectedTokenId;
-    if (selectedTokenId == null || selectedTokenId.trim().isEmpty) {
-      return null;
-    }
-
-    final tokens = ref.read(faucetTokenCatalogProvider).valueOrNull;
-    if (tokens == null) {
-      return null;
-    }
-
-    final stillAvailable = tokens.any((token) => token.id == selectedTokenId);
-    return stillAvailable ? selectedTokenId : null;
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(walletControllerProvider, (previous, next) {
+      final before = previous?.asData?.value?.activeAccount.address;
+      final after =
+          next.isLoading || next.hasError
+              ? null
+              : next.asData?.value?.activeAccount.address;
+      if (before != after) {
+        setState(() {
+          _contextRevision++;
+          _selectedTokenId = null;
+          _campaignController.clear();
+          _invitationController.clear();
+          _captchaController.clear();
+          _fingerprintController.clear();
+        });
+      }
+    });
+    ref.listen(faucetTokenCatalogProvider, (previous, next) {
+      if (next.isLoading || next.hasError) {
+        _contextRevision++;
+      }
+    });
     final profileState = ref.watch(walletControllerProvider);
     final claimState = ref.watch(faucetClaimControllerProvider);
+    final uncertainKey = ref.watch(faucetClaimUncertainKeyProvider);
     final tokensState = ref.watch(faucetTokenCatalogProvider);
-    final profile = profileState.valueOrNull;
+    final profile =
+        profileState.isLoading || profileState.hasError
+            ? null
+            : profileState.asData?.value;
     final account = profile?.activeAccount;
-    final result = claimState.valueOrNull;
+    final last = claimState.valueOrNull;
+    final result =
+        last?.walletAddress.toLowerCase() == account?.address.toLowerCase()
+            ? last
+            : null;
     final theme = Theme.of(context);
 
     return ScaviumScaffold(
@@ -151,19 +337,25 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                 ),
                 const SizedBox(height: ScavoSpacing.xs),
                 Text(
-                  'Select one enabled Faucet token. When no catalog item is selected, the claim omits token_id and the Faucet applies its default legacy/native behavior.',
+                  'Select the asset explicitly. ERC-20 claims require a campaign ID. Legacy mode is allowed only after the backend default is verified as native.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: ScavoSpacing.md),
                 tokensState.when(
+                  skipLoadingOnRefresh: false,
+                  skipLoadingOnReload: false,
                   data:
                       (tokens) => _TokenPicker(
                         tokens: tokens,
                         selectedTokenId: _selectedTokenId,
                         onChanged:
-                            (value) => setState(() => _selectedTokenId = value),
+                            (value) => setState(() {
+                              _selectedTokenId = value;
+                              _contextRevision++;
+                              _campaignController.clear();
+                            }),
                         onRefresh:
                             () => ref.invalidate(faucetTokenCatalogProvider),
                       ),
@@ -195,7 +387,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Optional claim metadata',
+                  'Campaign and claim metadata',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -211,7 +403,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                 _FaucetTextField(
                   controller: _campaignController,
                   label: 'Campaign ID',
-                  hint: 'optional',
+                  hint: 'required for ERC-20; explicit campaign ID',
                   maxLength: 96,
                 ),
                 const SizedBox(height: ScavoSpacing.sm),
@@ -236,13 +428,29 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   maxLength: 256,
                 ),
                 const SizedBox(height: ScavoSpacing.md),
+                if (uncertainKey != null && !claimState.isLoading)
+                  SelectableText(
+                    'Claim outcome uncertain. Reconcile in Faucet history before starting a new claim or restarting Wallet. Request key: $uncertainKey',
+                  ),
                 ScaviumPrimaryButton(
                   onPressed:
-                      account == null || claimState.isLoading
+                      account == null ||
+                              claimState.isLoading ||
+                              _reviewing ||
+                              uncertainKey != null ||
+                              _selectedTokenId == null ||
+                              tokensState.isLoading ||
+                              tokensState.hasError ||
+                              (_selectedTokenId != legacyNativeClaimSelection &&
+                                  _selectedToken(
+                                        tokensState.asData?.value ?? [],
+                                        _selectedTokenId,
+                                      ) ==
+                                      null)
                           ? null
                           : () => _claim(account.address),
-                  text: 'Request Faucet claim',
-                  isLoading: claimState.isLoading,
+                  text: 'Review Faucet claim',
+                  isLoading: claimState.isLoading || _reviewing,
                 ),
               ],
             ),
@@ -306,14 +514,17 @@ class _TokenPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final selected = _selectedToken(tokens, selectedTokenId);
-    final effectiveSelectedTokenId = selected?.id;
+    final effectiveSelectedTokenId =
+        selectedTokenId == legacyNativeClaimSelection
+            ? legacyNativeClaimSelection
+            : selected?.id;
 
     if (tokens.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Token catalog is empty. The claim will use the Faucet default token by omitting token_id.',
+            'Token catalog is empty. Claims are blocked until the catalog is available.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -327,18 +538,20 @@ class _TokenPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<String?>(
+        DropdownButtonFormField<String>(
+          key: ValueKey(effectiveSelectedTokenId),
+          isExpanded: true,
           initialValue: effectiveSelectedTokenId,
           decoration: const InputDecoration(labelText: 'Faucet token'),
           items: [
-            const DropdownMenuItem<String?>(
-              value: null,
-              child: Text('Default Faucet token (legacy/native fallback)'),
+            const DropdownMenuItem<String>(
+              value: legacyNativeClaimSelection,
+              child: Text('Verified native default (legacy)'),
             ),
             ...tokens.map(
-              (token) => DropdownMenuItem<String?>(
+              (token) => DropdownMenuItem<String>(
                 value: token.id,
-                child: Text(token.displayName),
+                child: Text(token.displayName, overflow: TextOverflow.ellipsis),
               ),
             ),
           ],
@@ -347,16 +560,20 @@ class _TokenPicker extends StatelessWidget {
         const SizedBox(height: ScavoSpacing.sm),
         if (selected != null)
           _SelectedTokenDetails(token: selected)
+        else if (selectedTokenId == legacyNativeClaimSelection)
+          const Text(
+            'Legacy mode explicitly selected; the native default will be verified before signing.',
+          )
         else if (selectedTokenId != null)
           Text(
-            'The previously selected Faucet token is no longer present in the catalog. The next claim will omit token_id and use the backend default unless another token is selected.',
+            'The previously selected token is no longer present. Claims are blocked until you select a valid token.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.error,
             ),
           )
         else
           Text(
-            'No explicit token_id will be sent. This preserves compatibility with existing Faucet deployments and uses the backend default.',
+            'No asset selected. Choose a token or explicitly choose verified native legacy mode.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -418,7 +635,7 @@ class _TokenCatalogError extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Token catalog unavailable. You can still request the default Faucet token using the legacy/native fallback.',
+          'Token catalog unavailable. Claims are blocked; no automatic native fallback.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.error,
           ),

@@ -1,0 +1,7 @@
+# Phase 10 / impl19 — reviewed claims and read-only funding recovery
+
+Preserve prior Phase 10 functionality and the independent Faucet repo. Validate explicit token, chain, account and campaign fields; re-read public config and catalog around human review; no automatic replay of reviewed claims. Preserve deliberate native legacy where the backend default is confirmed native. A public campaign compatibility endpoint is not available in 6563; the explicit ID is syntactically checked and the backend remains authoritative.
+
+Use a bounded campaign list and selected campaign detail; expose exact attributed credits and distinguish shared balances. Read owner balances and inspect an existing direct deposit, verify receipt and canonical block, journal the observation under the complete scope. Never infer an approved receiver from the observed transaction or shared balances. No transfer or deposit registration in production. Keep registration default-off and require verified destination as a second gate. No admin credential, no live write, no new backend endpoint guessed.
+
+Run focused analysis and tests, integral analysis, byte manifest verification. See handoff and audit; distinguish mock results from live acceptance. Next dependency: Faucet funding policy/recipient and public-safe campaign compatibility, specified in the Faucet handoff. Do not reissue the pilot deployment/registration/campaign.

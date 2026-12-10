@@ -1,0 +1,145 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "19",
+  "base": "scavium-wallet-impl18.implementado(1).zip",
+  "base_sha256": "64c333bd0668cf9adaf8763f963a15b408c41c83e214bbb5237fcf40c7d1aede",
+  "faucet_reference": "6563.1 independent; TESTNET 6563 operator-reported",
+  "faucet_reference_sha256": "477d941e011040cd9980e279b5c70258f4b7cf6b608f1804f0d4f7aefe84fcf7",
+  "manifest_self_excluded": "external ZIP SHA256 covers manifest",
+  "deleted": [],
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "size": 14824,
+      "sha256": "cb15d03ab69683b992008915f8a0957ce1088e997a66f656307b8f47a04cd4d4"
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "size": 13621,
+      "sha256": "e76557617beea099ec882baf5560519aeff2ca4c347f1ae792d235607edee155"
+    },
+    {
+      "path": ".agent/step10.19.0.md",
+      "action": "added",
+      "size": 1412,
+      "sha256": "4957da3b4afedab8f5a0f1496bc605c1d03b5cab1bafbf922d8facc02642e289"
+    },
+    {
+      "path": "docs/phase10_impl19_audit.md",
+      "action": "added",
+      "size": 4237,
+      "sha256": "df1ef547eef18ff5a64966c5bdc6e6c3fb636dce7cca12adbc5f436b4c426e77"
+    },
+    {
+      "path": "docs/phase10_impl19_faucet_handoff.md",
+      "action": "added",
+      "size": 3383,
+      "sha256": "b94489588dbdda86df8246259c0ff4b18e842dcee7822285e3b9ef2ca5eeefa8"
+    },
+    {
+      "path": "docs/phase10_impl19_handoff.md",
+      "action": "added",
+      "size": 3170,
+      "sha256": "a2a187904ad1d1b7a8c131e06549ed924db3e6b027fbedd67754d4b60a266677"
+    },
+    {
+      "path": "lib/features/blockchain/data/scavium_rpc_service.dart",
+      "action": "modified",
+      "size": 37886,
+      "sha256": "68f6107d8ff00ddc0a2cba0576f07bb9157bf600397b7aa941a60f234ca03dae"
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_funding_recovery_service.dart",
+      "action": "added",
+      "size": 3384,
+      "sha256": "cfc1f9863714bbbcc91680583ed87571d52a29cf910658f76de447d99734f1e3"
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_repository.dart",
+      "action": "modified",
+      "size": 5543,
+      "sha256": "4395c14fb5d0425fed81f2170893cef32ba00b23358b9da3de3fb1c9045c4de4"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_client.dart",
+      "action": "modified",
+      "size": 18561,
+      "sha256": "b4b34399a8f620c98e62a5f74c7148c674903af9cbcfe5790102d2f11a823c50"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_funding_recovery_journal.dart",
+      "action": "added",
+      "size": 5875,
+      "sha256": "4deb1d4a63e7239b24db9e56eff181cd98b7244b2613c9e3c3687297da749b23"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_claim_review.dart",
+      "action": "added",
+      "size": 4551,
+      "sha256": "e98b049adc785bbe8438cb3d722dee95915971ebcb0531a12995a0fa73b5596b"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_funding_recovery.dart",
+      "action": "added",
+      "size": 13289,
+      "sha256": "1a3d436b831d02dae9c9c1721dd717be5c6e44567c5c67565040c3d2c2c64792"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_models.dart",
+      "action": "modified",
+      "size": 8773,
+      "sha256": "3e6f694024cd4bf1400dd08e79ba2c60f1fb83c3d60c903e9db07a62e9fe50e0"
+    },
+    {
+      "path": "lib/features/faucet/presentation/campaign_funding_panel.dart",
+      "action": "modified",
+      "size": 39043,
+      "sha256": "96498ed93b68bfe2335148574e5501342ec5c09dbf5278eec57651f86efa4887"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_owner_screen.dart",
+      "action": "modified",
+      "size": 50839,
+      "sha256": "708678bfd30a561b3aa7a993c44f306fe02b55782c4ee9bde11aaa8685329013"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_screen.dart",
+      "action": "modified",
+      "size": 26610,
+      "sha256": "15ca1b8c1a057d4682059e96d55e44a809a2adc417e9f7bec27c55d1fb0acd44"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_deposit_gate_test.dart",
+      "action": "modified",
+      "size": 5977,
+      "sha256": "4bac84588900ca60fcd2dde41bb92e85910cfa556b05fe83092b380375179f9e"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_panel_test.dart",
+      "action": "modified",
+      "size": 7690,
+      "sha256": "170be6fc34cebb00eb3dab1989570696664df402cabae7372a492695f7182a31"
+    },
+    {
+      "path": "test/features/faucet/faucet_claim_review_test.dart",
+      "action": "added",
+      "size": 8883,
+      "sha256": "5b4bd0eeb1640fa6a983a08efdd5954b9427ef1f13fd23689d283d28025db299"
+    },
+    {
+      "path": "test/features/faucet/faucet_funding_recovery_test.dart",
+      "action": "added",
+      "size": 8373,
+      "sha256": "379f46cca1e474f51ba960621a0801db72e0b4a25a9ef06705740d8aa031dd4e"
+    },
+    {
+      "path": "tool/verify_phase10_impl19_contract.py",
+      "action": "added",
+      "size": 3660,
+      "sha256": "e9ad1edd64ffdd478f115796a840b95e00261001273d16d13acecc2700238bfa"
+    }
+  ]
+}

@@ -59,12 +59,23 @@ class FaucetRepository {
     required this.retryChallengeOnce,
   });
 
-  Future<FaucetClaimResponse> claim(FaucetClaimRequest request) async {
+  Future<FaucetClaimResponse> claim(
+    FaucetClaimRequest request, {
+    void Function()? assertCurrent,
+    void Function()? onPostStarted,
+  }) async {
+    assertCurrent?.call();
     if (!enableWalletProof) {
+      onPostStarted?.call();
       return client.submitClaim(request);
     }
 
-    return _claimWithProof(request, retried: false);
+    return _claimWithProof(
+      request,
+      retried: false,
+      assertCurrent: assertCurrent,
+      onPostStarted: onPostStarted,
+    );
   }
 
   Future<FaucetClaimResponse> claimLegacy(FaucetClaimRequest request) {
@@ -74,18 +85,30 @@ class FaucetRepository {
   Future<FaucetClaimResponse> _claimWithProof(
     FaucetClaimRequest request, {
     required bool retried,
+    void Function()? assertCurrent,
+    void Function()? onPostStarted,
   }) async {
     try {
+      assertCurrent?.call();
       final proof = await proofService.createProof(request.walletAddress);
+      assertCurrent?.call();
+      onPostStarted?.call();
       return await client.submitClaim(request.withWalletProof(proof));
     } on FaucetException catch (error) {
-      if (!retried && retryChallengeOnce && error.isRecoverableChallengeError) {
+      if (assertCurrent == null &&
+          !retried &&
+          retryChallengeOnce &&
+          error.isRecoverableChallengeError) {
         return _claimWithProof(request, retried: true);
       }
       rethrow;
     }
   }
 }
+
+/// Session-scoped barrier survives route/PIN remount. The public key contains
+/// no challenge, signature or metadata secret. Reconcile before restarting.
+final faucetClaimUncertainKeyProvider = StateProvider<String?>((ref) => null);
 
 final faucetClaimControllerProvider =
     AsyncNotifierProvider<FaucetClaimController, FaucetClaimResponse?>(
@@ -96,11 +119,53 @@ class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
   @override
   Future<FaucetClaimResponse?> build() async => null;
 
-  Future<FaucetClaimResponse> claim(FaucetClaimRequest request) async {
+  Future<FaucetClaimResponse> claim(
+    FaucetClaimRequest request, {
+    void Function()? assertCurrent,
+    void Function(FaucetClaimResponse)? assertResponse,
+  }) async {
+    if (state.isLoading || ref.read(faucetClaimUncertainKeyProvider) != null) {
+      throw const FaucetException(
+        'A Faucet claim is in progress or requires reconciliation.',
+      );
+    }
     state = const AsyncLoading();
+    var postStarted = false;
     final result = await AsyncValue.guard(() async {
-      return ref.read(faucetRepositoryProvider).claim(request);
+      final response = await ref
+          .read(faucetRepositoryProvider)
+          .claim(
+            request,
+            assertCurrent: assertCurrent,
+            onPostStarted: () {
+              postStarted = true;
+              if (assertCurrent != null) {
+                ref.read(faucetClaimUncertainKeyProvider.notifier).state =
+                    request.idempotencyKey ?? 'unavailable';
+              }
+            },
+          );
+      assertResponse?.call(response);
+      return response;
     });
+    final error = result.error;
+    // A validated response or definite client-side rejection can clear the
+    // pending marker. 409, timeout, network, 5xx and malformed responses
+    // remain uncertain, even if the screen was unmounted in the meantime.
+    if (postStarted &&
+        assertCurrent != null &&
+        (result.hasValue ||
+            (error is FaucetException &&
+                const {
+                  400,
+                  401,
+                  403,
+                  404,
+                  422,
+                  429,
+                }.contains(error.statusCode)))) {
+      ref.read(faucetClaimUncertainKeyProvider.notifier).state = null;
+    }
     state = result;
     return result.requireValue;
   }

@@ -15,6 +15,9 @@ import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspect
 import 'package:scavium_wallet/features/blockchain/domain/network_info.dart';
 import 'package:scavium_wallet/features/blockchain/domain/scavium_rpc_status.dart';
 import 'package:scavium_wallet/features/blockchain/domain/transaction_send_result.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/signing/domain/signing_mode.dart';
 import 'package:scavium_wallet/features/signing/domain/signing_result.dart';
 import 'package:scavium_wallet/features/wallet/data/wallet_repository_impl.dart';
@@ -813,6 +816,76 @@ class ScaviumRpcService {
       final receipt = await waitForReceipt(txHash);
 
       return TransactionSendResult(txHash: txHash, confirmed: receipt == true);
+    });
+  }
+
+  /// Read-only owner-scoped balances, not distributor balances or a quote.
+  /// Pin both reads to one endpoint and reject the wrong chain.
+  Future<FaucetFundingOwnerBalances> readFaucetFundingOwnerBalances({
+    required String owner,
+    required String contractAddress,
+  }) async {
+    if (!validOwnerAddress(owner) || !validOwnerAddress(contractAddress)) {
+      throw ArgumentError('Invalid funding balance scope');
+    }
+    final address = EthereumAddress.fromHex(owner);
+    final contract = _erc20Contract(contractAddress);
+    return _executeReadWithFallback((web3) async {
+      if (await web3.getChainId() != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('Wrong chain for funding balances');
+      }
+      final native = (await web3.getBalance(address)).getInWei;
+      final token = await web3.call(
+        contract: contract,
+        function: contract.function('balanceOf'),
+        params: [address],
+      );
+      final raw = token.single as BigInt;
+      if (native < BigInt.zero || raw < BigInt.zero || raw.bitLength > 256) {
+        throw StateError('Invalid funding balance');
+      }
+      return FaucetFundingOwnerBalances(
+        nativeWei: native,
+        tokenWei: raw,
+        contractAddress: contractAddress,
+      );
+    });
+  }
+
+  /// Read an existing transfer from the chain. Never broadcasts, and never
+  /// considers a decoded destination to be an authorized Faucet address.
+  Future<FaucetFundingObservation> observeFaucetFundingTransfer({
+    required FaucetFundingDepositRequest request,
+    required String tokenId,
+    required String contractAddress,
+  }) async {
+    request.validate();
+    return _executeReadWithFallback((web3) async {
+      final chain = await web3.getChainId();
+      if (chain != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('Wrong chain for funding evidence');
+      }
+      final tx = await web3.getTransactionByHash(request.txHash);
+      final receipt = await web3.getTransactionReceipt(request.txHash);
+      Map<String, dynamic>? block;
+      var head = 0;
+      if (receipt != null && receipt.blockNumber.useAbsolute) {
+        block = await web3.makeRPCCall<Map<String, dynamic>>(
+          'eth_getBlockByNumber',
+          [receipt.blockNumber.toBlockParam(), false],
+        );
+        head = await web3.getBlockNumber();
+      }
+      return FaucetFundingObservation.inspect(
+        chainId: chain.toInt(),
+        tokenId: tokenId,
+        request: request,
+        contractAddress: contractAddress,
+        transaction: tx,
+        receipt: receipt,
+        canonicalBlock: block,
+        head: head,
+      );
     });
   }
 

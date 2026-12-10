@@ -28,6 +28,54 @@ const campaign = FaucetOwnerCampaign(
 );
 
 void main() {
+  for (final width in [360.0, 1100.0]) {
+    testWidgets(
+      'funding panel fits viewport $width without inferred balances',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: CampaignFundingPanel(
+                    ownerAddress: owner,
+                    campaign: campaign,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Funding details'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('awaiting a signed backend snapshot'),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(
+          find.text('Register verified deposit with Faucet'),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(
+                  FilledButton,
+                  'Register verified deposit with Faucet',
+                ),
+              )
+              .onPressed,
+          isNull,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'signed funding refresh shows exact full-budget plan without sending deposits',
     (tester) async {

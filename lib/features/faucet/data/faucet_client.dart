@@ -26,6 +26,35 @@ class FaucetClient {
     return FaucetTokenCatalogResponse.fromJson(json).tokens;
   }
 
+  /// Public 6563 config; verify chain independently of the selected catalog.
+  Future<int> claimChainId() async {
+    final json = await _getJson(
+      '/api/v1/config',
+      expectedStatuses: const {200},
+    );
+    final chainId = json['chain_id'];
+    if (chainId is! int || chainId <= 0) {
+      throw const FaucetInvalidResponseError(
+        'Faucet chain identity unavailable',
+      );
+    }
+    return chainId;
+  }
+
+  /// Legacy omission is permitted only for an explicitly reviewed native
+  /// default. The current public address status identifies that default.
+  Future<String?> defaultClaimTokenId(String address) async {
+    if (!validOwnerAddress(address)) {
+      throw const FaucetException('Invalid claim recipient');
+    }
+    final json = await _getJson(
+      '/api/v1/address/$address/status',
+      expectedStatuses: const {200},
+    );
+    final id = json['default_token_id'];
+    return id is String && validOwnerResourceId(id) ? id : null;
+  }
+
   Future<FaucetChallengeResponse> createChallenge(
     FaucetChallengeRequest request,
   ) async {
@@ -38,10 +67,15 @@ class FaucetClient {
   }
 
   Future<FaucetClaimResponse> submitClaim(FaucetClaimRequest request) async {
+    final key = request.idempotencyKey;
+    if (key != null && !RegExp(r'^[a-zA-Z0-9._-]{1,128}$').hasMatch(key)) {
+      throw const FaucetException('Invalid claim request key');
+    }
     final json = await _postJson(
       '/api/v1/claim',
       request.toJson(),
       expectedStatuses: const {200, 201, 202},
+      idempotencyKey: key,
     );
     return FaucetClaimResponse.fromJson(json);
   }
@@ -260,6 +294,7 @@ class FaucetClient {
     String path,
     Map<String, dynamic> body, {
     required Set<int> expectedStatuses,
+    String? idempotencyKey,
   }) async {
     final uri = _uri(path);
 
@@ -268,9 +303,10 @@ class FaucetClient {
       response = await client
           .post(
             uri,
-            headers: const <String, String>{
+            headers: <String, String>{
               'Accept': 'application/json',
               'Content-Type': 'application/json',
+              if (idempotencyKey != null) 'Idempotency-Key': idempotencyKey,
             },
             body: jsonEncode(body),
           )
