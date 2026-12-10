@@ -326,6 +326,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Authorized funding policy (6564)'), findsOneWidget);
       expect(find.textContaining(p.recipient), findsWidgets);
+      expect(find.textContaining(r'\n'), findsNothing);
       for (final asset in ['ERC-20', 'SCV']) {
         final button = find.text('Prepare $asset funding quote');
         await tester.ensureVisible(button);
@@ -333,6 +334,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('Estimated transfer fee:'), findsOneWidget);
         expect(find.textContaining('not sent'), findsOneWidget);
+        expect(find.textContaining(r'\n'), findsNothing);
       }
       expect(rpc.assets, ['erc20', 'scv']);
       expect(signedGets, 3);

@@ -13,6 +13,8 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.da
 import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'faucet_funding_recovery_test.dart' show MemoryFundingStorage;
+import 'faucet_funding_transfer_test.dart' show MemoryTransferStorage;
+import 'package:scavium_wallet/features/faucet/data/faucet_funding_transfer_journal.dart';
 import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_panel.dart';
 
 import 'campaign_funding_panel_test.dart' show campaign, owner;
@@ -63,6 +65,9 @@ void main() {
             faucetOwnerRepositoryProvider.overrideWithValue(repo),
             faucetFundingRecoveryServiceProvider.overrideWithValue(
               _MockVerifiedRecovery(),
+            ),
+            faucetFundingTransferJournalProvider.overrideWithValue(
+              FaucetFundingTransferJournal(MemoryTransferStorage()),
             ),
             faucetFundingRecoveryJournalProvider.overrideWithValue(
               FaucetFundingRecoveryJournal(MemoryFundingStorage()),

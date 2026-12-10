@@ -231,13 +231,13 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               title: const Text('Review Faucet claim'),
               content: SingleChildScrollView(
                 child: SelectableText(
-                  'Asset: ${review.token.displayName}\\n'
-                  'Amount: ${FaucetCampaignFunding.formatUnits(BigInt.parse(review.token.amountWei), review.token.decimals)} ${review.token.symbol}\\n'
-                  'Chain ID: ${review.chainId}\\n'
-                  'Recipient: ${review.address}\\n'
-                  'Contract: ${review.token.address ?? "Native"}\\n'
-                  'Campaign: ${review.campaignId.isEmpty ? "None" : review.campaignId}\\n'
-                  'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\\n\\n'
+                  'Asset: ${review.token.displayName}\n'
+                  'Amount: ${FaucetCampaignFunding.formatUnits(BigInt.parse(review.token.amountWei), review.token.decimals)} ${review.token.symbol}\n'
+                  'Chain ID: ${review.chainId}\n'
+                  'Recipient: ${review.address}\n'
+                  'Contract: ${review.token.address ?? "Native"}\n'
+                  'Campaign: ${review.campaignId.isEmpty ? "None" : review.campaignId}\n'
+                  'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\n\n'
                   'Faucet independently checks campaign compatibility, eligibility and funding. '
                   'Do not repeat a claim if its outcome is uncertain.',
                 ),

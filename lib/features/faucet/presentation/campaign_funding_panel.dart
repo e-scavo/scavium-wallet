@@ -6,6 +6,11 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_funding_recovery_service.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_funding_transfer_service.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_funding_transfer_journal.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_transfer.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
+import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_funding_recovery_journal.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
@@ -27,14 +32,14 @@ const fundingApi6562Deployed = bool.fromEnvironment(
 
 /// Optional build override, enabled normally. Availability is not permission:
 /// a recent 6564 policy, verified receipt, journal and explicit consent gate
-/// every registration. No on-chain transfer is performed here.
+/// every registration. Funding broadcast is separately gated.
 const fundingDepositRegistrationAuthorized = bool.fromEnvironment(
   'FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED',
   defaultValue: true,
 );
 
-/// Non-custodial display of the authoritative per-campaign funding ledger.
-/// No global admin API, private key, or transfer destination is requested.
+/// Owner-scoped funding ledger and separately reviewed transfer/recovery flow.
+/// No global admin API or private key is exposed to this widget.
 class CampaignFundingPanel extends ConsumerStatefulWidget {
   final String ownerAddress;
   final FaucetOwnerCampaign campaign;
@@ -66,6 +71,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
   FaucetFundingObservation? _observation;
   FaucetFundingOwnerBalances? _ownerBalances;
   List<FaucetFundingRecoveryRecord>? _recoveryRecords;
+  List<FaucetFundingTransferRecord>? _transferRecords;
   int? _tokenDecimals;
   String? _tokenSymbol;
   final TextEditingController _txHash = TextEditingController();
@@ -93,6 +99,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _observation = null;
       _ownerBalances = null;
       _recoveryRecords = null;
+      _transferRecords = null;
       _txHash.clear();
       _acknowledgeConfirmed = false;
       _evidencePrepared = false;
@@ -220,11 +227,18 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     if (_busy) return;
     final revision = _scopeRevision;
     final journal = ref.read(faucetFundingRecoveryJournalProvider);
+    final transfers = ref.read(faucetFundingTransferJournalProvider);
+    final owner = widget.ownerAddress;
     setState(() => _busy = true);
     try {
       final rows = await _records(journal);
       if (!mounted || revision != _scopeRevision) return;
-      setState(() => _recoveryRecords = rows);
+      final sent = await transfers.listFor(AppConfig.current.chainId, owner);
+      if (!mounted || revision != _scopeRevision) return;
+      setState(() {
+        _recoveryRecords = rows;
+        _transferRecords = sent;
+      });
     } catch (_) {
       if (!mounted || revision != _scopeRevision) return;
       setState(
@@ -326,6 +340,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     final revision = _scopeRevision;
     final service = ref.read(faucetFundingRecoveryServiceProvider);
     final journal = ref.read(faucetFundingRecoveryJournalProvider);
+    final transfers = ref.read(faucetFundingTransferJournalProvider);
     setState(() {
       _busy = true;
       _acknowledgeConfirmed = false;
@@ -349,6 +364,12 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         });
         return;
       }
+      await transfers.requireRequest(
+        evidence,
+        AppConfig.current.chainId,
+        widget.campaign.tokenId,
+      );
+      if (!mounted || revision != _scopeRevision) return;
       final observation = await service.inspect(
         request: evidence,
         tokenId: widget.campaign.tokenId,
@@ -357,6 +378,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       if (!_matchesEvidence(observation, evidence)) {
         throw const FaucetException('Deposit observation scope mismatch');
       }
+      await transfers.recordObservation(observation);
       final record = await journal.recordInspection(observation);
       if (!mounted || revision != _scopeRevision) return;
       final rows = await _records(journal);
@@ -416,6 +438,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     final hash = request.txHash.toLowerCase();
     if (_submittedHashes.contains(hash)) return;
     final journal = ref.read(faucetFundingRecoveryJournalProvider);
+    final transfers = ref.read(faucetFundingTransferJournalProvider);
     final service = ref.read(faucetFundingRecoveryServiceProvider);
     final repository = ref.read(faucetOwnerRepositoryProvider);
     setState(() {
@@ -431,6 +454,12 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     });
     FaucetFundingObservation? submitting;
     try {
+      await transfers.requireRequest(
+        request,
+        AppConfig.current.chainId,
+        widget.campaign.tokenId,
+      );
+      if (!mounted || revision != _scopeRevision) return;
       final latest = await service.inspect(
         request: request,
         tokenId: widget.campaign.tokenId,
@@ -448,6 +477,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
               latest.contractAddress.toLowerCase()) {
         throw const FaucetException('Deposit evidence changed. Review again.');
       }
+      await transfers.recordObservation(latest);
       await journal.beginSubmission(latest);
       // The durable uncertainty stays even if the screen closes here.
       submitting = latest;
@@ -473,12 +503,23 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         );
       }
       final pending = result.status == 'credited_chain_snapshot_pending';
-      await journal.acknowledge(
-        latest,
-        pending
-            ? FaucetFundingRecoveryState.creditedSnapshotPending
-            : FaucetFundingRecoveryState.credited,
-      );
+      final creditState =
+          pending
+              ? FaucetFundingRecoveryState.creditedSnapshotPending
+              : FaucetFundingRecoveryState.credited;
+      await journal.acknowledge(latest, creditState);
+      var transferLinked = true;
+      try {
+        await transfers.reconcileAcknowledgement(
+          FaucetFundingRecoveryRecord.fromObservation(
+            latest,
+          ).withState(creditState),
+        );
+      } catch (_) {
+        // The backend credit was already acknowledged. Do not turn it into
+        // a failed POST or replay it; operator review must resolve the journals.
+        transferLinked = false;
+      }
       if (!mounted || revision != _scopeRevision) return;
       final rows = await _records(journal);
       if (!mounted || revision != _scopeRevision) return;
@@ -487,9 +528,12 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         _snapshot = pending ? null : result.snapshot;
         _txHash.clear();
         _note =
-            pending
+            !transferLinked
+                ? 'Deposit credit committed. Secure transfer journal needs operator reconciliation. DO NOT repeat the transfer or deposit.'
+                : pending
                 ? 'Deposit credit committed. Live chain balance snapshot is pending: DO NOT register the same transaction again.'
                 : 'Faucet accepted the deposit credit. Verify the signed funding snapshot separately before any activation.';
+        _transferRecords = null;
       });
     } catch (error) {
       var definiteRejectionRecorded = false;
@@ -556,13 +600,13 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       ),
       children: [
         SelectableText(
-          'Chain ID: ${p.chainId}\\nCampaign: ${p.campaignId}\\n'
-          'Token: ${p.tokenId}\\nERC-20 contract: ${p.tokenContract}\\n'
-          'ERC-20 recipient: ${p.erc20Recipient}\\nSCV recipient: ${p.scvRecipient}\\n'
-          'Confirmations: ${p.minConfirmations}\\n'
-          'ERC-20 credit allowed: ${p.canCreditErc20}\\nSCV credit allowed: ${p.canCreditScv}\\n'
-          'Direct transfers only: ${p.directTransfersOnly}\\n'
-          'Revision: ${p.revision}\\nExpires (UTC): ${p.expiresAtRaw}',
+          'Chain ID: ${p.chainId}\nCampaign: ${p.campaignId}\n'
+          'Token: ${p.tokenId}\nERC-20 contract: ${p.tokenContract}\n'
+          'ERC-20 recipient: ${p.erc20Recipient}\nSCV recipient: ${p.scvRecipient}\n'
+          'Confirmations: ${p.minConfirmations}\n'
+          'ERC-20 credit allowed: ${p.canCreditErc20}\nSCV credit allowed: ${p.canCreditScv}\n'
+          'Direct transfers only: ${p.directTransfersOnly}\n'
+          'Revision: ${p.revision}\nExpires (UTC): ${p.expiresAtRaw}',
         ),
         const Text(
           'Policy is time-limited. Refresh before review or registration. No spending authorization is implied.',
@@ -650,6 +694,145 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         _diagnostic = FaucetCampaignDiagnostic.fromError(error);
         _note =
             'Cannot prepare funding quote. Refresh funding and check owner balances; no transfer attempted.';
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _reviewFundingTransfer() async {
+    final quote = _quote;
+    final policy = _verifiedPolicy;
+    final snapshot = _snapshot;
+    if (_busy ||
+        !fundingApi6562Deployed ||
+        !faucetFundingTransferEnabled ||
+        quote == null ||
+        policy == null ||
+        snapshot == null) {
+      return;
+    }
+    final revision = _scopeRevision;
+    final owner = widget.ownerAddress;
+    final intent = FaucetFundingTransferIntent(
+      quote: quote,
+      policy: policy,
+      chainId: AppConfig.current.chainId,
+      campaignId: widget.campaign.id,
+      tokenId: widget.campaign.tokenId,
+      contractAddress: policy.tokenContract,
+      budgetWei: snapshot.budgetWei,
+      perClaimWei: snapshot.perClaimWei,
+      enabled: snapshot.enabled,
+    );
+    void assertCurrent() {
+      if (!mounted ||
+          revision != _scopeRevision ||
+          ref.read(appLockStateControllerProvider) ||
+          ref
+                  .read(walletControllerProvider)
+                  .asData
+                  ?.value
+                  ?.activeAccount
+                  .address
+                  .toLowerCase() !=
+              owner.toLowerCase() ||
+          _quote != quote ||
+          _verifiedPolicy != policy) {
+        throw StateError('Funding review context changed');
+      }
+    }
+
+    setState(() {
+      _busy = true;
+      _note = null;
+      _diagnostic = null;
+    });
+    try {
+      intent.validate(DateTime.now().toUtc());
+      assertCurrent();
+      final transferService = ref.read(faucetFundingTransferServiceProvider);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder:
+            (dialogContext) => AlertDialog(
+              title: const Text('Authorize one TESTNET funding transfer'),
+              content: SingleChildScrollView(
+                child: SelectableText(
+                  'Chain ID: ${intent.chainId}\n'
+                  'Campaign: ${intent.campaignId}\n'
+                  'Token: ${intent.tokenId}\n'
+                  'Asset: ${quote.asset.toUpperCase()}\n'
+                  'Owner: $owner\n'
+                  'Recipient: ${quote.recipient}\n'
+                  'Contract: ${intent.contractAddress}\n'
+                  'Amount: ${quote.asset == "erc20" ? _token(quote.amountWei) : _native(quote.amountWei)}\n'
+                  'Exact base units: ${quote.amountWei}\n'
+                  'Maximum transfer fee: ${_native(quote.feeWei)}\n'
+                  'Gas limit: ${quote.gasLimit}\n'
+                  'Gas price: ${quote.gasPriceWei} wei\n'
+                  'Revision: ${quote.revision}\n'
+                  'Expires: ${quote.expiresAtRaw}\n\n'
+                  'This moves funds to the shared Faucet distributor; it is not a credit, '
+                  'refund or escrow. Only proceed with explicit operator authorization. '
+                  'A signed hash will be saved before the single broadcast. '
+                  'Never send again when the result is uncertain. Registration is separate.',
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Authorize and send once'),
+                ),
+              ],
+            ),
+      );
+      if (confirmed != true || !mounted) return;
+      assertCurrent();
+      final record = await transferService.sendReviewed(
+        intent,
+        assertCurrent: assertCurrent,
+      );
+      if (!mounted || revision != _scopeRevision) return;
+      setState(() {
+        _asset = record.asset;
+        _txHash.text = record.txHash;
+        _quote = null;
+        _verifiedPolicy = null;
+        _snapshot = null;
+        _ownerBalances = null;
+        _observation = null;
+        _evidencePrepared = false;
+        _acknowledgeConfirmed = false;
+        _transferRecords = null;
+        _note =
+            'Funding transfer submitted. Saved hash: ${record.txHash}. '
+            'Validate evidence locally when confirmed; no deposit was registered.';
+      });
+    } catch (error) {
+      if (!mounted || revision != _scopeRevision) return;
+      setState(() {
+        _quote = null;
+        _verifiedPolicy = null;
+        _observation = null;
+        _evidencePrepared = false;
+        _acknowledgeConfirmed = false;
+        _transferRecords = null;
+        if (error is FaucetFundingTransferUncertain) {
+          _asset = quote.asset;
+          _txHash.text = error.hash;
+          _note =
+              'Funding outcome uncertain. Original hash: ${error.hash}. '
+              'Load recovery journal and inspect; never send again.';
+        } else {
+          _note =
+              'Funding transfer not accepted for sending. Refresh funding '
+              'and load recovery journal before a new review.';
+        }
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -886,14 +1069,14 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
 
                 const Divider(),
                 SelectableText(
-                  'Exact base units (wei):\\n'
-                  'Budget: ${f.budgetWei}\\n'
+                  'Exact base units (wei):\n'
+                  'Budget: ${f.budgetWei}\n'
                   'Token credited / pending / spent / available: '
-                  '${f.tokenCreditedWei} / ${f.tokenPendingWei} / ${f.tokenSpentWei} / ${f.tokenAvailableWei}\\n'
+                  '${f.tokenCreditedWei} / ${f.tokenPendingWei} / ${f.tokenSpentWei} / ${f.tokenAvailableWei}\n'
                   'Gas credited / pending / spent / available: '
-                  '${f.gasCreditedWei} / ${f.gasPendingWei} / ${f.gasSpentWei} / ${f.gasAvailableWei}\\n'
-                  'Per claim: ${f.perClaimWei}\\n'
-                  'Gas ceiling: ${f.nextClaimGasCeilingWei ?? "Not verified"}\\n'
+                  '${f.gasCreditedWei} / ${f.gasPendingWei} / ${f.gasSpentWei} / ${f.gasAvailableWei}\n'
+                  'Per claim: ${f.perClaimWei}\n'
+                  'Gas ceiling: ${f.nextClaimGasCeilingWei ?? "Not verified"}\n'
                   'Global token / native: ${f.distributorTokenBalanceWei ?? "Not verified"} / ${f.distributorNativeBalanceWei ?? "Not verified"}',
                 ),
               ],
@@ -985,7 +1168,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
             'Step 1: refresh the signed ledger and review exact ERC-20 and SCV credit targets separately.',
           ),
           const Text(
-            'Step 2: check owner balances. The fee of a transfer is separate from the SCV credited for future claims.',
+            'Step 2: check owner balances. The transfer fee is separate from SCV credit for future claims.',
           ),
           OutlinedButton.icon(
             onPressed: _busy ? null : _readOwnerBalances,
@@ -1005,7 +1188,12 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           ],
           _fundingPolicyDetails(),
           const Text(
-            'Transfer preparation is read-only. No transfer is signed or broadcast here. Separate operator approval is required.',
+            'Step 3: prepare one asset at a time. Resolve its saved hash and credit before another funding transfer.',
+          ),
+          const Text(
+            faucetFundingTransferEnabled
+                ? 'Prepare a quote, then separately authorize one transfer. Registration is never automatic.'
+                : 'Transfer preparation is read-only in this build. Guided broadcast is disabled pending acceptance.',
           ),
           Wrap(
             spacing: 8,
@@ -1026,18 +1214,29 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
               ),
             ],
           ),
-          if (_quote != null)
+          if (_quote != null) ...[
             SelectableText(
-              'Prepared ${_quote!.asset.toUpperCase()} transfer (not sent)\\n'
-              'Owner: ${_quote!.owner}\\n'
-              'Recipient: ${_quote!.recipient}\\n'
-              'Amount: ${_quote!.asset == "erc20" ? _token(_quote!.amountWei) : _native(_quote!.amountWei)}\\n'
-              'Estimated transfer fee: ${_native(_quote!.feeWei)}\\n'
-              'Gas limit estimate: ${_quote!.gasLimit}\\n'
-              'Policy revision: ${_quote!.revision}\\n'
-              'Expires: ${_quote!.expiresAtRaw}\\n'
+              'Prepared ${_quote!.asset.toUpperCase()} transfer (not sent)\n'
+              'Owner: ${_quote!.owner}\n'
+              'Recipient: ${_quote!.recipient}\n'
+              'Amount: ${_quote!.asset == "erc20" ? _token(_quote!.amountWei) : _native(_quote!.amountWei)}\n'
+              'Estimated transfer fee: ${_native(_quote!.feeWei)}\n'
+              'Gas limit estimate: ${_quote!.gasLimit}\n'
+              'Policy revision: ${_quote!.revision}\n'
+              'Expires: ${_quote!.expiresAtRaw}\n'
               'Refresh before any authorized transfer; this quote is not a guarantee.',
             ),
+            FilledButton(
+              onPressed:
+                  _busy ||
+                          !faucetFundingTransferEnabled ||
+                          _verifiedPolicy?.freshAt(DateTime.now().toUtc()) !=
+                              true
+                      ? null
+                      : _reviewFundingTransfer,
+              child: const Text('Review and send funding transfer'),
+            ),
+          ],
           const Divider(height: 28),
           Text(
             'Recover existing deposit evidence (no on-chain transfer)',
@@ -1110,6 +1309,57 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
             onPressed: _busy ? null : _loadRecovery,
             child: const Text('Load recovery journal'),
           ),
+          if (_transferRecords != null)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              initiallyExpanded: true,
+              title: Text(
+                'Saved funding transfers (${_transferRecords!.length})',
+              ),
+              children: [
+                if (_transferRecords!.isEmpty)
+                  const Text(
+                    'No guided transfers saved for this owner and chain.',
+                  ),
+                for (final record in _transferRecords!)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${record.campaignId} • ${record.asset.toUpperCase()} • ${record.state.name}',
+                      ),
+                      SelectableText(record.txHash),
+                      SelectableText('Recipient: ${record.recipient}'),
+                      SelectableText(
+                        'Amount: ${record.amountWei} base units • Nonce: ${record.nonce}',
+                      ),
+                      if (record.unresolved)
+                        const Text(
+                          'Unresolved. Do not send again; inspect this original hash.',
+                        ),
+                      if (record.unresolved &&
+                          record.campaignId == widget.campaign.id &&
+                          record.tokenId == widget.campaign.tokenId)
+                        TextButton(
+                          onPressed:
+                              _busy
+                                  ? null
+                                  : () => setState(() {
+                                    _asset = record.asset;
+                                    _txHash.text = record.txHash;
+                                    _observation = null;
+                                    _evidencePrepared = false;
+                                    _acknowledgeConfirmed = false;
+                                  }),
+                          child: const Text(
+                            'Use original funding hash for inspection',
+                          ),
+                        ),
+                      const Divider(),
+                    ],
+                  ),
+              ],
+            ),
           if (_recoveryRecords != null)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,

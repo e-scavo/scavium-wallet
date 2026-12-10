@@ -17,6 +17,7 @@ import 'package:scavium_wallet/features/blockchain/domain/scavium_rpc_status.dar
 import 'package:scavium_wallet/features/blockchain/domain/transaction_send_result.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_transfer.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/signing/domain/signing_mode.dart';
@@ -54,6 +55,8 @@ class ScaviumRpcService {
   int _activeRpcIndex = 0;
   bool _hydrated = false;
   bool _contractDeploymentInFlight = false;
+  bool _fundingTransferInFlight = false;
+  bool _writeInFlight = false;
   final Map<String, int> _cooldownUntilEpochMsByUrl = {};
 
   DateTime? _lastSwitchAt;
@@ -351,26 +354,35 @@ class ScaviumRpcService {
   }
 
   Future<T> _executeWriteOnActiveRpc<T>(
-    Future<T> Function(Web3Client web3) action,
-  ) async {
-    await _ensureHydrated();
-
-    final failedIndex = _activeRpcIndex;
-    final rpcUrl = _activeRpcUrlSync();
-    final web3 = _web3ForUrl(rpcUrl);
-
+    Future<T> Function(Web3Client web3) action, {
+    bool funding = false,
+  }) async {
+    if (_writeInFlight || (_fundingTransferInFlight && !funding)) {
+      throw StateError('Another wallet write is in flight');
+    }
+    _writeInFlight = true;
     try {
-      final result = await action(web3);
-      _clearRpcCooldownByIndex(failedIndex);
-      await _persistState();
-      return result;
-    } catch (error) {
-      if (_isRetryableRpcError(error)) {
-        await _advanceRpcIndexAfterFailure(failedIndex);
+      await _ensureHydrated();
+
+      final failedIndex = _activeRpcIndex;
+      final rpcUrl = _activeRpcUrlSync();
+      final web3 = _web3ForUrl(rpcUrl);
+
+      try {
+        final result = await action(web3);
+        _clearRpcCooldownByIndex(failedIndex);
+        await _persistState();
+        return result;
+      } catch (error) {
+        if (_isRetryableRpcError(error)) {
+          await _advanceRpcIndexAfterFailure(failedIndex);
+        }
+        rethrow;
+      } finally {
+        web3.dispose();
       }
-      rethrow;
     } finally {
-      web3.dispose();
+      _writeInFlight = false;
     }
   }
 
@@ -936,6 +948,188 @@ class ScaviumRpcService {
     return quote;
   }
 
+  /// Sign exactly the reviewed transfer and submit at most once on a single
+  /// chain-checked RPC. Acknowledged persistent hash MUST precede any write.
+  /// No automatic retry, replacement, rebroadcast or receipt polling.
+  Future<String> broadcastFaucetFunding({
+    required FaucetFundingTransferIntent intent,
+    required Future<FaucetDepositPolicy> Function() renewPolicy,
+    required Future<void> Function(FaucetFundingTransferRecord) onSignedReady,
+    required void Function() assertCurrent,
+  }) async {
+    if (!faucetFundingTransferEnabled ||
+        AppConfig.current.chainId != 1987374788 ||
+        intent.chainId != AppConfig.current.chainId ||
+        _fundingTransferInFlight ||
+        _writeInFlight ||
+        _contractDeploymentInFlight) {
+      throw StateError(
+        'Funding broadcast is unavailable or another write is in flight',
+      );
+    }
+    _fundingTransferInFlight = true;
+    try {
+      final q = intent.quote;
+      final sender = EthereumAddress.fromHex(q.owner);
+      final receiver = EthereumAddress.fromHex(q.recipient);
+      final contract = _erc20Contract(intent.contractAddress);
+      final isToken = q.asset == 'erc20';
+      final data =
+          isToken
+              ? contract.function('transfer').encodeCall([
+                receiver,
+                q.amountWei,
+              ])
+              : Uint8List(0);
+      final to = isToken ? contract.address : receiver;
+      final value = EtherAmount.inWei(isToken ? BigInt.zero : q.amountWei);
+
+      Future<void> checkAccount() async {
+        final profile = await walletRepository.loadWalletProfile();
+        if (profile == null ||
+            profile.activeAccount.address.toLowerCase() !=
+                q.owner.toLowerCase()) {
+          throw StateError('Active owner changed before funding write');
+        }
+        assertCurrent();
+      }
+
+      intent.validate(DateTime.now().toUtc());
+      assertCurrent();
+      await _ensureHydrated();
+      final rpcUrl = _activeRpcUrlSync();
+      return await _executeWriteOnActiveRpc((web3) async {
+        Future<void> checkChainAndAccount() async {
+          if (_activeRpcUrlSync() != rpcUrl ||
+              await web3.getChainId() != BigInt.from(intent.chainId)) {
+            throw StateError('Funding RPC or chain changed');
+          }
+          await checkAccount();
+        }
+
+        Future<int> checkNonce() async {
+          final pending = await web3.getTransactionCount(
+            sender,
+            atBlock: const BlockNum.pending(),
+          );
+          final latest = await web3.getTransactionCount(sender);
+          if (pending < 0 || pending != latest) {
+            throw StateError(
+              'Pending owner transactions must be reconciled first',
+            );
+          }
+          return pending;
+        }
+
+        Future<void> checkFundsAndFee() async {
+          final price = (await web3.getGasPrice()).getInWei;
+          if (price <= BigInt.zero ||
+              price > q.gasPriceWei ||
+              (await web3.getBalance(sender)).getInWei <
+                  q.feeWei + value.getInWei) {
+            throw StateError(
+              'Funding fee or native balance changed; review again',
+            );
+          }
+          if (isToken) {
+            final balance = await web3.call(
+              contract: contract,
+              function: contract.function('balanceOf'),
+              params: [sender],
+            );
+            if ((balance.single as BigInt) < q.amountWei) {
+              throw StateError('Insufficient ERC-20 funding balance');
+            }
+            // A token returning false is not a successful direct transfer.
+            final result = await web3.call(
+              sender: sender,
+              contract: contract,
+              function: contract.function('transfer'),
+              params: [receiver, q.amountWei],
+            );
+            if (result.length != 1 || result.single != true) {
+              throw StateError('ERC-20 transfer simulation did not succeed');
+            }
+          }
+          final gas = await web3.estimateGas(
+            sender: sender,
+            to: to,
+            value: value,
+            data: data,
+            gasPrice: EtherAmount.inWei(q.gasPriceWei),
+          );
+          if (gas <= BigInt.zero || gas > q.gasLimit) {
+            throw StateError(
+              'Funding gas limit changed; prepare another quote',
+            );
+          }
+        }
+
+        await checkChainAndAccount();
+        final firstPolicy = await renewPolicy();
+        intent.requireRenewedPolicy(firstPolicy, DateTime.now().toUtc());
+        await checkFundsAndFee();
+        final nonce = await checkNonce();
+        final credentials =
+            await walletRepository.credentialsForActiveAccount();
+        if (credentials.address.hex.toLowerCase() != q.owner.toLowerCase()) {
+          throw StateError('Funding signer differs from owner');
+        }
+        await checkChainAndAccount();
+        intent.requireRenewedPolicy(firstPolicy, DateTime.now().toUtc());
+        assertCurrent();
+        final signed = await web3.signTransaction(
+          credentials,
+          Transaction(
+            from: sender,
+            to: to,
+            value: value,
+            data: data,
+            nonce: nonce,
+            gasPrice: EtherAmount.inWei(q.gasPriceWei),
+            maxGas: q.gasLimit.toInt(),
+          ),
+          chainId: intent.chainId,
+          fetchChainIdFromNetworkId: false,
+        );
+        final hash = '0x${bytesToHex(keccak256(signed))}';
+        // Re-read authenticated instruction and exact funding shortfall AFTER
+        // signing, BEFORE the journal and the only possible broadcast.
+        final latestPolicy = await renewPolicy();
+        intent.requireRenewedPolicy(latestPolicy, DateTime.now().toUtc());
+        await checkFundsAndFee();
+        await checkChainAndAccount();
+        if (await checkNonce() != nonce) {
+          throw StateError('Owner nonce changed before broadcast');
+        }
+        assertCurrent();
+        final record = FaucetFundingTransferRecord.signed(
+          intent,
+          hash,
+          nonce,
+          latestPolicy,
+        );
+        await onSignedReady(record);
+        // A storage/lock/account/nonce/policy failure here MUST NOT send.
+        await checkChainAndAccount();
+        if (await checkNonce() != nonce || _activeRpcUrlSync() != rpcUrl) {
+          throw StateError('Owner nonce or RPC changed after journal write');
+        }
+        intent.requireRenewedPolicy(latestPolicy, DateTime.now().toUtc());
+        assertCurrent();
+        final returned = await web3.sendRawTransaction(signed);
+        if (returned.toLowerCase() != hash.toLowerCase()) {
+          throw StateError(
+            'RPC returned a different hash; reconcile original hash',
+          );
+        }
+        return hash;
+      }, funding: true);
+    } finally {
+      _fundingTransferInFlight = false;
+    }
+  }
+
   /// Read an existing transfer from the chain. Never broadcasts, and never
   /// considers a decoded destination to be an authorized Faucet address.
   Future<FaucetFundingObservation> observeFaucetFundingTransfer({
@@ -1045,7 +1239,7 @@ class ScaviumRpcService {
     required Uint8List creationPayload,
     required Future<void> Function(String txHash) onSignedTransactionReady,
   }) async {
-    if (_contractDeploymentInFlight) {
+    if (_contractDeploymentInFlight || _fundingTransferInFlight) {
       throw StateError('Another contract deployment is in flight');
     }
     if (!quote.isFreshAt(DateTime.now().toUtc()) ||
@@ -1077,7 +1271,7 @@ class ScaviumRpcService {
       if (signer.hex.toLowerCase() != quote.sender.toLowerCase()) {
         throw StateError('Signing credentials do not match preview account');
       }
-      return _executeWriteOnActiveRpc((web3) async {
+      return await _executeWriteOnActiveRpc((web3) async {
         if (_activeRpcUrlSync() != quote.rpcUrl ||
             await web3.getChainId() != BigInt.from(quote.chainId)) {
           throw StateError('RPC or chain changed since preview');

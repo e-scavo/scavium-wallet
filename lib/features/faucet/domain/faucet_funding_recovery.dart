@@ -30,6 +30,7 @@ class FaucetFundingObservation {
   final String? observedRecipient;
   final BigInt? amountWei;
   final int confirmations;
+  final int? observedNonce;
   final bool verifiedDestination;
 
   const FaucetFundingObservation({
@@ -40,6 +41,7 @@ class FaucetFundingObservation {
     this.observedRecipient,
     this.amountWei,
     this.confirmations = 0,
+    this.observedNonce,
     this.verifiedDestination = false,
   });
 
@@ -53,6 +55,7 @@ class FaucetFundingObservation {
         !validOwnerResourceId(tokenId) ||
         !validOwnerAddress(contractAddress) ||
         confirmations < 0 ||
+        (observedNonce != null && observedNonce! < 0) ||
         (confirmed &&
             (!validOwnerAddress(observedRecipient ?? '') ||
                 amount == null ||
@@ -61,6 +64,7 @@ class FaucetFundingObservation {
         (!confirmed &&
             (observedRecipient != null ||
                 amount != null ||
+                observedNonce != null ||
                 verifiedDestination))) {
       throw const FaucetException('Invalid local deposit observation');
     }
@@ -217,7 +221,8 @@ class FaucetFundingObservation {
       observedRecipient: recipient,
       amountWei: amount,
       confirmations: head - height + 1,
-      // 6563 exposes no verified destination or confirmation policy.
+      observedNonce: transaction.nonce,
+      // Observation alone does not authorize the destination.
       verifiedDestination: false,
     )..validate();
   }

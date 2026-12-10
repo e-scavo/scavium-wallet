@@ -226,3 +226,22 @@ Strict original delivery verification (on pristine extracted ZIP with all prior 
 Local normalized checks must distinguish PASS EXACT and PASS EOL; both satisfy text content acceptance, neither changes files. For historical impl19 on the original snapshot only:
 `python tool/verify_delivery_manifest.py docs/phase10_impl19_delivery_manifest.json`.
 Do not rerun historic hash manifests against legitimate later source changes.
+
+## Phase 10 impl21 candidate — local validation before acceptance
+
+```powershell
+python tool/verify_phase10_impl21_contract.py --check-delivery
+python test/features/faucet/test_verify_delivery_manifest.py
+flutter analyze
+flutter test test/features/faucet
+# MOCK RPC ONLY; the new code remains disabled in the normal application:
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=true test/features/faucet/faucet_funding_transfer_test.dart
+flutter run -d windows
+```
+
+The transfer opt-in is for isolated mock validation in this candidate. Do not
+launch a live app with that opt-in or authorize any actual transaction/credit.
+Normal Wallet still has the two existing default-true flags; use no defines.
+Validate the newline correction and saved journal UI with read-only actions.
+Original impl21 ZIP must pass `--check-delivery --strict`. Use normalized
+verification on Windows and do not rehash historical manifests.

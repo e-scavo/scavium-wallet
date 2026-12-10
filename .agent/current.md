@@ -135,3 +135,24 @@ Base Wallet impl17.1, Faucet DEV 6563.1, TESTNET binary 6563 operator-confirmed.
 ## Phase 10 impl19 — safe claims and guided funding
 
 Base: operator impl18 (restored documentation), Faucet DEV 6563.1 / TESTNET 6563 (operator evidence, not revalidated live). Explicit asset selection and reviewed claims; no implicit native fallback. Compact campaign list and finance detail, exact targets, owner balance reads, canonical deposit observation and persistent local recovery journal. No trusted destination/confirmation policy is supplied by 6563, so production transfer and registration remain locked even with the registration flag. No live operations. See `.agent/step10.19.0.md`, `docs/phase10_impl19_handoff.md`, `docs/phase10_impl19_audit.md` and `docs/phase10_impl19_faucet_handoff.md`.
+
+## Phase 10 impl20 acceptance / impl21 candidate — guided funding
+
+Operator Windows impl20: 26/26 delivery (19 exact + 7 EOL), 10/10
+structural checks, 8/8 Python, Flutter Analyze clean and 123/123 focused
+tests. TESTNET 6564: signed funding policy and separate ERC20/SCV quotes
+accepted operationally; public SCTEST1/sctest1-pilot-1 compatibility
+displayed campaign_disabled and disabled Review Faucet claim. The final
+compatibility GET server-log correlation remains outstanding. No funds moved.
+The exact operator impl20 ZIP is the new base.
+
+impl21 adds a separately reviewed direct ERC20/SCV transfer candidate with
+persistent signed hash before one broadcast, policy/shortfall checks before
+and after signing, single RPC write gate and recovery linkage to the existing
+deposit journal. It corrects literal escaped newline display. Transfer
+broadcast defaults OFF in this candidate; no real opt-in authorized.
+Both existing funding flags remain default true. The supplied SDK fragments
+failed their size/hash checks in this session, so Dart/Flutter validation of
+the new implementation is still required. Do not treat this as a closed
+financial milestone or authorize TESTNET writes. See `.agent/step10.21.0.md`
+and `docs/phase10_impl21_handoff.md`.

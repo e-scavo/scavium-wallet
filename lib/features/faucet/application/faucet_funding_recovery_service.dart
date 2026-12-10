@@ -133,6 +133,7 @@ class ReadOnlyFaucetFundingRecoveryService
       observedRecipient: observation.observedRecipient,
       amountWei: observation.amountWei,
       confirmations: observation.confirmations,
+      observedNonce: observation.observedNonce,
       verifiedDestination: true,
     )..validate();
   }
