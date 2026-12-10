@@ -3,5 +3,8 @@
 // }
 {
   "dart.flutterSdkPath": ".fvm/flutter_sdk",
-  "files.eol": "\n"
+  "files.eol": "\n",
+  "python.analysis.extraPaths": [
+    "./tool"
+  ]
 }

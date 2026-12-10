@@ -264,3 +264,16 @@ Do not authorize/send, register, activate or claim without separate approval.
 Optional override: `flutter run -d windows --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false`.
 No mandatory defines for the three funding features. Strict SHA256 checks
 are for the original delivery; historical manifests remain immutable.
+
+## Phase 10 impl21.2 — regression validation
+
+```powershell
+python tool/verify_phase10_impl21_2_contract.py --check-delivery
+flutter analyze
+flutter test test/features/faucet
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart
+```
+
+Both modes run the panel regression; transfer and claim tests use mocks.
+Normal Wallet remains default-on; no real mutation is authorized.
+Do not run prior delivery manifests on intentionally modified later files.

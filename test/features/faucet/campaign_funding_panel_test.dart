@@ -9,6 +9,7 @@ import 'package:scavium_wallet/features/faucet/application/faucet_owner_reposito
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
 import 'faucet_campaign_funding_test.dart' as fixtures;
+import 'package:scavium_wallet/features/faucet/domain/faucet_funding_transfer.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_panel.dart';
 
@@ -163,13 +164,27 @@ void main() {
   );
 
   testWidgets(
-    'finance panel enables read-only refresh by default without automatic requests',
+    'finance panel allows manual refresh and respects the transfer switch without automatic requests',
     (tester) async {
       expect(fundingApi6562Deployed, isTrue);
-      // The flag is optional; no evidence or policy still blocks registration.
+      // Availability of the transfer feature is not authorization to send.
+      var requests = 0;
+      final mock = MockClient((request) async {
+        requests++;
+        throw StateError('Unexpected automatic request: ${request.method}');
+      });
+      final signer = fixtures.FakeProofSigner();
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            faucetOwnerRepositoryProvider.overrideWithValue(
+              fixtures.repository(mock, signer),
+            ),
+            faucetClientProvider.overrideWithValue(
+              FaucetClient(client: mock, baseUrl: 'https://faucet.example'),
+            ),
+          ],
+          child: const MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
                 child: CampaignFundingPanel(
@@ -195,9 +210,23 @@ void main() {
       );
       expect(refresh.onPressed, isNotNull);
       expect(
-        find.textContaining('Transfer preparation is read-only'),
-        findsOneWidget,
+        find.textContaining('Prepare a quote, then separately authorize'),
+        faucetFundingTransferEnabled ? findsOneWidget : findsNothing,
       );
+      expect(
+        find.textContaining('Transfer preparation is read-only'),
+        faucetFundingTransferEnabled ? findsNothing : findsOneWidget,
+      );
+      for (final label in [
+        'Prepare ERC-20 funding quote',
+        'Prepare SCV funding quote',
+      ]) {
+        final quote = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, label),
+        );
+        expect(quote.onPressed, isNull);
+      }
+      expect(find.text('Review and send funding transfer'), findsNothing);
       expect(
         find.text('Register verified deposit with Faucet'),
         findsOneWidget,
@@ -209,6 +238,8 @@ void main() {
         ),
       );
       expect(register.onPressed, isNull);
+      expect(requests, 0);
+      expect(signer.signs, 0);
     },
   );
 

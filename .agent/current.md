@@ -177,3 +177,20 @@ activation and claim. None is authorized by this source change.
 Use `.agent/step10.21.1.md`, `docs/phase10_impl21_1_handoff.md` and the new
 verifier for this cut. The pinned SDK resources are incomplete here;
 Dart/Flutter checks on this subiteration remain pending local validation.
+
+## Phase 10 impl21.2 — funding panel regression correction
+
+Operator impl21.1: structural 15/15, delivery 12/12 (9 exact, 3 EOL),
+Python 5/5 + 8/8, Flutter Analyze clean, Faucet focused 140 passed and one
+failed. Explicit transfer OFF: 23/23. The failure is an obsolete assertion
+of the OFF-only presentation in campaign_funding_panel_test.dart, not a
+reported sender failure. Base: `scavium-wallet-impl21.1.implementado.zip`
+SHA256 `70761f95e20289265c8a74ca60e8aab12037c8cdef68d2c0a5df5d5fa93aa728`.
+
+impl21.2 changes only that Dart test, plus delivery verification and
+documentation. Both flag modes assert correct presentation, manual refresh,
+no unverified quote, no send or registration without evidence, and zero
+automatic HTTP requests/signatures on opening the panel. No production Dart
+changes; all three flags retain default true. No real transfer, credit,
+activation or claim authorized. See `.agent/step10.21.2.md` and
+`docs/phase10_impl21_2_handoff.md`.

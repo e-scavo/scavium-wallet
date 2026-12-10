@@ -103,3 +103,12 @@ Report:
   checks. Add positive and negative regression fixtures. Static checks do not
   certify Dart syntax or runtime behavior. Never relax the exact/EOL SHA256
   verifier to ignore arbitrary whitespace, punctuation or semantic changes.
+
+## Feature-default transitions
+
+When changing a feature switch default, search existing tests and UI text
+assertions for the old state; update the affected regressions to check
+both default and explicit override. Run the affected focal suite with
+the new default and the affected override tests before declaring acceptance.
+A clean analyzer or structural verifier does not replace widget tests.
+Do not change production behavior to satisfy obsolete test text.
