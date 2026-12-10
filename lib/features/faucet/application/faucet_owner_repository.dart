@@ -113,7 +113,7 @@ class FaucetOwnerRepository {
   /// Private API for a future, explicitly authorized funding acceptance.
   /// Does not broadcast a transfer and must not be used by the UI before
   /// TESTNET backend deployment and separate operator authorization.
-  Future<FaucetCampaignFunding> registerConfirmedFundingDeposit(
+  Future<FaucetFundingDepositResult> registerConfirmedFundingDeposit(
     FaucetFundingDepositRequest request,
   ) async {
     request.validate(); // Reject invalid evidence before burning challenge.

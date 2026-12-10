@@ -217,6 +217,95 @@ class FaucetCampaignFunding {
       status == 'funded' && solvent && affordableClaims > BigInt.zero;
 }
 
+/// Exact, informational funding targets for the full campaign budget.
+/// Mirrors Faucet 6562/6563 activation preflight: total credited token
+/// >= budget, total credited gas >= ceil(budget / per claim) * current quote.
+/// This is NOT a transfer instruction, live balance check or activation permit.
+class FaucetCampaignFundingPlan {
+  final BigInt budgetWei;
+  final BigInt fullBudgetClaimSlots;
+  final BigInt tokenCreditShortfallWei;
+  final BigInt? fullBudgetGasTargetWei;
+  final BigInt? gasCreditShortfallWei;
+
+  const FaucetCampaignFundingPlan._({
+    required this.budgetWei,
+    required this.fullBudgetClaimSlots,
+    required this.tokenCreditShortfallWei,
+    required this.fullBudgetGasTargetWei,
+    required this.gasCreditShortfallWei,
+  });
+
+  static FaucetCampaignFundingPlan? fromSnapshot(FaucetCampaignFunding f) {
+    if (f.budgetWei <= BigInt.zero ||
+        f.perClaimWei <= BigInt.zero ||
+        f.status == 'credited_chain_snapshot_pending') {
+      return null;
+    }
+    final slots = (f.budgetWei + f.perClaimWei - BigInt.one) ~/ f.perClaimWei;
+    final quote = f.nextClaimGasCeilingWei;
+    final target = quote == null || quote <= BigInt.zero ? null : slots * quote;
+    // An unrepresentable target is not a valid single uint256 deposit amount.
+    final gasTarget = target != null && target.bitLength <= 256 ? target : null;
+    BigInt shortfall(BigInt required, BigInt credited) =>
+        required > credited ? required - credited : BigInt.zero;
+    return FaucetCampaignFundingPlan._(
+      budgetWei: f.budgetWei,
+      fullBudgetClaimSlots: slots,
+      tokenCreditShortfallWei: shortfall(f.budgetWei, f.tokenCreditedWei),
+      fullBudgetGasTargetWei: gasTarget,
+      gasCreditShortfallWei:
+          gasTarget == null ? null : shortfall(gasTarget, f.gasCreditedWei),
+    );
+  }
+}
+
+/// HTTP 201 acknowledgement from the deposit endpoint, not a transfer receipt.
+/// 6563 can commit credit and then fail both live and ledger snapshot reads.
+/// In that specific case the identity/status is sufficient to stop resubmission,
+/// but no fabricated financial balance may be displayed.
+class FaucetFundingDepositResult {
+  final String campaignId;
+  final String tokenId;
+  final String status;
+  final FaucetCampaignFunding? snapshot;
+
+  const FaucetFundingDepositResult._(
+    this.campaignId,
+    this.tokenId,
+    this.status,
+    this.snapshot,
+  );
+
+  factory FaucetFundingDepositResult.fromCreatedResponse(
+    Map<String, dynamic> json,
+    String expectedCampaignId,
+  ) {
+    final campaignId = json['campaign_id'];
+    final tokenId = json['token_id'];
+    final status = json['status'];
+    if (campaignId is! String ||
+        campaignId != expectedCampaignId ||
+        !validOwnerResourceId(campaignId) ||
+        tokenId is! String ||
+        !validOwnerResourceId(tokenId) ||
+        status is! String ||
+        !FaucetCampaignFunding.supportedStatuses.contains(status)) {
+      throw const FaucetInvalidResponseError(
+        'Funding credit campaign identity mismatch',
+      );
+    }
+    FaucetCampaignFunding? snapshot;
+    try {
+      snapshot = FaucetCampaignFunding.fromJson(json);
+    } on FaucetInvalidResponseError {
+      if (status != 'credited_chain_snapshot_pending') rethrow;
+      // Preserve the explicit committed acknowledgement, not any partial figures.
+    }
+    return FaucetFundingDepositResult._(campaignId, tokenId, status, snapshot);
+  }
+}
+
 /// Evidence for a *previously confirmed* deposit. This call does not transfer
 /// tokens or native SCV. The backend derives the credit from canonical chain.
 class FaucetFundingDepositRequest {

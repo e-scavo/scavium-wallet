@@ -182,7 +182,7 @@ class FaucetClient {
   /// Register an already-confirmed direct owner deposit (not a transfer).
   /// Never retry automatically after timeout/503/unknown outcome. A 201 may
   /// contain credited_chain_snapshot_pending: the ledger is committed.
-  Future<FaucetCampaignFunding> registerOwnerCampaignFundingDeposit(
+  Future<FaucetFundingDepositResult> registerOwnerCampaignFundingDeposit(
     FaucetFundingDepositRequest request,
     FaucetWalletProof proof,
   ) async {
@@ -196,13 +196,10 @@ class FaucetClient {
       body,
       expectedStatuses: const {201},
     );
-    final snapshot = FaucetCampaignFunding.fromJson(json);
-    if (snapshot.campaignId != request.campaignId) {
-      throw const FaucetInvalidResponseError(
-        'Funding credit campaign identity mismatch',
-      );
-    }
-    return snapshot;
+    return FaucetFundingDepositResult.fromCreatedResponse(
+      json,
+      request.campaignId,
+    );
   }
 
   Future<Map<String, dynamic>> _getJson(

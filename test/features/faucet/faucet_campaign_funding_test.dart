@@ -81,6 +81,162 @@ FaucetOwnerRepository repository(MockClient mock, FakeProofSigner signer) {
 }
 
 void main() {
+  test('full-budget plan matches pilot gas and token thresholds exactly', () {
+    final raw =
+        fundingSnapshot()
+          ..['next_claim_gas_ceiling_wei'] = '300000000'
+          ..['current_gas_price_wei'] = '1000'
+          ..['distributor_token_balance_wei'] = '9999999999999999999999'
+          ..['distributor_native_balance_wei'] = '9999999999999999999999';
+    final plan =
+        FaucetCampaignFundingPlan.fromSnapshot(
+          FaucetCampaignFunding.fromJson(raw),
+        )!;
+    expect(plan.fullBudgetClaimSlots, BigInt.from(2));
+    expect(plan.tokenCreditShortfallWei, BigInt.parse('2000000000000000000'));
+    expect(plan.fullBudgetGasTargetWei, BigInt.parse('600000000'));
+    expect(plan.gasCreditShortfallWei, BigInt.parse('600000000'));
+    expect(
+      FaucetCampaignFunding.formatUnits(plan.gasCreditShortfallWei!, 18),
+      '0.0000000006',
+    );
+  });
+
+  test(
+    'plan rounds up gas slots and uses cumulative credit, not available or global funds',
+    () {
+      final raw =
+          fundingSnapshot()
+            ..['budget_wei'] = '2000000000000000001'
+            ..['token_credited_wei'] = '1000000000000000000'
+            ..['token_spent_wei'] = '1000000000000000000'
+            ..['gas_credited_wei'] = '400000000'
+            ..['gas_spent_wei'] = '400000000'
+            ..['next_claim_gas_ceiling_wei'] = '300000000';
+      final plan =
+          FaucetCampaignFundingPlan.fromSnapshot(
+            FaucetCampaignFunding.fromJson(raw),
+          )!;
+      expect(plan.fullBudgetClaimSlots, BigInt.from(3));
+      expect(plan.tokenCreditShortfallWei, BigInt.parse('1000000000000000001'));
+      expect(plan.fullBudgetGasTargetWei, BigInt.parse('900000000'));
+      expect(plan.gasCreditShortfallWei, BigInt.parse('500000000'));
+    },
+  );
+
+  test(
+    'plan never invents gas quote or negative top-up; incomplete and overflow targets fail closed',
+    () {
+      final raw =
+          fundingSnapshot()
+            ..['token_credited_wei'] = '3000000000000000000'
+            ..remove('next_claim_gas_ceiling_wei');
+      final plan =
+          FaucetCampaignFundingPlan.fromSnapshot(
+            FaucetCampaignFunding.fromJson(raw),
+          )!;
+      expect(plan.tokenCreditShortfallWei, BigInt.zero);
+      expect(plan.gasCreditShortfallWei, isNull);
+      raw['next_claim_gas_ceiling_wei'] =
+          ((BigInt.one << 256) - BigInt.one).toString();
+      expect(
+        FaucetCampaignFundingPlan.fromSnapshot(
+          FaucetCampaignFunding.fromJson(raw),
+        )!.fullBudgetGasTargetWei,
+        isNull,
+      );
+      raw['budget_wei'] = '0';
+      expect(
+        FaucetCampaignFundingPlan.fromSnapshot(
+          FaucetCampaignFunding.fromJson(raw),
+        ),
+        isNull,
+      );
+      expect(
+        FaucetCampaignFundingPlan.fromSnapshot(
+          FaucetCampaignFunding.fromJson(
+            fundingSnapshot(status: 'credited_chain_snapshot_pending'),
+          ),
+        ),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'POST 201 committed credit with missing ledger is acknowledged, without fake balances or replay',
+    () async {
+      final signer = FakeProofSigner();
+      var posts = 0;
+      final partial =
+          fundingSnapshot(status: 'credited_chain_snapshot_pending')
+            ..remove('next_claim_gas_ceiling_wei')
+            ..remove('current_gas_price_wei')
+            ..remove('distributor_token_balance_wei')
+            ..remove('distributor_native_balance_wei');
+      for (final key in partial.keys.toList()) {
+        if (key.endsWith('_wei')) partial[key] = '';
+      }
+      final repo = repository(
+        MockClient((request) async {
+          if (request.url.path == '/api/v1/wallet/challenge') {
+            return challenge(1);
+          }
+          posts++;
+          expect(request.method, 'POST');
+          return http.Response(jsonEncode(partial), 201);
+        }),
+        signer,
+      );
+      final result = await repo.registerConfirmedFundingDeposit(
+        const FaucetFundingDepositRequest(
+          ownerAddress: owner,
+          campaignId: contractId,
+          asset: 'erc20',
+          txHash:
+              '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        ),
+      );
+      expect(result.status, 'credited_chain_snapshot_pending');
+      expect(result.campaignId, contractId);
+      expect(result.tokenId, 'sctest1');
+      expect(result.snapshot, isNull);
+      expect(posts, 1);
+      expect(signer.signs, 1);
+      // Only the POST acknowledgement may tolerate absent amounts.
+      expect(
+        () => FaucetCampaignFunding.fromJson(partial),
+        throwsA(isA<FaucetInvalidResponseError>()),
+      );
+    },
+  );
+
+  test(
+    'partial 201 cannot acknowledge a different campaign or ordinary malformed snapshot',
+    () {
+      final raw = fundingSnapshot(status: 'credited_chain_snapshot_pending')
+        ..['budget_wei'] = '';
+      expect(
+        () => FaucetFundingDepositResult.fromCreatedResponse(
+          raw,
+          'another-campaign',
+        ),
+        throwsA(isA<FaucetInvalidResponseError>()),
+      );
+      raw['status'] = 'funded';
+      expect(
+        () => FaucetFundingDepositResult.fromCreatedResponse(raw, contractId),
+        throwsA(isA<FaucetInvalidResponseError>()),
+      );
+      raw['status'] = 'credited_chain_snapshot_pending';
+      raw['token_id'] = '../admin';
+      expect(
+        () => FaucetFundingDepositResult.fromCreatedResponse(raw, contractId),
+        throwsA(isA<FaucetInvalidResponseError>()),
+      );
+    },
+  );
+
   test(
     'unfunded campaign shows exact zero owner credits, never global credit',
     () {

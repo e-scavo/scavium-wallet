@@ -1,0 +1,103 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "18",
+  "base": "impl17.1 full operator zip",
+  "base_sha256": "f6c412542cf0347ad0171db10c9feb738accac081d53a8fdad46eef3624b8ae6",
+  "faucet_reference": "6563.1 (independent)",
+  "faucet_reference_sha256": "477d941e011040cd9980e279b5c70258f4b7cf6b608f1804f0d4f7aefe84fcf7",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "sha256": "a96b4d8dae8b6cd4d32ec020d4ee18ff8540ce8552d551fe8ee7dc8cbd2affbd",
+      "action": "modified"
+    },
+    {
+      "path": ".agent/current.md",
+      "sha256": "2ce62b109ef112ae31a5e84a5ea44c7c8600819042457013a6bb5d25a637ea37",
+      "action": "modified"
+    },
+    {
+      "path": ".agent/step10.18.0.md",
+      "sha256": "2c9730d46a33c49e025f2c2ecd961001d0785ca60b3f027f776b98e864c719d7",
+      "action": "added"
+    },
+    {
+      "path": "docs/phase10_impl18_funding_preparation_handoff.md",
+      "sha256": "f59c882481188900b9b958875a81c0fbb4b5360b399ee1091eeff17348dcdf43",
+      "action": "added"
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_owner_repository.dart",
+      "sha256": "e869f5ae45974895b2c722fad70b4bfc892bc98fd278382e2ea1116323e0b8ec",
+      "action": "modified"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_client.dart",
+      "sha256": "4b101e23ab65a17f16d9afd7b345b7a779c8d6ff4502a3c4bb6e362d44e7ff66",
+      "action": "modified"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_campaign_funding.dart",
+      "sha256": "35ab75943bb21af8c1d92cb820dea68f33ed430bdcb16a7953ff6a652acbbbcb",
+      "action": "modified"
+    },
+    {
+      "path": "lib/features/faucet/presentation/campaign_funding_panel.dart",
+      "sha256": "cce91382a656a85868d30289b768569bc040bc549788e4669a3f20d5158d8dc5",
+      "action": "modified"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_deposit_gate_test.dart",
+      "sha256": "d51fd0e235db35883ede86c3873a010ee20dc492f7b790a1c9655ef99e0cf0a9",
+      "action": "added"
+    },
+    {
+      "path": "test/features/faucet/campaign_funding_panel_test.dart",
+      "sha256": "f11c12c6a77fba8975d940abf3a219bf64ac646e52a731e364749e5793375003",
+      "action": "modified"
+    },
+    {
+      "path": "test/features/faucet/faucet_campaign_funding_test.dart",
+      "sha256": "b748cfee29bf6a6b6696f75d7fd0ef3660990b6f186dac8f38d78648ecadebb0",
+      "action": "modified"
+    },
+    {
+      "path": "tool/verify_phase10_impl18_contract.py",
+      "sha256": "4ed4bdac1f5434c72553f8f03247b7ad2c2d78688977700928afb8500a17337d",
+      "action": "added"
+    }
+  ],
+  "integrity": {
+    "base_files": 649,
+    "base_unchanged_files": 641,
+    "modified_files": 8,
+    "new_files_excluding_manifest": 4,
+    "removed_files": 0,
+    "dependency_files_unchanged": true
+  },
+  "validation": {
+    "offline_resources": "7/7 unchanged, original pins matched",
+    "init_exit": 0,
+    "flutter": "3.41.5 stable",
+    "dart": "3.11.3 Linux x64",
+    "network": "isolated namespaces, tests with loopback only",
+    "base_analyzers": "3/3 exit 0",
+    "final_analyzers": "3/3 exit 0",
+    "flutter_focused_tests": "40/40 exit 0",
+    "flutter_mock_only_optin_test": "1/1 exit 0",
+    "static": "24/24 PASS, historical impl17 and impl17.1 pass",
+    "full_suite": "not executed",
+    "testnet_acceptance": "not executed in this cut"
+  },
+  "safety": {
+    "default_signed_read_enabled": true,
+    "default_deposit_registration_enabled": false,
+    "real_transfers": 0,
+    "real_deposit_posts": 0,
+    "real_activations": 0,
+    "real_claims": 0,
+    "faucet_modified": false,
+    "shared_resources_modified": false
+  }
+}

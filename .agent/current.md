@@ -120,3 +120,7 @@ transfers, activation and claims stay disabled/not part of this acceptance.
 
 No Faucet source modifications. No live operations performed. Consult
 `.agent/step10.17.1.md` and `docs/phase10_impl17_1_readonly_default_handoff.md`.
+
+## Phase 10 impl18 — full-budget funding preparation (2026-12-09)
+
+Base Wallet impl17.1, Faucet DEV 6563.1, TESTNET binary 6563 operator-confirmed. Offline v1.0 continuity between chats accepted: clean official initialization, original SHA256 checks, isolated Dart/Flutter analyses exit 0. impl18 shows exact cumulative-credit targets based on live quote and handles a committed POST 201 with missing post-commit snapshot without fake balances or replay. Default read on / real deposits off; no transfer, activation or claim. See `.agent/step10.18.0.md` and `docs/phase10_impl18_funding_preparation_handoff.md`. Pending real 6563 read and negative owner acceptance, then separately approved funding and distribution. On integrity discrepancy recheck large resources reasonably before replacement; never bypass SHA256 or use partial SDK.

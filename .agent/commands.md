@@ -176,3 +176,16 @@ flutter test test/features/faucet/campaign_funding_panel_test.dart test/features
 python tool/verify_phase10_impl17_contract.py
 python tool/verify_phase10_impl17_1_contract.py
 ```
+
+## Phase 10 impl18 — exact funding preparation and acknowledgement
+
+```powershell
+flutter analyze
+flutter test test/features/faucet/faucet_campaign_funding_test.dart test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/campaign_funding_deposit_gate_test.dart test/features/faucet/faucet_owner_integration_test.dart test/features/faucet/faucet_campaign_exact_budget_test.dart
+# Only the isolated mock test, never a live Wallet launch with this flag:
+flutter test --dart-define=FAUCET_FUNDING_DEPOSIT_REGISTRATION_ENABLED=true test/features/faucet/campaign_funding_deposit_gate_test.dart
+python tool/verify_phase10_impl18_contract.py --check-delivery
+flutter run -d windows
+```
+
+In TESTNET 6563, My campaigns -> Funding details -> Refresh funding a few times. Verify exact budget, targets, zero attributed deposits and disabled campaign. Never send deposits, activate or claim without separate authorization. See `docs/phase10_impl18_funding_preparation_handoff.md`.

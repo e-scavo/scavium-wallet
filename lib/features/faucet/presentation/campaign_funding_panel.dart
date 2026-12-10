@@ -48,6 +48,9 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
   bool _expanded = false;
   bool _busy = false;
   bool _acknowledgeConfirmed = false;
+  bool _evidencePrepared = false;
+  int _scopeRevision = 0;
+  final Set<String> _submittedHashes = <String>{};
   String _asset = 'erc20';
   String? _note;
   FaucetCampaignDiagnostic? _diagnostic;
@@ -62,8 +65,12 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     if (oldWidget.ownerAddress.toLowerCase() !=
             widget.ownerAddress.toLowerCase() ||
         oldWidget.campaign.id != widget.campaign.id ||
+        oldWidget.campaign.tokenId != widget.campaign.tokenId ||
+        oldWidget.campaign.budgetWei != widget.campaign.budgetWei ||
         oldWidget.campaign.updatedAt != widget.campaign.updatedAt ||
         oldWidget.campaign.enabled != widget.campaign.enabled) {
+      // In-flight responses from a prior campaign revision must not be shown.
+      _scopeRevision++;
       // A cached credit must not be used after a campaign mutation.
       _snapshot = null;
       _diagnostic = null;
@@ -72,6 +79,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _tokenSymbol = null;
       _txHash.clear();
       _acknowledgeConfirmed = false;
+      _evidencePrepared = false;
     }
   }
 
@@ -84,6 +92,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
   /// Each call creates a *fresh* wallet challenge via the existing service.
   Future<void> _refresh() async {
     if (_busy || !fundingApi6562Deployed) return;
+    final revision = _scopeRevision;
     setState(() {
       _busy = true;
       _diagnostic = null;
@@ -94,6 +103,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       final result = await ref
           .read(faucetOwnerRepositoryProvider)
           .campaignFunding(widget.ownerAddress, widget.campaign.id);
+      if (!mounted || revision != _scopeRevision) return;
       if (result.tokenId != widget.campaign.tokenId ||
           result.enabled != widget.campaign.enabled) {
         throw const FaucetInvalidResponseError(
@@ -120,14 +130,14 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       } catch (_) {
         // Snapshot remains authoritative; denomination remains base units.
       }
-      if (!mounted) return;
+      if (!mounted || revision != _scopeRevision) return;
       setState(() {
         _snapshot = result;
         _tokenDecimals = decimals;
         _tokenSymbol = symbol;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || revision != _scopeRevision) return;
       setState(() {
         _diagnostic = FaucetCampaignDiagnostic.fromError(error);
         if (error is FaucetException && error.statusCode == 404) {
@@ -162,6 +172,15 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     try {
       final evidence = _preparedEvidence();
       setState(() {
+        _acknowledgeConfirmed = false;
+        _evidencePrepared =
+            !_submittedHashes.contains(evidence.txHash.toLowerCase());
+        if (!_evidencePrepared) {
+          _note =
+              'This hash was already submitted in this panel. Reconcile '
+              'the original transaction with Faucet before any further action.';
+          return;
+        }
         _note =
             'Prepared ${evidence.asset.toUpperCase()} transaction '
             'evidence for ${evidence.campaignId}. No transfer or credit '
@@ -170,6 +189,8 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       });
     } catch (_) {
       setState(() {
+        _evidencePrepared = false;
+        _acknowledgeConfirmed = false;
         _note =
             'Enter a canonical 0x-prefixed 32-byte transaction hash '
             'for an already confirmed transfer.';
@@ -183,6 +204,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     if (_busy ||
         !fundingApi6562Deployed ||
         !fundingDepositRegistrationAuthorized ||
+        !_evidencePrepared ||
         !_acknowledgeConfirmed) {
       return;
     }
@@ -193,16 +215,23 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       _prepareEvidence();
       return;
     }
+    final revision = _scopeRevision;
+    final hash = request.txHash.toLowerCase();
+    if (_submittedHashes.contains(hash)) return;
     setState(() {
+      _submittedHashes.add(hash);
       _busy = true;
       _diagnostic = null;
       _note = null;
+      _snapshot = null;
+      _acknowledgeConfirmed = false;
+      _evidencePrepared = false;
     });
     try {
       final result = await ref
           .read(faucetOwnerRepositoryProvider)
           .registerConfirmedFundingDeposit(request);
-      if (!mounted) return;
+      if (!mounted || revision != _scopeRevision) return;
       if (result.tokenId != widget.campaign.tokenId ||
           result.campaignId != widget.campaign.id) {
         throw const FaucetInvalidResponseError(
@@ -210,7 +239,10 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         );
       }
       setState(() {
-        _snapshot = result;
+        _snapshot =
+            result.status == 'credited_chain_snapshot_pending'
+                ? null
+                : result.snapshot;
         _txHash.clear();
         _acknowledgeConfirmed = false;
         _note =
@@ -221,7 +253,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                     'funding snapshot separately before any activation.';
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || revision != _scopeRevision) return;
       setState(() {
         _diagnostic = FaucetCampaignDiagnostic.fromError(error);
         _note =
@@ -273,6 +305,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
 
   Widget _summary(FaucetCampaignFunding f) {
     final funded = f.canDisplayFunded;
+    final plan = FaucetCampaignFundingPlan.fromSnapshot(f);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -298,6 +331,50 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         ),
         const SizedBox(height: 5),
         Text('Verified owner deposit credit: ${_token(f.tokenCreditedWei)}'),
+        const Divider(height: 24),
+        Text(
+          'Full-budget funding estimate',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        if (plan == null)
+          const Text(
+            'A current finite-budget ledger is required to calculate funding targets.',
+          )
+        else ...[
+          Wrap(
+            spacing: 10,
+            children: [
+              _metric(
+                'Budget gas reservation slots',
+                plan.fullBudgetClaimSlots.toString(),
+                note:
+                    'Rounded up for gas policy, not the number of payable claims.',
+              ),
+              _metric(
+                'Additional token credit target',
+                _token(plan.tokenCreditShortfallWei),
+              ),
+              _metric(
+                'Full-budget gas credit target',
+                plan.fullBudgetGasTargetWei == null
+                    ? 'Not available'
+                    : _native(plan.fullBudgetGasTargetWei!),
+              ),
+              _metric(
+                'Additional gas credit target',
+                plan.gasCreditShortfallWei == null
+                    ? 'Not available'
+                    : _native(plan.gasCreditShortfallWei!),
+              ),
+            ],
+          ),
+          const Text(
+            'Targets compare cumulative accredited deposits with the full-budget '
+            'activation thresholds. They do not measure available credit, guarantee '
+            'solvency, or authorize a transfer. Refresh the quote before any separate '
+            'operator-approved funding. The owner also needs SCV for transaction fees.',
+          ),
+        ],
         const Divider(height: 24),
         Text(
           'ERC-20 campaign ledger',
@@ -495,10 +572,17 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                     : (v) => setState(() {
                       _asset = v ?? 'erc20';
                       _acknowledgeConfirmed = false;
+                      _evidencePrepared = false;
                     }),
           ),
           TextField(
             controller: _txHash,
+            enabled: !_busy,
+            onChanged:
+                (_) => setState(() {
+                  _acknowledgeConfirmed = false;
+                  _evidencePrepared = false;
+                }),
             maxLength: 66,
             autocorrect: false,
             enableSuggestions: false,
@@ -525,6 +609,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
             onChanged:
                 fundingApi6562Deployed &&
                         fundingDepositRegistrationAuthorized &&
+                        _evidencePrepared &&
                         !_busy
                     ? (v) => setState(() => _acknowledgeConfirmed = v ?? false)
                     : null,
@@ -537,6 +622,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
             onPressed:
                 fundingApi6562Deployed &&
                         fundingDepositRegistrationAuthorized &&
+                        _evidencePrepared &&
                         _acknowledgeConfirmed &&
                         !_busy
                     ? _register

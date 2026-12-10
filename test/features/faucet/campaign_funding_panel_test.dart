@@ -1,6 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
+import 'faucet_campaign_funding_test.dart' as fixtures;
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:scavium_wallet/features/faucet/presentation/campaign_funding_panel.dart';
 
@@ -20,6 +28,92 @@ const campaign = FaucetOwnerCampaign(
 );
 
 void main() {
+  testWidgets(
+    'signed funding refresh shows exact full-budget plan without sending deposits',
+    (tester) async {
+      var gets = 0;
+      var posts = 0;
+      final mock = MockClient((request) async {
+        if (request.url.path == '/api/v1/wallet/challenge') {
+          return fixtures.challenge(1);
+        }
+        if (request.url.path == '/api/v1/tokens') {
+          return http.Response(
+            jsonEncode({
+              'tokens': [
+                {
+                  'id': 'sctest1',
+                  'name': 'SCAVIUM Test Token 1',
+                  'symbol': 'SCTEST1',
+                  'type': 'erc20',
+                  'decimals': 18,
+                  'amount_wei': '1000000000000000000',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        if (request.method == 'POST') posts++;
+        expect(request.method, 'GET');
+        gets++;
+        return http.Response(
+          jsonEncode(
+            fixtures.fundingSnapshot()
+              ..['next_claim_gas_ceiling_wei'] = '300000000'
+              ..['current_gas_price_wei'] = '1000',
+          ),
+          200,
+        );
+      });
+      final signer = fixtures.FakeProofSigner();
+      final repo = fixtures.repository(mock, signer);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            faucetOwnerRepositoryProvider.overrideWithValue(repo),
+            faucetClientProvider.overrideWithValue(
+              FaucetClient(client: mock, baseUrl: 'https://faucet.example'),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: CampaignFundingPanel(
+                  ownerAddress: owner,
+                  campaign: campaign,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Funding details'));
+      await tester.pumpAndSettle();
+      expect(gets, 0);
+      await tester.tap(find.text('Refresh funding'));
+      await tester.pumpAndSettle();
+      expect(gets, 1);
+      expect(posts, 0);
+      expect(signer.signs, 1);
+      expect(find.text('Full-budget funding estimate'), findsOneWidget);
+      expect(find.text('Additional token credit target'), findsOneWidget);
+      expect(find.text('Additional gas credit target'), findsOneWidget);
+      expect(find.text('0.0000000006 SCV'), findsWidgets);
+      expect(
+        find.text('Financing status: unfunded • disabled'),
+        findsOneWidget,
+      );
+      final register = tester.widget<FilledButton>(
+        find.widgetWithText(
+          FilledButton,
+          'Register verified deposit with Faucet',
+        ),
+      );
+      expect(register.onPressed, isNull);
+    },
+  );
+
   testWidgets(
     'finance panel enables read-only refresh by default without automatic requests',
     (tester) async {
