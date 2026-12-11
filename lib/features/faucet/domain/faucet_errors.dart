@@ -191,6 +191,13 @@ String faucetUserMessage(Object error) {
   if (error is FaucetOriginNotAllowedError) {
     return 'This Wallet origin is not allowed by the Faucet deployment.';
   }
+  if (error is FaucetRateLimitedError &&
+      error.code == 'wallet_challenge_rate_limited') {
+    final seconds = error.details['retry_after_seconds'];
+    return seconds is int && seconds > 0
+        ? 'Faucet challenge rate limited. Wait $seconds seconds before trying manually.'
+        : 'Faucet challenge rate limited. Wait before trying manually.';
+  }
   if (error is FaucetCooldownError || error is FaucetRateLimitedError) {
     return 'The Faucet is rate limited or this address is still cooling down.';
   }

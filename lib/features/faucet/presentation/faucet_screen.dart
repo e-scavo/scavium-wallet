@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_claim_journal.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_claim_admission.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scavium_wallet/app/theme/tokens/scavo_tokens.dart';
@@ -15,6 +19,11 @@ import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_primary_button.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_secondary_button.dart';
+
+final faucetClaimAdmissionProvider =
+    FutureProvider.autoDispose<FaucetClaimAdmission>(
+      (ref) => ref.read(faucetClientProvider).claimAdmission(),
+    );
 
 class FaucetScreen extends ConsumerStatefulWidget {
   const FaucetScreen({super.key});
@@ -34,6 +43,35 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   FaucetClaimReview? _checkedReview;
   FaucetCampaignCompatibility? _compatibility;
   String? _compatibilityError;
+  String? _claimDiagnostic;
+  DateTime? _challengeRetryAfter;
+
+  FaucetClaimAdmissionMode _selectAdmission(
+    FaucetClaimAdmission admission,
+    String captcha,
+  ) => admission.select(
+    isWeb: kIsWeb,
+    proofEnabled: AppConfig.current.faucetEnableWalletProof,
+    expectedChain: AppConfig.current.chainId,
+    captchaToken: captcha,
+  );
+
+  Future<FaucetClaimAdmissionMode> _freshAdmission(String captcha) async =>
+      _selectAdmission(
+        await ref.read(faucetClientProvider).claimAdmission(),
+        captcha,
+      );
+
+  String _safeDiagnostic(Object error) {
+    final e = error is FaucetException ? error : null;
+    final code = e?.code;
+    final id = e?.requestId;
+    return 'SCAVIUM Wallet / Faucet claim diagnostic\n'
+        'UTC: ${DateTime.now().toUtc().toIso8601String()}\n'
+        'HTTP: ${e?.statusCode ?? "no HTTP response"}\n'
+        'Code: ${code != null && RegExp(r"^[a-z][a-z0-9_]{0,79}$").hasMatch(code) ? code : "not provided"}\n'
+        'Request ID: ${id != null && RegExp(r"^(?:[a-f0-9]{32}|[0-9]{13,20})$").hasMatch(id) ? id : "not provided"}';
+  }
 
   void _clearCompatibility() {
     _checkedReview = null;
@@ -158,14 +196,24 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   }
 
   Future<void> _claim(String address) async {
-    if (_reviewing || ref.read(faucetClaimUncertainKeyProvider) != null) return;
+    if (_reviewing) return;
+    if (_challengeRetryAfter?.isAfter(DateTime.now().toUtc()) == true) {
+      AppSnackbar.showError(
+        context,
+        'Faucet challenge rate limited. Retry manually after ${_challengeRetryAfter!.toIso8601String()}.',
+      );
+      return;
+    }
     final revision = _contextRevision;
     final selection = _selectedTokenId;
     final campaign = _campaignController.text;
     final invitation = _invitationController.text;
     final captcha = _captchaController.text;
     final fingerprint = _fingerprintController.text;
-    setState(() => _reviewing = true);
+    setState(() {
+      _reviewing = true;
+      _claimDiagnostic = null;
+    });
     void assertContext() {
       if (!mounted ||
           revision != _contextRevision ||
@@ -217,12 +265,38 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           'Catalog changed. Refresh and review the token again.',
         );
       }
+      final admission = await _freshAdmission(captcha);
+      assertContext();
+      final journal = ref.read(faucetClaimJournalProvider);
+      final pending = await journal.pending();
+      assertContext();
+      final memoryKey = ref.read(faucetClaimUncertainKeyProvider);
+      if (memoryKey != null && memoryKey != pending?.key) {
+        throw const FaucetException(
+          'Claim journal unavailable or inconsistent. Reconcile manually.',
+        );
+      }
       final request = review.request(
-        idempotencyKey: FaucetClaimReview.newRequestKey(),
+        idempotencyKey: pending?.key ?? FaucetClaimReview.newRequestKey(),
+        admissionMode:
+            admission == FaucetClaimAdmissionMode.walletProof
+                ? 'wallet_proof'
+                : null,
         invitationCode: _invitationController.text,
-        captchaToken: _captchaController.text,
+        captchaToken:
+            admission == FaucetClaimAdmissionMode.walletProof ? null : captcha,
         fingerprint: _fingerprintController.text,
       );
+      final intent = FaucetClaimIntent.reviewed(
+        review,
+        request,
+        ref.read(faucetClientProvider).baseUrl,
+      );
+      if (pending != null && !pending.matches(intent)) {
+        throw const FaucetException(
+          'An unresolved claim exists. Restore its original account, token, campaign and metadata; do not start a new claim.',
+        );
+      }
       if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
@@ -237,7 +311,10 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   'Recipient: ${review.address}\n'
                   'Contract: ${review.token.address ?? "Native"}\n'
                   'Campaign: ${review.campaignId.isEmpty ? "None" : review.campaignId}\n'
-                  'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\n\n'
+                  'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\n'
+                  'Admission: ${admission == FaucetClaimAdmissionMode.walletProof ? "Signed wallet proof (no CAPTCHA)" : "Traditional admission"}\n'
+                  'Request key: ${intent.key}\n'
+                  '${pending != null ? "Recover original claim with the SAME key. If it did not commit, this may create that original claim.\n" : ""}\n'
                   'Faucet independently checks campaign compatibility, eligibility and funding. '
                   'Do not repeat a claim if its outcome is uncertain.',
                 ),
@@ -249,12 +326,20 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Confirm claim'),
+                  child: Text(
+                    pending == null
+                        ? 'Confirm claim'
+                        : 'Confirm same-key recovery',
+                  ),
                 ),
               ],
             ),
       );
       if (confirmed != true || !mounted) return;
+      assertContext();
+      if (await _freshAdmission(captcha) != admission) {
+        throw const FaucetException('Admission policy changed. Review again.');
+      }
       assertContext();
       final latest = await _freshReview(address);
       assertContext();
@@ -278,6 +363,8 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           .read(faucetClaimControllerProvider.notifier)
           .claim(
             request,
+            intent: intent,
+            recover: pending != null,
             assertCurrent: assertCurrent,
             beforePost: () async {
               assertCurrent();
@@ -291,6 +378,12 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               final compatibility = await _checkPair(current);
               assertCurrent();
               compatibility?.requireEligible();
+              if (await _freshAdmission(captcha) != admission) {
+                throw const FaucetException(
+                  'Admission policy changed before submission. Review again.',
+                );
+              }
+              assertCurrent();
             },
             assertResponse: (result) {
               if (result.walletAddress.toLowerCase() !=
@@ -315,6 +408,16 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       );
     } catch (error) {
       if (!mounted) return;
+      if (error is FaucetRateLimitedError &&
+          error.code == 'wallet_challenge_rate_limited') {
+        final seconds = error.details['retry_after_seconds'];
+        if (seconds is int && seconds > 0 && seconds <= 86400) {
+          _challengeRetryAfter = DateTime.now().toUtc().add(
+            Duration(seconds: seconds),
+          );
+        }
+      }
+      setState(() => _claimDiagnostic = _safeDiagnostic(error));
       if (_requiresPair()) {
         setState(() {
           _clearCompatibility();
@@ -325,7 +428,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       if (ref.read(faucetClaimUncertainKeyProvider) != null) {
         AppSnackbar.showError(
           context,
-          'Claim outcome uncertain. Check Faucet history before any new claim.',
+          'Claim outcome uncertain. Check Faucet history; recover only the original key.',
         );
       } else {
         AppSnackbar.showError(context, faucetUserMessage(error));
@@ -351,6 +454,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           _campaignController.clear();
           _invitationController.clear();
           _captchaController.clear();
+          _claimDiagnostic = null;
           _fingerprintController.clear();
         });
       }
@@ -367,6 +471,24 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
     final claimState = ref.watch(faucetClaimControllerProvider);
     final uncertainKey = ref.watch(faucetClaimUncertainKeyProvider);
     final tokensState = ref.watch(faucetTokenCatalogProvider);
+    final admissionState = ref.watch(faucetClaimAdmissionProvider);
+    final pendingState = ref.watch(faucetPendingClaimProvider);
+    final pending = pendingState.asData?.value;
+    final advertised = admissionState.asData?.value;
+    final signed =
+        !kIsWeb &&
+        advertised?.signedAvailable == true &&
+        advertised?.chainId == AppConfig.current.chainId &&
+        AppConfig.current.faucetEnableWalletProof;
+    final admissionReady =
+        !admissionState.isLoading &&
+        !admissionState.hasError &&
+        advertised?.known == true &&
+        advertised?.chainId == AppConfig.current.chainId &&
+        AppConfig.current.faucetEnableWalletProof &&
+        (signed ||
+            advertised?.captchaRequired == false ||
+            (kIsWeb && _captchaController.text.trim().isNotEmpty));
     final profile =
         profileState.isLoading || profileState.hasError
             ? null
@@ -501,7 +623,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                 ),
                 const SizedBox(height: ScavoSpacing.xs),
                 Text(
-                  'Use these fields only when the Faucet deployment requires campaigns, invitations, captcha or abuse-control fingerprinting.',
+                  'Use these fields only when the Faucet deployment requires campaigns, invitations or abuse-control fingerprinting.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -546,11 +668,38 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   maxLength: 128,
                 ),
                 const SizedBox(height: ScavoSpacing.sm),
-                _FaucetTextField(
-                  controller: _captchaController,
-                  label: 'Captcha token',
-                  hint: 'required only if Faucet policy requires it',
-                  maxLength: 4096,
+                if (signed)
+                  const Text(
+                    'Signed Faucet admission available. No CAPTCHA required for this request.',
+                  )
+                else if (admissionState.isLoading)
+                  const Text('Checking Faucet admission policy...')
+                else if (advertised?.known != true || admissionState.hasError)
+                  const Text(
+                    'Faucet admission policy unavailable or unsupported. Claim blocked.',
+                  )
+                else if (advertised?.captchaRequired == true) ...[
+                  const Text(
+                    'CAPTCHA is required. Integrated CAPTCHA verification is not available in this Wallet; use the public Faucet if needed.',
+                  ),
+                  if (kIsWeb)
+                    _FaucetTextField(
+                      controller: _captchaController,
+                      label: 'Captcha token',
+                      hint: 'Legacy Web input; no integrated solver',
+                      maxLength: 4096,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                ] else
+                  const Text(
+                    'Traditional Faucet admission (CAPTCHA disabled by server).',
+                  ),
+                OutlinedButton(
+                  onPressed:
+                      _reviewing || claimState.isLoading
+                          ? null
+                          : () => ref.invalidate(faucetClaimAdmissionProvider),
+                  child: const Text('Refresh admission policy'),
                 ),
                 const SizedBox(height: ScavoSpacing.sm),
                 _FaucetTextField(
@@ -560,16 +709,35 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   maxLength: 256,
                 ),
                 const SizedBox(height: ScavoSpacing.md),
-                if (uncertainKey != null && !claimState.isLoading)
+                if ((uncertainKey != null || pending != null) &&
+                    !claimState.isLoading)
                   SelectableText(
-                    'Claim outcome uncertain. Reconcile in Faucet history before starting a new claim or restarting Wallet. Request key: $uncertainKey',
+                    'Claim outcome uncertain. Check Faucet history. Only explicit recovery of the original reviewed intent is permitted. Request key: ${pending?.key ?? uncertainKey}',
                   ),
+                if (pendingState.hasError)
+                  const Text(
+                    'Claim journal unavailable. No claim may be sent.',
+                  ),
+                if (_claimDiagnostic != null) ...[
+                  SelectableText(_claimDiagnostic!),
+                  OutlinedButton(
+                    onPressed:
+                        () => Clipboard.setData(
+                          ClipboardData(text: _claimDiagnostic!),
+                        ),
+                    child: const Text('Copy safe claim diagnostic'),
+                  ),
+                ],
                 ScaviumPrimaryButton(
                   onPressed:
                       account == null ||
                               claimState.isLoading ||
                               _reviewing ||
-                              uncertainKey != null ||
+                              pendingState.isLoading ||
+                              pendingState.hasError ||
+                              !admissionReady ||
+                              (uncertainKey != null &&
+                                  uncertainKey != pending?.key) ||
                               _selectedTokenId == null ||
                               (_requiresPair() &&
                                   _compatibility?.publicEligibleNow != true) ||
@@ -583,7 +751,10 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                                       null)
                           ? null
                           : () => _claim(account.address),
-                  text: 'Review Faucet claim',
+                  text:
+                      pending == null
+                          ? 'Review Faucet claim'
+                          : 'Review original claim (same key)',
                   isLoading: claimState.isLoading || _reviewing,
                 ),
               ],
@@ -604,6 +775,15 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   const SizedBox(height: ScavoSpacing.sm),
                   _InfoRow(label: 'Claim ID', value: result.claimId),
                   _InfoRow(label: 'Status', value: result.status),
+                  if (result.httpStatus != null)
+                    _InfoRow(label: 'HTTP', value: '${result.httpStatus}'),
+                  if (result.requestId != null)
+                    _InfoRow(label: 'Request ID', value: result.requestId!),
+                  if (result.observedAtUtc != null)
+                    _InfoRow(
+                      label: 'UTC',
+                      value: result.observedAtUtc!.toIso8601String(),
+                    ),
                   if (result.amountWei.isNotEmpty)
                     _InfoRow(label: 'Amount wei', value: result.amountWei),
                   if (result.txHash != null)

@@ -126,3 +126,8 @@ Never infer per-hash absence from campaign totals or a failed lookup. Keep legac
   fails, do not certify delivery; disclose runtime limitations and keep prior
   manifests immutable. Audit operator modifications individually, never treat
   punctuation or logic changes as EOL equivalence.
+
+## Phase 10 impl22 — claim admission 6567
+- No inferir modalidad firmada por plataforma, firma sola, CAPTCHA ausente ni fallo de config. Exigir contrato conocido y capacidad verdadera; Web conserva CAPTCHA y no usa signed API. No retirar Origin/Sec-Fetch ni afirmar atestación.
+- Toda intención UI de claim se registra con clave persistente verificada antes del POST. Ante respuesta incierta, conservar misma clave y contexto; no generar nueva automáticamente. Recuperación únicamente manual, con revisión y controles vigentes; un rechazo de recuperación no despeja una incertidumbre anterior.
+- El journal de claims es independiente de los dos journals de financiación. No guardar proof, CAPTCHA, invitación, fingerprint ni URL en claro. No borrar históricos financieros ni modificar hashes anteriores. HTTP 202 no certifica pago.

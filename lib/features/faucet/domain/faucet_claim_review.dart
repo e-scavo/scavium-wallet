@@ -117,6 +117,7 @@ class FaucetClaimReview {
     String? invitationCode,
     String? captchaToken,
     String? fingerprint,
+    String? admissionMode,
   }) => FaucetClaimRequest(
     walletAddress: address,
     idempotencyKey: idempotencyKey,
@@ -125,5 +126,6 @@ class FaucetClaimReview {
     invitationCode: invitationCode,
     captchaToken: captchaToken,
     fingerprint: fingerprint,
+    admissionMode: admissionMode,
   );
 }

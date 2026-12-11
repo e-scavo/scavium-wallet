@@ -176,6 +176,7 @@ class FaucetClaimRequest {
   final String? fingerprint;
   final String? walletChallengeId;
   final String? walletSignature;
+  final String? admissionMode;
 
   const FaucetClaimRequest({
     required this.walletAddress,
@@ -187,6 +188,7 @@ class FaucetClaimRequest {
     this.fingerprint,
     this.walletChallengeId,
     this.walletSignature,
+    this.admissionMode,
   });
 
   FaucetClaimRequest withWalletProof(FaucetWalletProof proof) {
@@ -200,6 +202,7 @@ class FaucetClaimRequest {
       fingerprint: fingerprint,
       walletChallengeId: proof.challengeId,
       walletSignature: proof.signature,
+      admissionMode: admissionMode,
     );
   }
 
@@ -209,7 +212,9 @@ class FaucetClaimRequest {
       'token_id': _blankToNull(tokenId),
       'campaign_id': _blankToNull(campaignId),
       'invitation_code': _blankToNull(invitationCode),
-      'captcha_token': _blankToNull(captchaToken),
+      'captcha_token':
+          admissionMode == 'wallet_proof' ? null : _blankToNull(captchaToken),
+      'admission_mode': admissionMode,
       'fingerprint': _blankToNull(fingerprint),
       'wallet_challenge_id': _blankToNull(walletChallengeId),
       'wallet_signature': _blankToNull(walletSignature),
@@ -232,6 +237,9 @@ class FaucetClaimResponse {
   final String? campaignId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final int? httpStatus;
+  final String? requestId;
+  final DateTime? observedAtUtc;
 
   const FaucetClaimResponse({
     required this.claimId,
@@ -248,9 +256,17 @@ class FaucetClaimResponse {
     this.campaignId,
     this.createdAt,
     this.updatedAt,
+    this.httpStatus,
+    this.requestId,
+    this.observedAtUtc,
   });
 
-  factory FaucetClaimResponse.fromJson(Map<String, dynamic> json) {
+  factory FaucetClaimResponse.fromJson(
+    Map<String, dynamic> json, {
+    int? httpStatus,
+    String? requestId,
+    DateTime? observedAtUtc,
+  }) {
     final id = _string(json['id'] ?? json['claim_id']);
     final address = _string(json['address'] ?? json['wallet_address']);
     final status = _string(json['status']);
@@ -276,6 +292,9 @@ class FaucetClaimResponse {
       campaignId: _nullableString(json['campaign_id']),
       createdAt: _parseOptionalDate(json['created_at']),
       updatedAt: _parseOptionalDate(json['updated_at']),
+      httpStatus: httpStatus,
+      requestId: requestId,
+      observedAtUtc: observedAtUtc,
     );
   }
 }

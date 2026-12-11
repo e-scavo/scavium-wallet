@@ -208,3 +208,6 @@ test covers success, rejection, and subsequent reads. Operator's missing-comma
 and mounted fixes retained. No financial API, sender, storage schema or
 dependency changes. See `.agent/step10.21.3.1.md`. Faucet 6566 contract and
 operational acceptance remain pending.
+
+## Phase 10 impl22 — admission 6567
+Base Wallet impl21.3.1 aceptada (161 tests focales, 48 override OFF). Según evidencia operativa del operador, Faucet 6566 completó financiación ERC-20 y SCV, conciliación y activación; primer claim quedó bloqueado por CAPTCHA. Faucet 6567 operativo con `captcha_or_wallet_proof` según handoff del operador. Nuevo cliente interpreta capacidad estricta, conserva CAPTCHA tradicional en Web y firma nativa sin CAPTCHA si permitido. Nuevo journal de intención/clave persistente; no altera los journals financieros. Aceptación real del primer reclamo ERC-20 pendiente de autorización independiente. Ver `.agent/step10.22.0.md`, `docs/phase10_impl22_audit.md`, `docs/phase10_impl22_handoff.md`.

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_claim_admission.dart';
 
 import 'package:http/http.dart' as http;
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
@@ -28,6 +30,11 @@ class FaucetClient {
     );
     return FaucetTokenCatalogResponse.fromJson(json).tokens;
   }
+
+  Future<FaucetClaimAdmission> claimAdmission() async =>
+      FaucetClaimAdmission.fromJson(
+        await _getJson('/api/v1/config', expectedStatuses: const {200}),
+      );
 
   /// Public 6563 config; verify chain independently of the selected catalog.
   Future<int> claimChainId() async {
@@ -97,13 +104,43 @@ class FaucetClient {
     if (key != null && !RegExp(r'^[a-zA-Z0-9._-]{1,128}$').hasMatch(key)) {
       throw const FaucetException('Invalid claim request key');
     }
+    if (request.admissionMode == 'wallet_proof' &&
+        (kIsWeb ||
+            key == null ||
+            request.walletChallengeId?.trim().isNotEmpty != true ||
+            request.walletSignature?.trim().isNotEmpty != true)) {
+      throw const FaucetException(
+        'Signed admission requires native transport, key and wallet proof.',
+      );
+    }
+    int? status;
+    String? correlation;
+    DateTime? observed;
     final json = await _postJson(
       '/api/v1/claim',
       request.toJson(),
-      expectedStatuses: const {200, 201, 202},
+      expectedStatuses:
+          request.admissionMode == 'wallet_proof'
+              ? const {202}
+              : const {200, 201, 202},
       idempotencyKey: key,
+      onResponse: (response) {
+        status = response.statusCode;
+        correlation = _safeRequestId(response.headers['x-request-id']);
+        observed = DateTime.now().toUtc();
+      },
     );
-    return FaucetClaimResponse.fromJson(json);
+    if (request.admissionMode == 'wallet_proof' &&
+        json['idempotency_key'] != null &&
+        json['idempotency_key'] != key) {
+      throw const FaucetInvalidResponseError('Claim response key mismatch.');
+    }
+    return FaucetClaimResponse.fromJson(
+      json,
+      httpStatus: status,
+      requestId: correlation ?? _safeRequestId(json['request_id']),
+      observedAtUtc: observed,
+    );
   }
 
   // Faucet impl26/6558 owner endpoints. Each operation has a fresh proof.
@@ -361,6 +398,7 @@ class FaucetClient {
     Map<String, dynamic> body, {
     required Set<int> expectedStatuses,
     String? idempotencyKey,
+    void Function(http.Response)? onResponse,
   }) async {
     final uri = _uri(path);
 
@@ -406,9 +444,11 @@ class FaucetClient {
         decoded,
         endpointPath: uri.path,
         httpMethod: 'POST',
+        retryAfter: response.headers['retry-after'],
       );
     }
 
+    onResponse?.call(response);
     return _decodeObject(response.body);
   }
 
@@ -504,11 +544,18 @@ class FaucetClient {
     return const <String, dynamic>{};
   }
 
+  String? _safeRequestId(Object? value) =>
+      value is String &&
+              RegExp(r'^(?:[a-f0-9]{32}|[0-9]{13,20})$').hasMatch(value)
+          ? value
+          : null;
+
   FaucetException _mapHttpError(
     int statusCode,
     Map<String, dynamic> body, {
     required String endpointPath,
     required String httpMethod,
+    String? retryAfter,
   }) {
     // The Go ErrorEnvelope has a top-level request_id. Keep only a
     // conservative correlation ID; never copy server messages or proof fields.
@@ -530,6 +577,38 @@ class FaucetClient {
     final reason =
         details['reason'] is String ? details['reason'] as String : '';
     final normalized = '${code ?? ''} ${message ?? ''} $reason'.toLowerCase();
+    if (statusCode == 429 && code == 'wallet_challenge_rate_limited') {
+      final delay = int.tryParse(retryAfter ?? '');
+      return FaucetRateLimitedError(
+        'Faucet challenge issuance is rate limited.',
+        code: code,
+        statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
+        details: {if (delay != null && delay > 0) 'retry_after_seconds': delay},
+      );
+    }
+    const admissionReasons = <String, String>{
+      'wallet_proof_admission_disabled':
+          'Signed Faucet admission is disabled. Refresh policy.',
+      'captcha_required_for_browser': 'Browser claims require CAPTCHA.',
+      'wallet_proof_incomplete': 'Faucet wallet proof is incomplete.',
+      'wallet_proof_admission_unavailable':
+          'Signed Faucet admission unavailable. Do not retry automatically.',
+      'invalid_claim_admission_policy': 'Faucet admission policy unavailable.',
+    };
+    if (admissionReasons.containsKey(reason) ||
+        code == 'invalid_claim_admission_mode') {
+      return FaucetException(
+        admissionReasons[reason] ?? 'Invalid Faucet admission mode.',
+        code: code,
+        statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
+      );
+    }
     const messages6564 = <String, String>{
       'invalid_campaign_pair': 'Invalid public token and campaign pair.',
       'campaign_pair_not_found':
@@ -674,7 +753,10 @@ class FaucetClient {
     }
 
     return FaucetException(
-      message ?? 'Faucet request failed',
+      endpointPath.endsWith('/api/v1/claim') ||
+              endpointPath.endsWith('/api/v1/wallet/challenge')
+          ? 'Faucet request rejected.'
+          : message ?? 'Faucet request failed',
       code: code,
       statusCode: statusCode,
       requestId: requestId,

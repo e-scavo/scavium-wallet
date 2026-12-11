@@ -10,6 +10,7 @@ import 'package:scavium_wallet/features/faucet/application/faucet_funding_recove
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_claim_journal.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_transfer.dart';
@@ -241,6 +242,7 @@ void main() {
           overrides: [
             walletControllerProvider.overrideWith(TestWalletController.new),
             faucetClientProvider.overrideWithValue(client),
+            faucetPendingClaimProvider.overrideWith((ref) async => null),
           ],
           child: const MaterialApp(home: FaucetScreen()),
         ),

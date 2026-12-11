@@ -81,6 +81,11 @@ class FaucetWalletProofService {
       message: challenge.message,
     );
 
+    if (!challenge.expiresAt.isAfter(DateTime.now().toUtc())) {
+      throw const FaucetExpiredChallengeError(
+        'Faucet challenge expired during signing',
+      );
+    }
     return FaucetWalletProof(
       walletAddress: requestedAddress,
       challengeId: challenge.challengeId,
