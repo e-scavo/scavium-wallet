@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_claim_journal.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_legacy_claim_recovery_dialog.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_claim_admission.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -40,6 +42,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   String? _selectedTokenId;
   bool _reviewing = false;
   int _contextRevision = 0;
+  int _recoveryContextRevision = 0;
   FaucetClaimReview? _checkedReview;
   FaucetCampaignCompatibility? _compatibility;
   String? _compatibilityError;
@@ -271,13 +274,13 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       final pending = await journal.pending();
       assertContext();
       final memoryKey = ref.read(faucetClaimUncertainKeyProvider);
-      if (memoryKey != null && memoryKey != pending?.key) {
+      if (memoryKey != null || pending != null) {
         throw const FaucetException(
           'Claim journal unavailable or inconsistent. Reconcile manually.',
         );
       }
       final request = review.request(
-        idempotencyKey: pending?.key ?? FaucetClaimReview.newRequestKey(),
+        idempotencyKey: FaucetClaimReview.newRequestKey(),
         admissionMode:
             admission == FaucetClaimAdmissionMode.walletProof
                 ? 'wallet_proof'
@@ -292,11 +295,6 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
         request,
         ref.read(faucetClientProvider).baseUrl,
       );
-      if (pending != null && !pending.matches(intent)) {
-        throw const FaucetException(
-          'An unresolved claim exists. Restore its original account, token, campaign and metadata; do not start a new claim.',
-        );
-      }
       if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
@@ -313,8 +311,6 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   'Campaign: ${review.campaignId.isEmpty ? "None" : review.campaignId}\n'
                   'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\n'
                   'Admission: ${admission == FaucetClaimAdmissionMode.walletProof ? "Signed wallet proof (no CAPTCHA)" : "Traditional admission"}\n'
-                  'Request key: ${intent.key}\n'
-                  '${pending != null ? "Recover original claim with the SAME key. If it did not commit, this may create that original claim.\n" : ""}\n'
                   'Faucet independently checks campaign compatibility, eligibility and funding. '
                   'Do not repeat a claim if its outcome is uncertain.',
                 ),
@@ -326,11 +322,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: Text(
-                    pending == null
-                        ? 'Confirm claim'
-                        : 'Confirm same-key recovery',
-                  ),
+                  child: const Text('Confirm claim'),
                 ),
               ],
             ),
@@ -364,7 +356,6 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           .claim(
             request,
             intent: intent,
-            recover: pending != null,
             assertCurrent: assertCurrent,
             beforePost: () async {
               assertCurrent();
@@ -428,11 +419,77 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       if (ref.read(faucetClaimUncertainKeyProvider) != null) {
         AppSnackbar.showError(
           context,
-          'Claim outcome uncertain. Check Faucet history; recover only the original key.',
+          'Claim outcome requires recovery. Use the saved claim read-only lookup.',
         );
       } else {
         AppSnackbar.showError(context, faucetUserMessage(error));
       }
+    } finally {
+      if (mounted) setState(() => _reviewing = false);
+    }
+  }
+
+  Future<void> _recover(String address, FaucetClaimIntent saved) async {
+    if (_reviewing || ref.read(appLockStateControllerProvider)) return;
+    final revision = _recoveryContextRevision;
+    setState(() {
+      _reviewing = true;
+      _claimDiagnostic = null;
+    });
+    void assertCurrent() {
+      if (!mounted ||
+          ref.read(appLockStateControllerProvider) ||
+          revision != _recoveryContextRevision ||
+          _activeAddress()?.toLowerCase() != address.toLowerCase()) {
+        throw const FaucetException(
+          'Claim recovery context changed. No claim may be sent.',
+        );
+      }
+    }
+
+    try {
+      assertCurrent();
+      final client = ref.read(faucetClientProvider);
+      final intent =
+          saved.scope != null
+              ? saved
+              : await showDialog<FaucetClaimIntent>(
+                context: context,
+                builder:
+                    (context) => FaucetLegacyClaimRecoveryDialog(
+                      saved: saved,
+                      address: address,
+                      chainId: AppConfig.current.chainId,
+                      baseUrl: client.baseUrl,
+                      suggestedToken: _selectedToken(
+                        _currentCatalog() ?? [],
+                        _selectedTokenId,
+                      ),
+                      suggestedCampaign: _campaignController.text.trim(),
+                    ),
+              );
+      if (intent == null || !mounted) return;
+      assertCurrent();
+      final result = await ref
+          .read(faucetClaimControllerProvider.notifier)
+          .recoverExisting(
+            intent,
+            activeAddress: address,
+            chainId: AppConfig.current.chainId,
+            assertCurrent: assertCurrent,
+          );
+      if (!mounted) return;
+      AppSnackbar.showSuccess(
+        context,
+        'Existing claim recovered: ${result.status}. No new claim submitted.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _claimDiagnostic = _safeDiagnostic(error));
+      AppSnackbar.showError(
+        context,
+        'Claim recovery incomplete. Saved intention retained; do not submit another claim.',
+      );
     } finally {
       if (mounted) setState(() => _reviewing = false);
     }
@@ -449,6 +506,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       if (before != after) {
         setState(() {
           _contextRevision++;
+          _recoveryContextRevision++;
           _clearCompatibility();
           _selectedTokenId = null;
           _campaignController.clear();
@@ -457,6 +515,12 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           _claimDiagnostic = null;
           _fingerprintController.clear();
         });
+      }
+    });
+    ref.listen(appLockStateControllerProvider, (previous, next) {
+      if (previous != next) {
+        _recoveryContextRevision++;
+        _contextRevision++;
       }
     });
     ref.listen(faucetTokenCatalogProvider, (previous, next) {
@@ -474,6 +538,9 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
     final admissionState = ref.watch(faucetClaimAdmissionProvider);
     final pendingState = ref.watch(faucetPendingClaimProvider);
     final pending = pendingState.asData?.value;
+    final locked = ref.watch(appLockStateControllerProvider);
+    final savedAck =
+        ref.watch(faucetLastAcknowledgedClaimProvider).asData?.value;
     final advertised = admissionState.asData?.value;
     final signed =
         !kIsWeb &&
@@ -552,6 +619,178 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
               ],
             ),
           ),
+          if (pending != null ||
+              uncertainKey != null ||
+              pendingState.hasError ||
+              _claimDiagnostic != null) ...[
+            const SizedBox(height: 16),
+            ScaviumCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Claim recovery and diagnostics',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: ScavoSpacing.sm),
+                  if ((uncertainKey != null || pending != null) &&
+                      !claimState.isLoading)
+                    SelectableText(
+                      'A saved claim requires recovery. No new claim can be submitted.',
+                    ),
+                  if (pending != null) ...[
+                    if (!locked &&
+                        pending.scope != null &&
+                        pending.scope!.address.toLowerCase() ==
+                            account?.address.toLowerCase()) ...[
+                      _InfoRow(
+                        label: 'Saved claim state',
+                        value: pending.status ?? 'Outcome unknown',
+                      ),
+                      if (pending.claimId != null)
+                        _InfoRow(
+                          label: 'Saved claim ID',
+                          value: pending.claimId!,
+                        ),
+                      if (pending.txHash != null)
+                        _InfoRow(
+                          label: 'Saved transaction',
+                          value: pending.txHash!,
+                        ),
+                    ],
+                    OutlinedButton(
+                      onPressed:
+                          account == null ||
+                                  locked ||
+                                  _reviewing ||
+                                  claimState.isLoading ||
+                                  (pending.scope != null &&
+                                      pending.scope!.address.toLowerCase() !=
+                                          account.address.toLowerCase())
+                              ? null
+                              : () => _recover(account.address, pending),
+                      child: const Text('Recover saved claim (read-only)'),
+                    ),
+                    const Text(
+                      'Recovery never sends a new claim, challenge or transaction. Financial reconciliation is separate.',
+                    ),
+                  ],
+                  if (pendingState.hasError)
+                    const Text(
+                      'Claim journal unavailable. No claim may be sent.',
+                    ),
+                  if (_claimDiagnostic != null) ...[
+                    SelectableText(_claimDiagnostic!),
+                    OutlinedButton(
+                      onPressed:
+                          () => Clipboard.setData(
+                            ClipboardData(text: _claimDiagnostic!),
+                          ),
+                      child: const Text('Copy safe claim diagnostic'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (!locked &&
+              result == null &&
+              savedAck != null &&
+              account != null &&
+              (savedAck['address'] as String?)?.toLowerCase() ==
+                  account.address.toLowerCase()) ...[
+            const SizedBox(height: 16),
+            ScaviumCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Last saved Faucet result'),
+                  _InfoRow(label: 'Claim ID', value: '${savedAck['claim_id']}'),
+                  _InfoRow(label: 'Status', value: '${savedAck['status']}'),
+                  for (final entry
+                      in {
+                        'Token ID': 'token_id',
+                        'Campaign': 'campaign_id',
+                        'Amount wei': 'amount_wei',
+                        'HTTP': 'http_status',
+                        'Request ID': 'request_id',
+                        'UTC': 'observed_at_utc',
+                      }.entries)
+                    if (savedAck[entry.value] != null)
+                      _InfoRow(
+                        label: entry.key,
+                        value: '${savedAck[entry.value]}',
+                      ),
+                  if (savedAck['tx_hash'] != null)
+                    _InfoRow(label: 'Tx hash', value: '${savedAck['tx_hash']}'),
+                  const Text(
+                    'Saved Faucet result. Financial reconciliation is not certified by this response.',
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (!locked && result != null) ...[
+            const SizedBox(height: 16),
+            ScaviumCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Latest Faucet response',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: ScavoSpacing.sm),
+                  _InfoRow(label: 'Claim ID', value: result.claimId),
+                  _InfoRow(label: 'Status', value: result.status),
+                  _InfoRow(
+                    label: 'Transfer',
+                    value:
+                        result.status == 'confirmed'
+                            ? 'Reported confirmed by Faucet; verify canonical receipt separately'
+                            : result.status == 'sent'
+                            ? 'Reported broadcast; confirmation pending'
+                            : 'Not established as confirmed',
+                  ),
+                  const _InfoRow(
+                    label: 'Financial reconciliation',
+                    value:
+                        'Not certified by claim result; consult owner funding separately',
+                  ),
+                  if (result.httpStatus != null)
+                    _InfoRow(label: 'HTTP', value: '${result.httpStatus}'),
+                  if (result.requestId != null)
+                    _InfoRow(label: 'Request ID', value: result.requestId!),
+                  if (result.observedAtUtc != null)
+                    _InfoRow(
+                      label: 'UTC',
+                      value: result.observedAtUtc!.toIso8601String(),
+                    ),
+                  if (result.amountWei.isNotEmpty)
+                    _InfoRow(label: 'Amount wei', value: result.amountWei),
+                  if (result.txHash != null)
+                    _InfoRow(label: 'Tx hash', value: result.txHash!),
+                  if (result.tokenId != null)
+                    _InfoRow(label: 'Token ID', value: result.tokenId!),
+                  if (result.tokenSymbol != null)
+                    _InfoRow(label: 'Token', value: result.tokenSymbol!),
+                  if (result.tokenType != null)
+                    _InfoRow(label: 'Type', value: result.tokenType!),
+                  if (result.tokenDecimals != null)
+                    _InfoRow(
+                      label: 'Decimals',
+                      value: '${result.tokenDecimals}',
+                    ),
+                  if (result.reason != null)
+                    _InfoRow(label: 'Reason', value: result.reason!),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           ScaviumCard(
             child: Column(
@@ -709,25 +948,6 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   maxLength: 256,
                 ),
                 const SizedBox(height: ScavoSpacing.md),
-                if ((uncertainKey != null || pending != null) &&
-                    !claimState.isLoading)
-                  SelectableText(
-                    'Claim outcome uncertain. Check Faucet history. Only explicit recovery of the original reviewed intent is permitted. Request key: ${pending?.key ?? uncertainKey}',
-                  ),
-                if (pendingState.hasError)
-                  const Text(
-                    'Claim journal unavailable. No claim may be sent.',
-                  ),
-                if (_claimDiagnostic != null) ...[
-                  SelectableText(_claimDiagnostic!),
-                  OutlinedButton(
-                    onPressed:
-                        () => Clipboard.setData(
-                          ClipboardData(text: _claimDiagnostic!),
-                        ),
-                    child: const Text('Copy safe claim diagnostic'),
-                  ),
-                ],
                 ScaviumPrimaryButton(
                   onPressed:
                       account == null ||
@@ -735,9 +955,9 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                               _reviewing ||
                               pendingState.isLoading ||
                               pendingState.hasError ||
+                              pending != null ||
+                              uncertainKey != null ||
                               !admissionReady ||
-                              (uncertainKey != null &&
-                                  uncertainKey != pending?.key) ||
                               _selectedTokenId == null ||
                               (_requiresPair() &&
                                   _compatibility?.publicEligibleNow != true) ||
@@ -751,60 +971,12 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                                       null)
                           ? null
                           : () => _claim(account.address),
-                  text:
-                      pending == null
-                          ? 'Review Faucet claim'
-                          : 'Review original claim (same key)',
+                  text: 'Review Faucet claim',
                   isLoading: claimState.isLoading || _reviewing,
                 ),
               ],
             ),
           ),
-          if (result != null) ...[
-            const SizedBox(height: 16),
-            ScaviumCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Latest Faucet response',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: ScavoSpacing.sm),
-                  _InfoRow(label: 'Claim ID', value: result.claimId),
-                  _InfoRow(label: 'Status', value: result.status),
-                  if (result.httpStatus != null)
-                    _InfoRow(label: 'HTTP', value: '${result.httpStatus}'),
-                  if (result.requestId != null)
-                    _InfoRow(label: 'Request ID', value: result.requestId!),
-                  if (result.observedAtUtc != null)
-                    _InfoRow(
-                      label: 'UTC',
-                      value: result.observedAtUtc!.toIso8601String(),
-                    ),
-                  if (result.amountWei.isNotEmpty)
-                    _InfoRow(label: 'Amount wei', value: result.amountWei),
-                  if (result.txHash != null)
-                    _InfoRow(label: 'Tx hash', value: result.txHash!),
-                  if (result.tokenId != null)
-                    _InfoRow(label: 'Token ID', value: result.tokenId!),
-                  if (result.tokenSymbol != null)
-                    _InfoRow(label: 'Token', value: result.tokenSymbol!),
-                  if (result.tokenType != null)
-                    _InfoRow(label: 'Type', value: result.tokenType!),
-                  if (result.tokenDecimals != null)
-                    _InfoRow(
-                      label: 'Decimals',
-                      value: '${result.tokenDecimals}',
-                    ),
-                  if (result.reason != null)
-                    _InfoRow(label: 'Reason', value: result.reason!),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

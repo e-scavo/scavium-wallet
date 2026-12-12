@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_claim_journal.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_claim_admission.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_claim_recovery.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:scavium_wallet/core/config/app_config.dart';
@@ -165,8 +166,12 @@ class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
     bool recover = false,
   }) async {
     final memoryKey = ref.read(faucetClaimUncertainKeyProvider);
-    if (state.isLoading ||
-        (memoryKey != null && (!recover || memoryKey != intent?.key))) {
+    if (recover ||
+        state.isLoading ||
+        memoryKey != null ||
+        intent == null ||
+        assertCurrent == null ||
+        assertResponse == null) {
       throw const FaucetException(
         'A Faucet claim is in progress or requires reconciliation.',
       );
@@ -174,24 +179,10 @@ class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
     state = const AsyncLoading();
     var postStarted = false;
     var reserved = false;
-    var previousUncertainty = false;
-    final journal =
-        intent == null ? null : ref.read(faucetClaimJournalProvider);
+    final journal = ref.read(faucetClaimJournalProvider);
     final result = await AsyncValue.guard(() async {
-      if (request.admissionMode == 'wallet_proof' &&
-          (intent == null || assertCurrent == null || assertResponse == null)) {
-        throw const FaucetException(
-          'Signed claim requires durable reviewed intent.',
-        );
-      }
-      if (intent != null) {
-        final pending = await journal!.pending();
-        if ((pending != null && (!recover || !pending.matches(intent))) ||
-            (pending == null && recover) ||
-            intent.key != request.idempotencyKey) {
-          throw const FaucetException('Original claim intent does not match.');
-        }
-      }
+      intent.requireRequest(request);
+      await journal.requireNewIntent(intent);
       final response = await ref
           .read(faucetRepositoryProvider)
           .claim(
@@ -199,27 +190,20 @@ class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
             assertCurrent: assertCurrent,
             beforePost: () async {
               if (beforePost != null) await beforePost();
-              assertCurrent?.call();
-              if (intent != null) {
-                previousUncertainty = await journal!.reserve(
-                  intent,
-                  recover: recover,
-                );
-                reserved = true;
-                ref.read(faucetClaimUncertainKeyProvider.notifier).state =
-                    intent.key;
-              }
+              assertCurrent();
+              await journal.reserve(intent, recover: false);
+              reserved = true;
+              ref.read(faucetClaimUncertainKeyProvider.notifier).state =
+                  intent.key;
             },
             onPostStarted: () {
               postStarted = true;
-              if (assertCurrent != null) {
-                ref.read(faucetClaimUncertainKeyProvider.notifier).state =
-                    request.idempotencyKey ?? 'unavailable';
-              }
+              ref.read(faucetClaimUncertainKeyProvider.notifier).state =
+                  intent.key;
             },
           );
-      assertResponse?.call(response);
-      if (intent != null) await journal!.resolve(intent, response: response);
+      assertResponse(response);
+      await journal.resolve(intent, response: response);
       return response;
     });
     final error = result.error;
@@ -240,32 +224,78 @@ class FaucetClaimController extends AsyncNotifier<FaucetClaimResponse?> {
           'origin_not_allowed',
         }.contains(error.code) &&
         const {400, 401, 403, 404, 422, 429}.contains(error.statusCode);
-    // A rejection of a recovery cannot disprove the original ambiguous POST.
-    if (reserved &&
-        !previousUncertainty &&
-        !result.hasValue &&
-        (!postStarted || definiteRejection)) {
+    if (reserved && !result.hasValue && (!postStarted || definiteRejection)) {
       try {
-        await journal!.resolve(intent!);
+        await journal.resolve(intent);
         ref.read(faucetClaimUncertainKeyProvider.notifier).state = null;
       } catch (_) {
         // Durable uncertainty remains; never issue a replacement key.
       }
     }
-    if (intent != null) ref.invalidate(faucetPendingClaimProvider);
-    if ((intent == null || result.hasValue) &&
-        postStarted &&
-        assertCurrent != null &&
-        (result.hasValue ||
-            (error is FaucetException &&
-                const {
-                  400,
-                  401,
-                  403,
-                  404,
-                  422,
-                  429,
-                }.contains(error.statusCode)))) {
+    if (reserved && postStarted && !result.hasValue && !definiteRejection) {
+      try {
+        await journal.recordFailure(intent, error!);
+      } catch (_) {
+        // The pre-POST durable record remains authoritative and blocks writes.
+      }
+    }
+    ref.invalidate(faucetPendingClaimProvider);
+    ref.invalidate(faucetLastAcknowledgedClaimProvider);
+    if (result.hasValue && terminalRecoveryClaim(result.requireValue.status)) {
+      ref.read(faucetClaimUncertainKeyProvider.notifier).state = null;
+    }
+    state = result;
+    return result.requireValue;
+  }
+
+  /// Explicit lookup only; no admission, challenge, sign or POST.
+  Future<FaucetClaimResponse> recoverExisting(
+    FaucetClaimIntent intent, {
+    required String activeAddress,
+    required int chainId,
+    required void Function() assertCurrent,
+  }) async {
+    if (state.isLoading) {
+      throw const FaucetException('Claim operation in progress.');
+    }
+    final memory = ref.read(faucetClaimUncertainKeyProvider);
+    if (memory != null && memory != intent.key) {
+      throw const FaucetException('Claim journal changed.');
+    }
+    final journal = ref.read(faucetClaimJournalProvider);
+    final client = ref.read(faucetRepositoryProvider).client;
+    state = const AsyncLoading();
+    final result = await AsyncValue.guard(() async {
+      assertCurrent();
+      final scope = intent.scope;
+      if (scope == null) {
+        throw const FaucetException(
+          'Restore the original reviewed context first.',
+        );
+      }
+      scope.requireCurrent(client.baseUrl, chainId, activeAddress);
+      return journal.reconcile(intent, (saved) async {
+        final original = saved.scope!;
+        original.requireCurrent(client.baseUrl, chainId, activeAddress);
+        assertCurrent();
+        if (await client.claimChainId() != chainId) {
+          throw const FaucetException(
+            'Faucet network differs from the original claim.',
+          );
+        }
+        assertCurrent();
+        final response = await client.recoverClaim(
+          scope: original,
+          key: saved.key,
+          claimId: saved.claimId,
+        );
+        assertCurrent();
+        return response;
+      });
+    });
+    ref.invalidate(faucetPendingClaimProvider);
+    ref.invalidate(faucetLastAcknowledgedClaimProvider);
+    if (result.hasValue && terminalRecoveryClaim(result.requireValue.status)) {
       ref.read(faucetClaimUncertainKeyProvider.notifier).state = null;
     }
     state = result;

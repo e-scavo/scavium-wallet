@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_claim_admission.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_claim_recovery.dart';
 
 import 'package:http/http.dart' as http;
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
@@ -141,6 +142,140 @@ class FaucetClient {
       requestId: correlation ?? _safeRequestId(json['request_id']),
       observedAtUtc: observed,
     );
+  }
+
+  /// Faucet 6568 read-only recovery. Never send a challenge or claim POST.
+  /// The original key and invitation are headers, never URI parameters.
+  Future<FaucetClaimResponse> recoverClaim({
+    required FaucetClaimRecoveryScope scope,
+    required String key,
+    String? claimId,
+  }) async {
+    scope.validate();
+    if (scope.baseUrl != baseUrl ||
+        !RegExp(r'^wallet-claim-[a-f0-9]{32}$').hasMatch(key) ||
+        (claimId != null && !validRecoveryClaimId(claimId))) {
+      throw const FaucetException('Invalid saved claim recovery identity.');
+    }
+    final base = Uri.parse(baseUrl);
+    if (base.scheme != 'https' &&
+        !const {'localhost', '127.0.0.1', '::1'}.contains(base.host)) {
+      throw const FaucetException(
+        'Claim recovery requires HTTPS or a local test endpoint.',
+      );
+    }
+    final uri =
+        claimId != null
+            ? _uri('/api/v1/claim/$claimId')
+            : _uri('/api/v1/claim-result').replace(
+              queryParameters: {
+                'address': scope.address,
+                'token_id': scope.tokenId,
+                if (scope.campaignId.isNotEmpty)
+                  'campaign_id': scope.campaignId,
+              },
+            );
+    final request =
+        http.Request('GET', uri)
+          ..followRedirects = false
+          ..headers.addAll({
+            'Accept': 'application/json',
+            'Cache-Control': 'no-store',
+            if (claimId == null) 'Idempotency-Key': key,
+            if (claimId == null && scope.invitation != null)
+              'X-Claim-Invitation-Code': scope.invitation!,
+          });
+    late final http.Response response;
+    try {
+      response = await (() async =>
+              http.Response.fromStream(await client.send(request)))()
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const FaucetTimeoutError(
+        'Claim recovery timed out; retain the original journal.',
+        httpMethod: 'GET',
+      );
+    } catch (_) {
+      throw const FaucetNetworkError(
+        'Claim recovery unavailable; retain the original journal.',
+        httpMethod: 'GET',
+      );
+    }
+    final body = _tryDecodeObject(response.body);
+    final correlation =
+        _safeRequestId(response.headers['x-request-id']) ??
+        _safeRequestId(body['request_id']);
+    if (response.statusCode != 200) {
+      final rawCode = body['code'];
+      final code =
+          rawCode is String &&
+                  RegExp(r'^[a-z][a-z0-9_]{0,79}$').hasMatch(rawCode)
+              ? rawCode
+              : null;
+      throw FaucetException(
+        'Claim result not established. Keep the saved claim and use only read-only recovery.',
+        code: code,
+        statusCode: response.statusCode,
+        requestId: correlation,
+        httpMethod: 'GET',
+        endpointPath:
+            claimId == null ? '/api/v1/claim-result' : '/api/v1/claim/{id}',
+      );
+    }
+    try {
+      // Do not accept numeric amounts, alias fields or malformed identity.
+      for (final field in [
+        'token_id',
+        'token_type',
+        'campaign_id',
+        'tx_hash',
+        'token_address',
+        'token_symbol',
+      ]) {
+        final value = body[field];
+        if (body.containsKey(field) &&
+            (value is! String || value.trim() != value)) {
+          throw const FaucetInvalidResponseError(
+            'Invalid claim recovery response.',
+          );
+        }
+      }
+      if (body['id'] is! String ||
+          body['address'] is! String ||
+          body['amount_wei'] is! String ||
+          body['token_id'] is! String ||
+          body['token_type'] is! String ||
+          body['status'] is! String ||
+          (body.containsKey('campaign_id') && body['campaign_id'] is! String) ||
+          (body.containsKey('tx_hash') && body['tx_hash'] is! String) ||
+          (body.containsKey('token_address') &&
+              body['token_address'] is! String) ||
+          (body.containsKey('token_symbol') &&
+              body['token_symbol'] is! String) ||
+          (body.containsKey('token_decimals') &&
+              body['token_decimals'] is! int) ||
+          (body.containsKey('idempotency_key') &&
+              body['idempotency_key'] != key)) {
+        throw const FaucetInvalidResponseError(
+          'Invalid claim recovery response.',
+        );
+      }
+      final result = FaucetClaimResponse.fromJson(
+        body,
+        httpStatus: 200,
+        requestId: correlation,
+        observedAtUtc: DateTime.now().toUtc(),
+      );
+      scope.requireResponse(result, knownId: claimId);
+      return result;
+    } catch (_) {
+      throw FaucetInvalidResponseError(
+        'Claim recovery response identity or amount mismatch.',
+        statusCode: 200,
+        requestId: correlation,
+        httpMethod: 'GET',
+      );
+    }
   }
 
   // Faucet impl26/6558 owner endpoints. Each operation has a fresh proof.
@@ -438,7 +573,14 @@ class FaucetClient {
     }
 
     if (!expectedStatuses.contains(response.statusCode)) {
-      final decoded = _tryDecodeObject(response.body);
+      final decoded = Map<String, dynamic>.from(
+        _tryDecodeObject(response.body),
+      );
+      final correlation = _safeRequestId(response.headers['x-request-id']);
+      if (correlation != null &&
+          _safeRequestId(decoded['request_id']) == null) {
+        decoded['request_id'] = correlation;
+      }
       throw _mapHttpError(
         response.statusCode,
         decoded,
@@ -574,6 +716,27 @@ class FaucetClient {
         body['details'] is Map
             ? Map<String, dynamic>.from(body['details'] as Map)
             : <String, dynamic>{};
+    if (statusCode == 503 &&
+        code == 'claim_unavailable' &&
+        httpMethod == 'POST' &&
+        endpointPath.endsWith('/api/v1/claim') &&
+        details['outcome'] == 'claim_committed' &&
+        details['recovery_required'] == true) {
+      final id = details['claim_id'];
+      return FaucetServerError(
+        'Claim committed; recover its existing result.',
+        code: code,
+        statusCode: statusCode,
+        requestId: requestId,
+        endpointPath: endpointPath,
+        httpMethod: httpMethod,
+        details: {
+          'outcome': 'claim_committed',
+          'recovery_required': true,
+          if (id is String && validRecoveryClaimId(id)) 'claim_id': id,
+        },
+      );
+    }
     final reason =
         details['reason'] is String ? details['reason'] as String : '';
     final normalized = '${code ?? ''} ${message ?? ''} $reason'.toLowerCase();

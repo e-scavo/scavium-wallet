@@ -307,3 +307,15 @@ flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/f
 ```
 
 No se requiere Dart define nuevo. Compilar/ejecutar normalmente para preparar la prueba de lectura y revisión. No presionar Confirm claim sin autorización expresa; ver handoff impl22. Los tests utilizan mocks.
+
+## Phase 10 impl23 — recovery 6568.1
+
+```powershell
+python tool/verify_phase10_impl23_contract.py --check-delivery
+python test/features/faucet/test_verify_delivery_manifest.py
+flutter analyze
+flutter test test/features/faucet
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart
+```
+
+All tests are mock-only. No new Dart define is required. Do not rerun historical delivery manifests against intentionally superseded files. The impl23 verifier retains the prior funding structural contract and checks all unchanged base files independently. Run Wallet normally, preserve secure storage and use `Recover saved claim (read-only)` for the historical claim. See handoff. Do not press `Confirm claim` or submit a second claim.

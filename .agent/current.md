@@ -211,3 +211,9 @@ operational acceptance remain pending.
 
 ## Phase 10 impl22 — admission 6567
 Base Wallet impl21.3.1 aceptada (161 tests focales, 48 override OFF). Según evidencia operativa del operador, Faucet 6566 completó financiación ERC-20 y SCV, conciliación y activación; primer claim quedó bloqueado por CAPTCHA. Faucet 6567 operativo con `captcha_or_wallet_proof` según handoff del operador. Nuevo cliente interpreta capacidad estricta, conserva CAPTCHA tradicional en Web y firma nativa sin CAPTCHA si permitido. Nuevo journal de intención/clave persistente; no altera los journals financieros. Aceptación real del primer reclamo ERC-20 pendiente de autorización independiente. Ver `.agent/step10.22.0.md`, `docs/phase10_impl22_audit.md`, `docs/phase10_impl22_handoff.md`.
+
+## Phase 10 impl23 — claim recovery 6568.1
+
+Authoritative applied base: `scavium-wallet-impl22.implementado.zip`, SHA256 `61f6b59df5dbe9403014d55e3ca6a3012b96d33e5baa4bdf4f0e9e57b40044d2`. Backend source: `scavium-netgen-phaseX.impl26.iter6568.1.implementado.zip`, SHA256 `f520812bec3cd9b33ca32578958076c43097a2754eae18707ceac1e8682d5acb`.
+
+The first historical ERC20 payment was verified on-chain in R01/R02 by the operator. Faucet 6568.1 was deployed; historical financial reconciliation is not yet accepted. This cut replaces same-key POST recovery with GET by claim ID or original key and context. Journal v2 reads v1, verifies old digest on migration and retains nonterminal states, IDs, correlation and history. No production network calls during development. Real acceptance is strictly a read-only recovery of the original claim; no second claim, deposit, retransmission, activation or repair from Wallet. See `.agent/step10.23.0.md`, `docs/phase10_impl23_handoff.md` and `docs/phase10_impl23_audit.md`.
