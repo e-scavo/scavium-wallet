@@ -1,0 +1,135 @@
+{
+  "purpose": "preserve the unmodified original impl24 manifest while reconciling an operator-applied canonical impl24 source and the 24.1 corrective",
+  "original_manifest_sha256": "db16d2deb0514fd360412a3a743ffcf3c1d32a72223904637d2bda2b090a7a25",
+  "reconciled_manifest_sha256": "82ddc1c25b79c07d5d7c33b582cbe528d41da64322b0b2fa75e18ecc1947da05",
+  "operator_impl24_complete_zip_sha256": "3fd75fa557d36ae189dd2752f63b136f2f56b82b239bdcb3cd7bfba339c1da94",
+  "updated_rows": [
+    {
+      "path": ".agent/commands.md",
+      "section": "delta",
+      "reason": "current_version_and_acceptance_commands",
+      "previous_sha256": "ab0125a200ddd971c6552a91c9615cfc5a77fa58bdeb04d062e250d54a46b78d",
+      "previous_normalized_sha256": "ab0125a200ddd971c6552a91c9615cfc5a77fa58bdeb04d062e250d54a46b78d",
+      "reconciled_sha256": "1bd2e5305fee908036a3f1f1297866546ca67013b112bbfac309735b657c129a",
+      "reconciled_normalized_sha256": "1bd2e5305fee908036a3f1f1297866546ca67013b112bbfac309735b657c129a"
+    },
+    {
+      "path": ".agent/current.md",
+      "section": "delta",
+      "reason": "current_version_and_acceptance_commands",
+      "previous_sha256": "5821a6af532221af03c13aa7b6ad85f87d95f324aa6724036feaab48b21d90d1",
+      "previous_normalized_sha256": "5821a6af532221af03c13aa7b6ad85f87d95f324aa6724036feaab48b21d90d1",
+      "reconciled_sha256": "faf57a23955f395c29f13c2bed8faab0a47290e50710f15569ecac13f3239fa5",
+      "reconciled_normalized_sha256": "faf57a23955f395c29f13c2bed8faab0a47290e50710f15569ecac13f3239fa5"
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_owner_catalog_repository.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "0941c8c5bff47a7e0d1b8a034cfb77e9267067442dc6d1f0ad1e56d9c6f9bcf7",
+      "previous_normalized_sha256": "0941c8c5bff47a7e0d1b8a034cfb77e9267067442dc6d1f0ad1e56d9c6f9bcf7",
+      "reconciled_sha256": "c01ae467e00913a3ad6acc5fcc3a4750fcfc9151d01659c770b5c0dba3eedfee",
+      "reconciled_normalized_sha256": "c01ae467e00913a3ad6acc5fcc3a4750fcfc9151d01659c770b5c0dba3eedfee"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_client.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "a22487b73d3520a183e4d416a19aa26c8805c7a187af4c5ffab15484a29843b4",
+      "previous_normalized_sha256": "a22487b73d3520a183e4d416a19aa26c8805c7a187af4c5ffab15484a29843b4",
+      "reconciled_sha256": "f1e1a3a5ebd4d24620a28aa6e11d162bce9b82b37d0b1db25bed69b0cdcd560f",
+      "reconciled_normalized_sha256": "9f2c69e8a8242f57817438a92b285f72c031b5b9cee5e4b9906127cdc5b87393"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_owner_mutation.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "0a1f3ca50e9fdaeb8b1e49852f568430e88cd891c04bf10e2239aecc785df15c",
+      "previous_normalized_sha256": "0a1f3ca50e9fdaeb8b1e49852f568430e88cd891c04bf10e2239aecc785df15c",
+      "reconciled_sha256": "d487bc704b73a061e8571f272e9cbb7ff11171cbda17f3c8676f24faa0a38e9e",
+      "reconciled_normalized_sha256": "d487bc704b73a061e8571f272e9cbb7ff11171cbda17f3c8676f24faa0a38e9e"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_my_tokens_panel.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "1de6c0e53290bf0437d81421f9260468d7ac739e6e07e3a2b08010d0ba0068c0",
+      "previous_normalized_sha256": "1de6c0e53290bf0437d81421f9260468d7ac739e6e07e3a2b08010d0ba0068c0",
+      "reconciled_sha256": "a1224d803c791519b5bd9e6795ed511e79828e144f2372baafe97a7eb4f0083a",
+      "reconciled_normalized_sha256": "a1224d803c791519b5bd9e6795ed511e79828e144f2372baafe97a7eb4f0083a"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_owner_campaign_tools.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "5c0431c8cc86a8b9a1ddcc620a76b4ce50bebd10cdd267622112493b42d97f03",
+      "previous_normalized_sha256": "5c0431c8cc86a8b9a1ddcc620a76b4ce50bebd10cdd267622112493b42d97f03",
+      "reconciled_sha256": "d9c973a142fcdbbca1d2437965366ee2330e1e5abafe9e8648d988d20f908c22",
+      "reconciled_normalized_sha256": "d9c973a142fcdbbca1d2437965366ee2330e1e5abafe9e8648d988d20f908c22"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_owner_mutation_status_panel.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "5fe53c826befacd612e6daf5afecf27a329d20518a89bf9a318a36920553aaa8",
+      "previous_normalized_sha256": "5fe53c826befacd612e6daf5afecf27a329d20518a89bf9a318a36920553aaa8",
+      "reconciled_sha256": "98be11b4684fa59d3155b82275883b0271b3d1023c69e0f09992ee871a083166",
+      "reconciled_normalized_sha256": "98be11b4684fa59d3155b82275883b0271b3d1023c69e0f09992ee871a083166"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_owner_screen.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "a3ca187cb1a6f5aa417e219d9ca48d9c99f0cc37e6119cd1468e0fc0dc9fee7e",
+      "previous_normalized_sha256": "a3ca187cb1a6f5aa417e219d9ca48d9c99f0cc37e6119cd1468e0fc0dc9fee7e",
+      "reconciled_sha256": "ecc908dece60be3f238380a74edcee80df82d7af1220b97547368f9244136596",
+      "reconciled_normalized_sha256": "ecc908dece60be3f238380a74edcee80df82d7af1220b97547368f9244136596"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_public_catalog_panel.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "42d5a08a84d62ed14ce7d14fcacc1f7e2ce528aede0ac0d765fbaf20dcb2f82f",
+      "previous_normalized_sha256": "42d5a08a84d62ed14ce7d14fcacc1f7e2ce528aede0ac0d765fbaf20dcb2f82f",
+      "reconciled_sha256": "697a3fdc74d589510fc9cd917e37c443cf2cac330bd20efee95f8f16231748f9",
+      "reconciled_normalized_sha256": "697a3fdc74d589510fc9cd917e37c443cf2cac330bd20efee95f8f16231748f9"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_screen.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "7458c9c8be2bf3a691ab97049e1dec11575ce417bd3592de0190ea5fb30f67db",
+      "previous_normalized_sha256": "7458c9c8be2bf3a691ab97049e1dec11575ce417bd3592de0190ea5fb30f67db",
+      "reconciled_sha256": "51f833f415591110e7c80c5bf7271cb1cdeb8da8f38807a189004056886c0422",
+      "reconciled_normalized_sha256": "17933576605ed55de310dfbb05b4c9a27bff8ccf8a312d418423b9b98ac9ba17"
+    },
+    {
+      "path": "test/features/faucet/faucet_owner_catalog_6569_test.dart",
+      "section": "delta",
+      "reason": "source_format_and_single_statement_braces",
+      "previous_sha256": "5294d95a27d086c16f0f4c7bbff24ab9be4506950cd0cf29ff3eda6839ac4f48",
+      "previous_normalized_sha256": "5294d95a27d086c16f0f4c7bbff24ab9be4506950cd0cf29ff3eda6839ac4f48",
+      "reconciled_sha256": "74615f4ef18ed0e7560a058a01fd98953c08716a9f695518c13247a8f60bee0b",
+      "reconciled_normalized_sha256": "74615f4ef18ed0e7560a058a01fd98953c08716a9f695518c13247a8f60bee0b"
+    },
+    {
+      "path": "test/features/faucet/faucet_claim_admission_test.dart",
+      "section": "retained",
+      "reason": "widget_test_lazy_scroll_fix",
+      "previous_sha256": "de4c6698b68aedfe8d7ca1ef55c4d2c5115ae118183320bd0ff91a023a23908c",
+      "previous_normalized_sha256": "de4c6698b68aedfe8d7ca1ef55c4d2c5115ae118183320bd0ff91a023a23908c",
+      "reconciled_sha256": "c5ce707bd2df1ab308d478639de6b78ec0ee33696712c392a7ae51e3decc0a53",
+      "reconciled_normalized_sha256": "c5ce707bd2df1ab308d478639de6b78ec0ee33696712c392a7ae51e3decc0a53"
+    },
+    {
+      "path": "test/features/faucet/faucet_policy_6564_integration_test.dart",
+      "section": "retained",
+      "reason": "widget_test_lazy_scroll_fix",
+      "previous_sha256": "01f5205a95d63d372f4de2efa9a04d033aadfe45c53ae0db30975c889c2ed894",
+      "previous_normalized_sha256": "01f5205a95d63d372f4de2efa9a04d033aadfe45c53ae0db30975c889c2ed894",
+      "reconciled_sha256": "5fdae060f87d757ffc2e294cce739a5e3e71a2ba37f020355ab1fbd86f7fff14",
+      "reconciled_normalized_sha256": "5fdae060f87d757ffc2e294cce739a5e3e71a2ba37f020355ab1fbd86f7fff14"
+    }
+  ],
+  "unmodified_rows": 727
+}

@@ -1,3 +1,19 @@
+# Phase 10 impl24.1 — Windows corrective acceptance (run from project root)
+
+```powershell
+python tool/verify_phase10_impl24_contract.py --check-delivery
+python tool/verify_phase10_impl24_1_contract.py --check-delivery
+python test/features/faucet/test_verify_delivery_manifest.py
+flutter analyze
+flutter test test/features/faucet/faucet_claim_admission_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart
+flutter test test/features/faucet
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart
+```
+
+The tests use mocks. Do not execute live claims, deposits, token registrations, mutations, transactions or accounting repairs to validate the correction. The historical claim and financial accounting are already accepted. A successful `flutter analyze` does not replace the two required widget tests.
+
+---
+
 # Phase 10 impl24 — operator Windows acceptance
 
 ```powershell

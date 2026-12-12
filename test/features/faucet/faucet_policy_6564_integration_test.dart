@@ -255,7 +255,13 @@ void main() {
       await tester.tap(find.text('SCTEST1 (ERC20) · sctest1').last);
       await tester.pumpAndSettle();
       final input = find.widgetWithText(TextField, 'Campaign ID');
-      await tester.ensureVisible(input);
+      // The new catalog card can place this form outside the lazy viewport.
+      // Scroll until it is built before attempting to focus it.
+      await tester.scrollUntilVisible(
+        input,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.enterText(input, f.contractId);
       await tester.pumpAndSettle();
       final check = find.text('Check public campaign compatibility');

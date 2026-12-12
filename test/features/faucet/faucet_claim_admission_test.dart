@@ -330,7 +330,14 @@ void main() {
       await tester.tap(find.text('SCTEST1 (ERC20) · sctest1').last);
       await tester.pumpAndSettle();
       final campaign = find.widgetWithText(TextField, 'Campaign ID');
-      await tester.ensureVisible(campaign);
+      // Impl24 adds an independent discovery card ahead of the campaign form.
+      // ListView may not build the form until the test scrolls to it.
+      // ensureVisible alone requires an already-mounted element.
+      await tester.scrollUntilVisible(
+        campaign,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.enterText(campaign, 'sctest1-pilot-1');
       await tester.pumpAndSettle();
       final check = find.text('Check public campaign compatibility');

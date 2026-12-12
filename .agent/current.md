@@ -1,3 +1,11 @@
+# SCAVIUM Wallet Phase 10 — impl24.1 corrective (2026-12-12)
+
+Canonical operator-applied source: `scavium-wallet-impl24.implementado.zip` (SHA256 `3fd75fa557d36ae189dd2752f63b136f2f56b82b239bdcb3cd7bfba339c1da94`).
+Scope: **only** the two Flutter widget-test regressions caused by the new public catalog card, plus manifest reconciliation of operator-applied Dart formatting. There is no production Dart or backend change and no live TESTNET interaction.
+Read `.agent/step10.24.1.md`, `docs/phase10_impl24_1_audit.md`, `docs/phase10_impl24_1_handoff.md`. Do not advance to impl25 until local Windows focused tests pass.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl24 candidate (2026-12-12)
 
 Base: complete operator-applied impl23. Faucet 6569.2 catalog/owner API and confirmed TESTNET provisional policy. Scope: public token/campaign discovery, owner token and registration listing, metadata, invitations, allowlists, claim history, exact pending owner-mutation journal. Windows Desktop only; non-Windows and UI polish deferred. No live write or additional claim authorized. Verify on Windows with `tool/verify_phase10_impl24_contract.py`, `flutter analyze` and focused tests before acceptance. See `.agent/step10.24.0.md`, `docs/phase10_impl24_handoff.md`, `docs/phase10_impl24_audit.md`. This cut is NOT yet runtime-accepted.
