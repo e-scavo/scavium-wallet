@@ -349,3 +349,25 @@ flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/f
 ```
 
 All tests are mock-only. No new Dart define is required. Do not rerun historical delivery manifests against intentionally superseded files. The impl23 verifier retains the prior funding structural contract and checks all unchanged base files independently. Run Wallet normally, preserve secure storage and use `Recover saved claim (read-only)` for the historical claim. See handoff. Do not press `Confirm claim` or submit a second claim.
+
+## Phase 10 impl24.1.1 — owner tabs runtime and Windows resizing regression
+
+```powershell
+python tool/verify_phase10_impl24_1_1_contract.py --check-delivery
+python test/features/faucet/test_verify_impl24_1_1_contract.py
+python test/features/faucet/test_verify_delivery_manifest.py
+python test/features/faucet/test_verify_impl24_1_contract.py
+flutter analyze
+flutter test test/features/faucet/faucet_owner_responsive_test.dart test/features/faucet/faucet_owner_catalog_6569_test.dart test/features/faucet/faucet_owner_integration_test.dart
+flutter test test/features/faucet/faucet_claim_admission_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart
+flutter test test/features/faucet
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart
+flutter run -d windows
+```
+
+Manually resize `My Faucet resources` on Windows and visit Register ERC-20,
+My campaigns, My contracts and My tokens; check no TabController length/assert,
+RenderFlex overflow or overlapping blocking controls. Do not send live owner
+mutations to test layout. Earlier `--check-delivery` manifest versions represent
+historical source and are superseded for the paths changed by impl24.1.1; the
+new verifier checks all unchanged historical files. No Testnet financial action.

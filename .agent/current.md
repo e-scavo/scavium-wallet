@@ -231,3 +231,23 @@ Base Wallet impl21.3.1 aceptada (161 tests focales, 48 override OFF). Según evi
 Authoritative applied base: `scavium-wallet-impl22.implementado.zip`, SHA256 `61f6b59df5dbe9403014d55e3ca6a3012b96d33e5baa4bdf4f0e9e57b40044d2`. Backend source: `scavium-netgen-phaseX.impl26.iter6568.1.implementado.zip`, SHA256 `f520812bec3cd9b33ca32578958076c43097a2754eae18707ceac1e8682d5acb`.
 
 The first historical ERC20 payment was verified on-chain in R01/R02 by the operator. Faucet 6568.1 was deployed; historical financial reconciliation is not yet accepted. This cut replaces same-key POST recovery with GET by claim ID or original key and context. Journal v2 reads v1, verifies old digest on migration and retains nonterminal states, IDs, correlation and history. No production network calls during development. Real acceptance is strictly a read-only recovery of the original claim; no second claim, deposit, retransmission, activation or repair from Wallet. See `.agent/step10.23.0.md`, `docs/phase10_impl23_handoff.md` and `docs/phase10_impl23_audit.md`.
+
+## Phase 10 impl24.1.1 — Windows owner tabs runtime regression
+
+Base: operator-applied `scavium-wallet-impl24.1.implementado.zip` (SHA256
+`0b09647b0da2bb73887860deb5d3cec705b29dfcff61d6df1746799f15d2bed8`).
+The operator reported repeated Flutter runtime assertions: `TabController.length=3`
+while the owner TabBar and TabBarView contain four entries, especially during
+Windows resizing. This is a new impl24 regression, **not** an operator build
+problem. The fix derives the controller length from the same immutable tab
+labels used by TabBar, clamps restored indices, and bounds the scrollable owner
+header so the tab content remains usable in shorter windows. No wallet mutation,
+network, financial or storage logic changed.
+
+The new widget test reproduces the failure before the fix and tests four tabs
+across wide/narrow/short windows, with zero mocked network requests. Flutter
+analysis and focal regressions ran using the SHA256-verified offline SDK.
+Full Linux Faucet suite did not conclude in this environment, so Windows
+runtime acceptance remains mandatory. See `.agent/step10.24.1.1.md`,
+`docs/phase10_impl24_1_1_audit.md` and `docs/phase10_impl24_1_1_handoff.md`.
+Do not continue live owner operations while debug assertions remain.
