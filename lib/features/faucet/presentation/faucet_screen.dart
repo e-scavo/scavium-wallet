@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_claim_journal.dart';
 import 'package:scavium_wallet/features/faucet/presentation/faucet_legacy_claim_recovery_dialog.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_public_catalog_panel.dart';
 import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_claim_admission.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -848,6 +849,22 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 16),
+          FaucetPublicCatalogPanel(
+            key: ValueKey('public-catalog-${account?.address ?? "none"}'),
+            selectedTokenId: _selectedTokenId,
+            distributableTokens:
+                tokensState.asData?.value ?? const <FaucetToken>[],
+            recipient: account?.address,
+            onSelected: (tokenId, campaignId) {
+              setState(() {
+                _selectedTokenId = tokenId;
+                _campaignController.text = campaignId;
+                _contextRevision++;
+                _clearCompatibility();
+              });
+            },
           ),
           const SizedBox(height: 16),
           ScaviumCard(

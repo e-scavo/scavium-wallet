@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_catalog.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_mutation.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_reconciliation.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
@@ -276,6 +278,194 @@ class FaucetClient {
         httpMethod: 'GET',
       );
     }
+  }
+
+  // Faucet 6569 discovery. A provisional publication is NOT a distribution
+  // authorization; these lists must never replace the live claim checks.
+  Future<List<FaucetCatalogToken>> catalogTokens({
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    _catalogPageValidate(limit, offset);
+    final uri = _uri(
+      '/api/v1/catalog/tokens',
+    ).replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
+    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    return catalogRows(json, 'tokens', FaucetCatalogToken.fromJson);
+  }
+
+  Future<List<FaucetCatalogCampaign>> catalogCampaigns(
+    String tokenId, {
+    String? address,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    _catalogPageValidate(limit, offset);
+    if (!validOwnerResourceId(tokenId) ||
+        (address != null && !validOwnerAddress(address))) {
+      throw const FaucetException('Invalid catalog campaign search');
+    }
+    final uri = _uri('/api/v1/catalog/campaigns').replace(
+      queryParameters: {
+        'token_id': tokenId,
+        if (address != null) 'address': address,
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    );
+    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    final rows = catalogRows(json, 'campaigns', FaucetCatalogCampaign.fromJson);
+    if (rows.any((c) => c.tokenId != tokenId)) {
+      throw const FaucetInvalidResponseError(
+        'Public campaign catalog identity mismatch',
+      );
+    }
+    return rows;
+  }
+
+  void _catalogPageValidate(int limit, int offset) {
+    if (limit < 1 || limit > 100 || offset < 0 || offset > 1000000) {
+      throw ArgumentError('Invalid Faucet catalog pagination');
+    }
+  }
+
+  Future<List<T>> _ownerCatalogRows<T>(
+    String path,
+    String key,
+    FaucetWalletProof proof,
+    T Function(Map<String, dynamic>) decode, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    _catalogPageValidate(limit, offset);
+    if (!validOwnerAddress(proof.walletAddress) ||
+        proof.challengeId.isEmpty ||
+        proof.signature.isEmpty) {
+      throw const FaucetInvalidSignatureError('Invalid catalog owner proof');
+    }
+    // Query carries a one-use proof. Do not retain, log or report the full URL.
+    final uri = _uri(path).replace(
+      queryParameters: {
+        'owner_address': proof.walletAddress,
+        'wallet_challenge_id': proof.challengeId,
+        'wallet_signature': proof.signature,
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    );
+    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    return catalogRows(json, key, decode);
+  }
+
+  Future<List<FaucetCatalogToken>> ownerCatalogTokens(
+    FaucetWalletProof proof, {
+    int limit = 20,
+    int offset = 0,
+  }) => _ownerCatalogRows(
+    '/api/v1/wallet/tokens',
+    'tokens',
+    proof,
+    FaucetCatalogToken.fromJson,
+    limit: limit,
+    offset: offset,
+  );
+
+  Future<List<FaucetOwnerRegistrationEntry>> ownerCatalogRegistrations(
+    FaucetWalletProof proof, {
+    int limit = 20,
+    int offset = 0,
+  }) => _ownerCatalogRows(
+    '/api/v1/wallet/token-registrations',
+    'registrations',
+    proof,
+    FaucetOwnerRegistrationEntry.fromJson,
+    limit: limit,
+    offset: offset,
+  );
+
+  Future<List<FaucetOwnerInvitation>> ownerCampaignInvitations(
+    String campaignId,
+    FaucetWalletProof proof, {
+    int limit = 20,
+    int offset = 0,
+  }) {
+    if (!validOwnerResourceId(campaignId)) {
+      throw const FaucetException('Invalid invitation campaign');
+    }
+    return _ownerCatalogRows(
+      '/api/v1/wallet/campaigns/$campaignId/invitations',
+      'invitations',
+      proof,
+      FaucetOwnerInvitation.fromJson,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  Future<List<FaucetOwnerAllowlistEntry>> ownerCampaignAllowlist(
+    String campaignId,
+    FaucetWalletProof proof, {
+    int limit = 20,
+    int offset = 0,
+  }) {
+    if (!validOwnerResourceId(campaignId)) {
+      throw const FaucetException('Invalid allowlist campaign');
+    }
+    return _ownerCatalogRows(
+      '/api/v1/wallet/campaigns/$campaignId/allowlist',
+      'allowlist',
+      proof,
+      FaucetOwnerAllowlistEntry.fromJson,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  Future<List<FaucetOwnerClaimEntry>> ownerCampaignClaims(
+    String campaignId,
+    FaucetWalletProof proof, {
+    int limit = 20,
+    int offset = 0,
+  }) {
+    if (!validOwnerResourceId(campaignId)) {
+      throw const FaucetException('Invalid claim history campaign');
+    }
+    return _ownerCatalogRows(
+      '/api/v1/wallet/campaigns/$campaignId/claims',
+      'claims',
+      proof,
+      FaucetOwnerClaimEntry.fromJson,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  /// Only the three allowlisted Faucet 6569 owner mutation routes. A validated
+  /// signed acknowledgement is required before the journal may be cleared.
+  Future<FaucetOwnerMutationResult> mutateOwnerCatalog(
+    FaucetOwnerMutationIntent intent,
+    FaucetWalletProof proof,
+  ) async {
+    intent.validate();
+    if (intent.baseUrl != baseUrl ||
+        proof.challengeId.isEmpty ||
+        proof.signature.isEmpty ||
+        proof.walletAddress.toLowerCase() !=
+            intent.ownerAddress.toLowerCase()) {
+      throw const FaucetInvalidSignatureError('Owner proof identity mismatch');
+    }
+    final body = <String, dynamic>{
+      ...intent.payload,
+      'request_key': intent.requestKey,
+      'owner_address': intent.ownerAddress,
+      'wallet_challenge_id': proof.challengeId,
+      'wallet_signature': proof.signature,
+    };
+    final json =
+        intent.method == 'PUT'
+            ? await _putJson(intent.path, body, expectedStatuses: const {200})
+            : await _postJson(intent.path, body, expectedStatuses: const {200});
+    return FaucetOwnerMutationResult.fromJson(json);
   }
 
   // Faucet impl26/6558 owner endpoints. Each operation has a fresh proof.

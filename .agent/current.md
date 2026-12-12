@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl24 candidate (2026-12-12)
+
+Base: complete operator-applied impl23. Faucet 6569.2 catalog/owner API and confirmed TESTNET provisional policy. Scope: public token/campaign discovery, owner token and registration listing, metadata, invitations, allowlists, claim history, exact pending owner-mutation journal. Windows Desktop only; non-Windows and UI polish deferred. No live write or additional claim authorized. Verify on Windows with `tool/verify_phase10_impl24_contract.py`, `flutter analyze` and focused tests before acceptance. See `.agent/step10.24.0.md`, `docs/phase10_impl24_handoff.md`, `docs/phase10_impl24_audit.md`. This cut is NOT yet runtime-accepted.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl20 (2026-12-10)
 
 Base: operator ZIP impl19, SHA256 `c614ea32399f34f43aa092528dab9c1f351ad5f2fb86130fbf0d71a49396a301`. Acceptance of impl19: 105/105 focused Flutter, mock deposit 1/1, 10/10 structural, 22/22 normalized delivery (15 exact, 7 EOL only). Faucet DEV 6564.1 and TESTNET functional binary 6564 as operator-reported. Impl20 integrates actual 6564 owner deposit policy and public campaign compatibility, read-only separate funding quotes, policy-bound deposit recovery and registration, optional default-on feature flag, and portable delivery verification. No on-chain funding broadcast in this cut; no live mutation authorized. See `.agent/step10.20.0.md`, `docs/phase10_impl20_handoff.md`, and `docs/phase10_impl20_audit.md`. Accept read-only TESTNET API results from Wallet before any separate operation authorization. Phase 10 remains open.

@@ -16,8 +16,12 @@ import 'package:scavium_wallet/features/faucet/application/faucet_repository.dar
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_diagnostic.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_catalog.dart';
 import 'package:scavium_wallet/features/faucet/data/tracked_contract_repository.dart';
 import 'package:scavium_wallet/features/faucet/presentation/tracked_contracts_panel.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_my_tokens_panel.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_owner_campaign_tools.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_owner_mutation_status_panel.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
@@ -51,7 +55,7 @@ class _OwnerTabMemoryState extends ConsumerState<_OwnerTabMemory> {
 
   void _remember() {
     final tab = _tabs?.index;
-    if (tab != null && tab >= 0 && tab < 3) {
+    if (tab != null && tab >= 0 && tab < 4) {
       ref.read(faucetOwnerTabIndexProvider.notifier).state = tab;
     }
   }
@@ -107,12 +111,17 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
                               padding: const EdgeInsets.all(12),
                               child: SelectableText('Owner: $address'),
                             ),
+                            FaucetOwnerMutationStatusPanel(
+                              key: ValueKey('owner-mutation-$address'),
+                              owner: address,
+                            ),
                             const TabBar(
                               isScrollable: true,
                               tabs: [
                                 Tab(text: 'Register ERC-20'),
                                 Tab(text: 'My campaigns'),
                                 Tab(text: 'My contracts'),
+                                Tab(text: 'My tokens'),
                               ],
                             ),
                             Expanded(
@@ -171,6 +180,10 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
                                         tabsContext,
                                       ).animateTo(1);
                                     },
+                                  ),
+                                  FaucetMyTokensPanel(
+                                    key: ValueKey('my-tokens-$address'),
+                                    owner: address,
                                   ),
                                 ],
                               ),
@@ -259,7 +272,8 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
   final _budget = TextEditingController();
   FaucetOwnerTokenRegistration? _last;
   String? _lastSubmittedContract;
-  bool? _listedInPublicCatalog;
+  FaucetCatalogToken? _catalogEntry;
+  bool _catalogChecked = false;
   bool _checkingCatalog = false;
   bool _busy = false;
   bool _inspecting = false;
@@ -514,7 +528,8 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
       setState(() {
         _last = result;
         _lastSubmittedContract = request.contractAddress;
-        _listedInPublicCatalog = null;
+        _catalogEntry = null;
+        _catalogChecked = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_registrationStatusMessage(result))),
@@ -525,7 +540,8 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
           setState(() {
             _last = error.response;
             _lastSubmittedContract = submittedContract;
-            _listedInPublicCatalog = null;
+            _catalogEntry = null;
+            _catalogChecked = false;
           });
         }
         final message =
@@ -560,15 +576,27 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
     }
     setState(() => _checkingCatalog = true);
     try {
-      // The public endpoint contains enabled tokens, never privileged owner
-      // status or curatorship. It requires no wallet signature or admin token.
-      final catalog = await ref.read(faucetClientProvider).listTokens();
+      // Faucet 6569 published catalog includes provisional tokens that are
+      // NOT distribution-enabled; never conflate registration and curation.
+      final api = ref.read(faucetClientProvider);
+      FaucetCatalogToken? matched;
+      for (var offset = 0; offset <= 1000000; offset += 100) {
+        final page = await api.catalogTokens(limit: 100, offset: offset);
+        if (!mounted) return;
+        for (final token in page) {
+          if (token.id == receipt.tokenId &&
+              token.type == 'erc20' &&
+              token.address.toLowerCase() == submittedContract.toLowerCase()) {
+            matched = token;
+            break;
+          }
+        }
+        if (matched != null || page.length < 100) break;
+      }
       if (!mounted) return;
       setState(() {
-        _listedInPublicCatalog = receipt.isInPublicCatalog(
-          catalog,
-          submittedContract,
-        );
+        _catalogChecked = true;
+        _catalogEntry = matched;
       });
     } catch (error) {
       if (mounted) {
@@ -794,15 +822,16 @@ class _RegisterTokenPanelState extends ConsumerState<_RegisterTokenPanel> {
                       : 'Check public catalog',
                 ),
               ),
-              if (_listedInPublicCatalog != null) ...[
+              if (_catalogChecked) ...[
                 Text(
-                  _listedInPublicCatalog!
-                      ? 'Listed in the active public Faucet catalog. '
-                          'This is not SCAVIUM curation or a guarantee of funds.'
-                      : 'Not listed as an active public Faucet token at this time. '
-                          'An approval alone is not activation.',
+                  _catalogEntry == null
+                      ? 'Not published in Faucet public discovery at this time.'
+                      : 'Published: ${_catalogEntry!.published} • '
+                          'Curation: ${_catalogEntry!.curationStatus} • '
+                          'Distribution enabled: ${_catalogEntry!.distributionEnabled}. '
+                          'Publication is not payment authorization.',
                 ),
-                if (_listedInPublicCatalog!)
+                if (_catalogEntry?.distributionEnabled == true)
                   OutlinedButton(
                     onPressed: () => widget.onCampaignForToken(_last!.tokenId),
                     child: const Text('Prepare campaign for this token'),
@@ -1154,7 +1183,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                               ),
                             ],
                           ),
-                          if (_selectedCampaignId == c.id)
+                          if (_selectedCampaignId == c.id) ...[
                             CampaignFundingPanel(
                               key: ValueKey(
                                 'funding-${widget.address}-${c.id}',
@@ -1162,6 +1191,12 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                               ownerAddress: widget.address,
                               campaign: c,
                             ),
+                            FaucetOwnerCampaignTools(
+                              key: ValueKey('tools-${widget.address}-${c.id}'),
+                              owner: widget.address,
+                              campaign: c,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1211,8 +1246,8 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Invite and allowlist audiences currently require SCAVIUM administration. '
-                      'Use public scope for self-service until owner audience APIs are available. '
+                      'Invite and allowlist audiences are manageable through the '
+                      'owner campaign tools. '
                       'Budget amounts are exact decimal base units. '
                       'On edit, re-enter the exact budget if blank: Faucet returns '
                       'large JSON numbers that may lose precision in Web clients.',

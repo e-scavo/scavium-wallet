@@ -1,3 +1,17 @@
+# Phase 10 impl24 — operator Windows acceptance
+
+```powershell
+python tool/verify_phase10_impl24_contract.py --check-delivery
+python test/features/faucet/test_verify_delivery_manifest.py
+flutter analyze
+flutter test test/features/faucet
+flutter test --dart-define=FAUCET_FUNDING_TRANSFER_ENABLED=false test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart
+```
+
+No live claim, registration, token/catalog mutation, faucet configuration change or financial operation is authorized by these commands.
+
+---
+
 # Impl16.2 - verificador de diagnostico de campanas (solo Python)
 
 ```powershell
