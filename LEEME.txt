@@ -1,0 +1,4 @@
+EVIDENCIA DE AUDITORIA (NO ES UN INCREMENTAL A APLICAR)
+Base: scavium-wallet-impl24.1.1.implementado.zip
+Incluye informe, nuevo test focal opcional y logs de dos corridas Flutter.
+No se modificaron fuentes de produccion ni se ejecuto ninguna mutacion real.
