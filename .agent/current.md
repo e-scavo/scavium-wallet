@@ -1,3 +1,9 @@
+# SCAVIUM Wallet Phase 10 — impl25 pending registration recovery (2026-12-14)
+
+Base: full operator ZIP `scavium-wallet-impl24.1.1.implementado.zip`, SHA256 `a9c1601026dc853229625b130351a981855c6089e94704e6303368371db0af1a`. Faucet 6571 is DEV accepted but not TESTNET deployed at handoff. New explicit signed `reverify` only on pending *internal registration ID* after authenticated GET and per-owner encrypted durable intent, with read-only recovery and no replay. Route-scoped challenge 20s and registration/reverify 40s; all other timeouts unchanged. Original wallet registration journal and financial operations untouched. See `.agent/step10.25.0.md`, `docs/phase10_impl25_audit.md` and `docs/phase10_impl25_handoff.md`. Do not authorize live TESTNET reverify yet. Flutter analyze/tests require operator Windows execution; local SDK offline archive failed integrity/decompression.
+
+---
+
 # SCAVIUM Wallet Phase 10 — impl24.1 corrective (2026-12-12)
 
 Canonical operator-applied source: `scavium-wallet-impl24.implementado.zip` (SHA256 `3fd75fa557d36ae189dd2752f63b136f2f56b82b239bdcb3cd7bfba339c1da94`).

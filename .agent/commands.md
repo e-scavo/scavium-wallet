@@ -1,3 +1,18 @@
+# Phase 10 impl25 — Faucet 6571 offline focal acceptance (Windows)
+
+```powershell
+python tool/verify_phase10_impl25_contract.py --check-delivery
+python test/features/faucet/test_verify_impl25_contract.py
+flutter analyze
+flutter test test/features/faucet/faucet_registration_reverify_6571_test.dart
+flutter test test/features/faucet/faucet_owner_catalog_6569_test.dart test/features/faucet/faucet_owner_integration_test.dart
+flutter test test/features/faucet/faucet_owner_responsive_test.dart
+```
+
+These are mock tests only. Do not send a real reverify until Faucet 6571 is TESTNET accepted and the owner explicitly approves its exact existing internal registration ID. Never submit the original registration again, create contracts or mutate finance. The original journal and all historical manifests are immutable.
+
+---
+
 # Phase 10 impl24.1 — Windows corrective acceptance (run from project root)
 
 ```powershell

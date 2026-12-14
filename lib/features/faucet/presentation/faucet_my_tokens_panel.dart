@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_catalog_repository.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_registration_reverify_service.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_registration_reverify_journal.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_catalog.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_mutation.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
@@ -19,6 +21,7 @@ class FaucetMyTokensPanel extends ConsumerStatefulWidget {
 class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
   List<FaucetCatalogToken>? _tokens;
   List<FaucetOwnerRegistrationEntry>? _registrations;
+  FaucetRegistrationReverifyRecord? _unresolvedReverify;
   int _tokensOffset = 0, _registrationsOffset = 0;
   bool _busy = false;
   String? _note;
@@ -76,10 +79,15 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
           .read(faucetOwnerCatalogRepositoryProvider)
           .myRegistrations(widget.owner, offset: offset);
       _requireCurrent();
+      final saved = await ref
+          .read(faucetRegistrationReverifyServiceProvider)
+          .saved(widget.owner);
+      _requireCurrent();
       if (mounted) {
         setState(() {
           _registrations = rows;
           _registrationsOffset = offset;
+          _unresolvedReverify = saved;
         });
       }
     } catch (_) {
@@ -89,6 +97,162 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
               _note =
                   'Owner registration list unavailable. No resource was changed.',
         );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Explicitly reconcile a previously sent reverify using only fresh signed
+  /// GETs. Never replays the mutation, even when the response was lost.
+  Future<void> _recoverReverify() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    try {
+      _requireCurrent();
+      final result = await ref
+          .read(faucetRegistrationReverifyServiceProvider)
+          .reconcile(widget.owner, assertCurrent: _requireCurrent);
+      _requireCurrent();
+      final saved = await ref
+          .read(faucetRegistrationReverifyServiceProvider)
+          .saved(widget.owner);
+      _requireCurrent();
+      if (!mounted) return;
+      setState(() {
+        _unresolvedReverify = saved;
+        if (result != null && _registrations != null) {
+          _registrations =
+              _registrations!
+                  .map((v) => v.id == result.id ? result : v)
+                  .toList();
+        }
+        _note =
+            result == null
+                ? 'No unresolved re-verification journal for this owner.'
+                : result.status == 'approved' && saved == null
+                ? 'Original registration approved and recovered by signed GET. '
+                    'No new mutation was sent. Reload tokens/public catalog.'
+                : 'The existing registration is still ${result.status}. '
+                    'Do not resend the operation; inspect Faucet diagnostics.';
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _note =
+              'Read-only recovery unavailable or identity changed. '
+              'The journal is retained; do not reverify again.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Human-only, exactly one POST to the persisted internal registration ID.
+  Future<void> _reverify(FaucetOwnerRegistrationEntry selected) async {
+    if (_busy || !selected.canReverify) return;
+    _requireCurrent();
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Reverify existing pending registration?'),
+            content: SizedBox(
+              width: 540,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Only after Faucet 6571 is accepted in TESTNET and the owner '
+                      'expressly authorizes this exact operation. It will sign a '
+                      'NEW challenge and send ONE reverify, NOT another registration.',
+                    ),
+                    const SizedBox(height: 12),
+                    SelectableText('Internal registration ID: ${selected.id}'),
+                    SelectableText('Token ID: ${selected.tokenId}'),
+                    SelectableText('Contract: ${selected.address}'),
+                    Text('Token: ${selected.name} (${selected.symbol})'),
+                    Text('Decimals: ${selected.decimals}'),
+                    SelectableText('Amount wei: ${selected.amountWei}'),
+                    SelectableText(
+                      'Daily budget wei: ${selected.dailyBudgetWei}',
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'A timeout, HTTP 503 or lost response may follow a commit. '
+                      'The immutable intent is saved before signing. '
+                      'Recover by authenticated GET; NEVER submit again. '
+                      'Original registration journal is preserved.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Authorize one reverify'),
+              ),
+            ],
+          ),
+    );
+    if (confirm != true || !mounted) return;
+    _requireCurrent();
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    try {
+      final result = await ref
+          .read(faucetRegistrationReverifyServiceProvider)
+          .reverify(widget.owner, selected, assertCurrent: _requireCurrent);
+      _requireCurrent();
+      if (!mounted) return;
+      setState(() {
+        _unresolvedReverify = null;
+        _registrations =
+            _registrations
+                ?.map((entry) => entry.id == result.id ? result : entry)
+                .toList();
+        _note =
+            'Existing registration ${result.id} returned HTTP 200 '
+            'approved (${result.reason}). No second registration. '
+            'Verify owned tokens and public provisional catalog separately.';
+      });
+    } catch (error) {
+      FaucetRegistrationReverifyRecord? saved;
+      try {
+        saved = await ref
+            .read(faucetRegistrationReverifyServiceProvider)
+            .saved(widget.owner);
+      } catch (_) {
+        // Preserve the original HTTP failure; secure storage itself may fail.
+      }
+      if (mounted) {
+        setState(() {
+          _unresolvedReverify = saved;
+          final correlation =
+              error is FaucetException && error.requestId != null
+                  ? ' HTTP request ID: ${error.requestId}.'
+                  : '';
+          _note =
+              saved == null
+                  ? 'Reverify POST was not started (or secure preflight could '
+                      'not be saved).$correlation Inspect the error and request '
+                      'fresh authorization; no automatic retry.'
+                  : 'Reverify outcome uncertain or rejected.$correlation '
+                      'Do not retry; use read-only recovery of this same internal ID.';
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -309,15 +473,63 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
         onPressed: _busy ? null : () => _loadRegistrations(0),
         child: const Text('Load my registrations'),
       ),
+      if (_unresolvedReverify != null) ...[
+        const SizedBox(height: 8),
+        Text(
+          'Saved re-verification awaiting reconciliation for internal ID '
+          '${_unresolvedReverify!.original.id}. No new reverify is permitted.',
+        ),
+        OutlinedButton(
+          onPressed: _busy ? null : _recoverReverify,
+          child: const Text('Recover saved reverify (read-only)'),
+        ),
+      ],
       if (_registrations != null) ...[
         if (_registrations!.isEmpty)
           const Text('No registrations on this page.'),
         for (final registration in _registrations!)
-          ListTile(
-            title: Text('${registration.symbol} • ${registration.tokenId}'),
-            subtitle: Text(
-              'Status: ${registration.status}'
-              '${registration.reason.isEmpty ? '' : ' • ${registration.reason}'}',
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${registration.symbol} • ${registration.tokenId}'),
+                  Text(
+                    'Status: ${registration.status}'
+                    '${registration.reason.isEmpty ? '' : ' • ${registration.reason}'}',
+                  ),
+                  SelectableText('Internal ID: ${registration.id}'),
+                  if (registration.amountWei != null)
+                    SelectableText('Amount wei: ${registration.amountWei}'),
+                  if (registration.dailyBudgetWei != null)
+                    SelectableText(
+                      'Daily budget wei: ${registration.dailyBudgetWei}',
+                    ),
+                  if (registration.status == 'pending') ...[
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Pending is not publication. No reverify runs automatically.',
+                    ),
+                    OutlinedButton(
+                      onPressed:
+                          _busy ||
+                                  !registration.canReverify ||
+                                  _unresolvedReverify != null
+                              ? null
+                              : () => _reverify(registration),
+                      child: const Text(
+                        'Reverify existing registration (6571)',
+                      ),
+                    ),
+                    if (!registration.canReverify)
+                      const Text(
+                        'Exact registration economics unavailable; '
+                        'reverify blocked. Reload after Faucet 6571.',
+                      ),
+                  ],
+                ],
+              ),
             ),
           ),
         Wrap(

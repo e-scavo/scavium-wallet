@@ -57,13 +57,15 @@ List<T> catalogRows<T>(
   if (raw is! List) {
     throw const FaucetInvalidResponseError('Missing Faucet catalog records');
   }
-  return List<T>.unmodifiable(
-    raw.map((entry) => decode(catalogObject(entry))),
-  );
+  return List<T>.unmodifiable(raw.map((entry) => decode(catalogObject(entry))));
 }
 
 const catalogCurationStates = <String>{
-  'provisional', 'curated', 'suspended', 'legacy', 'configured',
+  'provisional',
+  'curated',
+  'suspended',
+  'legacy',
+  'configured',
 };
 
 class FaucetCatalogToken {
@@ -138,7 +140,9 @@ class FaucetCatalogCampaign {
     final id = catalogString(raw, 'id');
     final token = catalogString(raw, 'token_id');
     if (!validOwnerResourceId(id) || !validOwnerResourceId(token)) {
-      throw const FaucetInvalidResponseError('Invalid public campaign identity');
+      throw const FaucetInvalidResponseError(
+        'Invalid public campaign identity',
+      );
     }
     return FaucetCatalogCampaign(
       id: id,
@@ -154,32 +158,124 @@ class FaucetCatalogCampaign {
   }
 }
 
+/// GET owner registration / HTTP 200 reverify uses lower-case JSON.
+/// The original POST /tokens/register HTTP 202 uses Go-exported keys instead.
 class FaucetOwnerRegistrationEntry {
-  final String id, tokenId, symbol, name, address, status, reason, createdAt, updatedAt;
+  final String id,
+      tokenId,
+      symbol,
+      name,
+      address,
+      status,
+      reason,
+      createdAt,
+      updatedAt;
+  final String? tokenType, amountWei, dailyBudgetWei;
+  final int? decimals;
+
   const FaucetOwnerRegistrationEntry({
-    required this.id, required this.tokenId, required this.symbol,
-    required this.name, required this.address, required this.status,
-    required this.reason, required this.createdAt, required this.updatedAt,
+    required this.id,
+    required this.tokenId,
+    required this.symbol,
+    required this.name,
+    required this.address,
+    required this.status,
+    required this.reason,
+    required this.createdAt,
+    required this.updatedAt,
+    this.tokenType,
+    this.decimals,
+    this.amountWei,
+    this.dailyBudgetWei,
   });
+
+  bool get canReverify =>
+      status == 'pending' &&
+      tokenType == 'erc20' &&
+      decimals != null &&
+      amountWei != null &&
+      dailyBudgetWei != null;
+
   factory FaucetOwnerRegistrationEntry.fromJson(Map<String, dynamic> raw) {
     final id = catalogString(raw, 'id');
     final token = catalogString(raw, 'token_id');
     final address = catalogString(raw, 'address');
+    final state = catalogString(raw, 'status');
     if (!validOwnerResourceId(id) ||
-        !validOwnerResourceId(token) || !validOwnerAddress(address)) {
+        !validOwnerResourceId(token) ||
+        !validOwnerAddress(address) ||
+        !const {
+          'pending',
+          'approved',
+          'rejected',
+          'rejected_by_policy',
+        }.contains(state)) {
       throw const FaucetInvalidResponseError('Invalid owner registration');
     }
+    // Fields introduced in Faucet 6570 are additive. Older fixtures may
+    // omit them, but a reverify is disabled until all are present and exact.
+    final type = raw['token_type'];
+    final dec = raw['decimals'];
+    final amount = raw['amount_wei'];
+    final budget = raw['daily_budget_wei'];
+    if (type != null &&
+            (type is! String || !const {'native', 'erc20'}.contains(type)) ||
+        dec != null && (dec is! int || dec < 0 || dec > 36) ||
+        amount != null &&
+            (amount is! String || !validOwnerWei(amount, allowZero: false)) ||
+        budget != null &&
+            (budget is! String ||
+                (budget.isNotEmpty && !validOwnerWei(budget)))) {
+      throw const FaucetInvalidResponseError(
+        'Invalid owner registration economics',
+      );
+    }
     return FaucetOwnerRegistrationEntry(
-      id: id, tokenId: token,
+      id: id,
+      tokenId: token,
       symbol: catalogString(raw, 'symbol'),
       name: catalogString(raw, 'name'),
       address: address,
-      status: catalogString(raw, 'status'),
+      status: state,
       reason: catalogOptional(raw, 'reason'),
       createdAt: catalogString(raw, 'created_at'),
       updatedAt: catalogString(raw, 'updated_at'),
+      tokenType: type as String?,
+      decimals: dec as int?,
+      amountWei: amount as String?,
+      dailyBudgetWei: budget as String?,
     );
   }
+
+  /// Immutable identity and economics for reconciliation. Status and updatedAt
+  /// are deliberately excluded because reverify transitions pending->approved.
+  bool sameOriginal(FaucetOwnerRegistrationEntry other) =>
+      id == other.id &&
+      tokenId == other.tokenId &&
+      symbol == other.symbol &&
+      name == other.name &&
+      address.toLowerCase() == other.address.toLowerCase() &&
+      tokenType == other.tokenType &&
+      decimals == other.decimals &&
+      amountWei == other.amountWei &&
+      dailyBudgetWei == other.dailyBudgetWei &&
+      createdAt == other.createdAt;
+
+  Map<String, dynamic> toSnapshotJson() => {
+    'id': id,
+    'token_id': tokenId,
+    'symbol': symbol,
+    'name': name,
+    'address': address,
+    'status': status,
+    'reason': reason,
+    'created_at': createdAt,
+    'updated_at': updatedAt,
+    if (tokenType != null) 'token_type': tokenType,
+    if (decimals != null) 'decimals': decimals,
+    if (amountWei != null) 'amount_wei': amountWei,
+    if (dailyBudgetWei != null) 'daily_budget_wei': dailyBudgetWei,
+  };
 }
 
 class FaucetOwnerInvitation {
@@ -187,8 +283,11 @@ class FaucetOwnerInvitation {
   final int maxUses, uses;
   final bool enabled;
   const FaucetOwnerInvitation({
-    required this.code, required this.updatedAt,
-    required this.maxUses, required this.uses, required this.enabled,
+    required this.code,
+    required this.updatedAt,
+    required this.maxUses,
+    required this.uses,
+    required this.enabled,
   });
   factory FaucetOwnerInvitation.fromJson(Map<String, dynamic> raw) {
     final code = catalogString(raw, 'code');
@@ -201,7 +300,9 @@ class FaucetOwnerInvitation {
       throw const FaucetInvalidResponseError('Invalid invitation entry');
     }
     return FaucetOwnerInvitation(
-      code: code, maxUses: max, uses: uses,
+      code: code,
+      maxUses: max,
+      uses: uses,
       enabled: catalogBool(raw, 'enabled'),
       updatedAt: catalogString(raw, 'updated_at'),
     );
@@ -211,7 +312,9 @@ class FaucetOwnerInvitation {
 class FaucetOwnerAllowlistEntry {
   final String address, note, createdAt;
   const FaucetOwnerAllowlistEntry({
-    required this.address, required this.note, required this.createdAt,
+    required this.address,
+    required this.note,
+    required this.createdAt,
   });
   factory FaucetOwnerAllowlistEntry.fromJson(Map<String, dynamic> raw) {
     final address = catalogString(raw, 'address');
@@ -227,12 +330,25 @@ class FaucetOwnerAllowlistEntry {
 }
 
 class FaucetOwnerClaimEntry {
-  final String claimId, campaignId, tokenId, address, amountWei, status, txHash, createdAt, updatedAt;
+  final String claimId,
+      campaignId,
+      tokenId,
+      address,
+      amountWei,
+      status,
+      txHash,
+      createdAt,
+      updatedAt;
   const FaucetOwnerClaimEntry({
-    required this.claimId, required this.campaignId,
-    required this.tokenId, required this.address,
-    required this.amountWei, required this.status,
-    required this.txHash, required this.createdAt, required this.updatedAt,
+    required this.claimId,
+    required this.campaignId,
+    required this.tokenId,
+    required this.address,
+    required this.amountWei,
+    required this.status,
+    required this.txHash,
+    required this.createdAt,
+    required this.updatedAt,
   });
   factory FaucetOwnerClaimEntry.fromJson(Map<String, dynamic> raw) {
     final id = catalogString(raw, 'claim_id');
@@ -248,9 +364,13 @@ class FaucetOwnerClaimEntry {
       throw const FaucetInvalidResponseError('Invalid owner claim entry');
     }
     return FaucetOwnerClaimEntry(
-      claimId: id, campaignId: campaignId, tokenId: tokenId,
-      address: address, amountWei: catalogWei(raw, 'amount_wei'),
-      status: catalogString(raw, 'status'), txHash: hash,
+      claimId: id,
+      campaignId: campaignId,
+      tokenId: tokenId,
+      address: address,
+      amountWei: catalogWei(raw, 'amount_wei'),
+      status: catalogString(raw, 'status'),
+      txHash: hash,
       createdAt: catalogString(raw, 'created_at'),
       updatedAt: catalogString(raw, 'updated_at'),
     );
@@ -262,7 +382,9 @@ class FaucetOwnerMutationResult {
   const FaucetOwnerMutationResult({required this.replayed});
   factory FaucetOwnerMutationResult.fromJson(Map<String, dynamic> raw) {
     if (raw['status'] != 'ok' || raw['replayed'] is! bool) {
-      throw const FaucetInvalidResponseError('Invalid owner mutation acknowledgement');
+      throw const FaucetInvalidResponseError(
+        'Invalid owner mutation acknowledgement',
+      );
     }
     return FaucetOwnerMutationResult(replayed: raw['replayed'] as bool);
   }

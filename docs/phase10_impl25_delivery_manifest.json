@@ -1,0 +1,65 @@
+{
+  "version": "10.25.0",
+  "base_filename": "scavium-wallet-impl24.1.1.implementado.zip",
+  "base_sha256": "a9c1601026dc853229625b130351a981855c6089e94704e6303368371db0af1a",
+  "backend_reference_filename": "scavium-netgen-phaseX.impl26.iter6571.implementado.zip",
+  "backend_reference_sha256": "58d917571ec5e34556f6b921f1b7f924bfecbee648fdef1c676ba4ff9975290f",
+  "manifest_excluded_from_self_check": "docs/phase10_impl25_delivery_manifest.json",
+  "delta": [
+    {
+      "path": ".agent/commands.md",
+      "sha256": "e5c8e28e55be00c1e9afd3cdefe81ac4360c8d991ac346bd98dfcbc4c2d1186b"
+    },
+    {
+      "path": ".agent/current.md",
+      "sha256": "78ce04bc865ae3588a51804a7336a911515a0531362dc7a2f1dd03182400a1cb"
+    },
+    {
+      "path": ".agent/step10.25.0.md",
+      "sha256": "669b4b7c373837d34b84bec53acfa9a1a1fa160e40bc5147c5c1b50a7683f62d"
+    },
+    {
+      "path": "docs/phase10_impl25_audit.md",
+      "sha256": "7d43c36d054e269a3a18731e275e0b735257c5a473a62dde171cacac429ac922"
+    },
+    {
+      "path": "docs/phase10_impl25_handoff.md",
+      "sha256": "051ba7f7222301e85253b0164c24a4a3995c3b707f0fbf6973456cd565031826"
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_registration_reverify_service.dart",
+      "sha256": "3a4156389fc3f8e5a8fcfd64d5d11a594e99be52d041b8044d2bd95c128bce64"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_client.dart",
+      "sha256": "0bccc8bd28ff78f26ba94f25b7ddd2d41b7eed2c7ce203f0d2c069954c8765b5"
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_registration_reverify_journal.dart",
+      "sha256": "79f1a8f7119f4e3dae12baec5b82461aa10043687a74135c852851cf1a49a85d"
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_owner_catalog.dart",
+      "sha256": "994669b4c76d43f343dec8176089499bd7b198a5b0fbb0ed0e08296d0076dcd9"
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_my_tokens_panel.dart",
+      "sha256": "11afe50f5268d0a529cfd821e045f145fd05d1d4db62e669231960d80dfb8268"
+    },
+    {
+      "path": "test/features/faucet/faucet_registration_reverify_6571_test.dart",
+      "sha256": "bbd23b2acd509b2f053918ed0e33a449760049e9d55d2ef658473d0c9728727c"
+    },
+    {
+      "path": "test/features/faucet/test_verify_impl25_contract.py",
+      "sha256": "804efe85a9198dec5df8aa2d112ec88eac6a904c4ab75875fbe5f518c4988379"
+    },
+    {
+      "path": "tool/verify_phase10_impl25_contract.py",
+      "sha256": "645769f672c96f9834bfc74a9ffbfc78a2d95ccdfd26554a127cf4c83c6eb2f1"
+    }
+  ],
+  "retained_unchanged_files": 751,
+  "no_deleted_files": true,
+  "testnet_side_effects": false
+}

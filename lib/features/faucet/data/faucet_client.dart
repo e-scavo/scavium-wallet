@@ -20,10 +20,17 @@ class FaucetClient {
   final String baseUrl;
   final Duration timeout;
 
+  /// Only wallet challenge and token registration/reverification use
+  /// these longer route-specific budgets (Faucet Impl26/6571).
+  final Duration challengeTimeout;
+  final Duration registrationTimeout;
+
   const FaucetClient({
     required this.client,
     required this.baseUrl,
     this.timeout = const Duration(seconds: 15),
+    this.challengeTimeout = const Duration(seconds: 20),
+    this.registrationTimeout = const Duration(seconds: 40),
   });
 
   Future<List<FaucetToken>> listTokens() async {
@@ -98,6 +105,7 @@ class FaucetClient {
       '/api/v1/wallet/challenge',
       request.toJson(),
       expectedStatuses: const {200, 201},
+      requestTimeout: challengeTimeout,
     );
     return FaucetChallengeResponse.fromJson(json);
   }
@@ -477,8 +485,44 @@ class FaucetClient {
       '/api/v1/wallet/tokens/register',
       request.toJson(proof),
       expectedStatuses: const {202},
+      requestTimeout: registrationTimeout,
     );
     return FaucetOwnerTokenRegistration.fromJson(json);
+  }
+
+  /// Explicit owner-only 6571 re-verification of ONE existing registration.
+  /// Does not submit a new registration and must never retry automatically.
+  /// The HTTP 200 response is the lower-case OwnerRegistration6569 DTO, not
+  /// the upper-case JSON of the original 202 registration POST.
+  Future<FaucetOwnerRegistrationEntry> reverifyOwnerRegistration(
+    String registrationId,
+    FaucetWalletProof proof,
+  ) async {
+    if (!validOwnerResourceId(registrationId) ||
+        !validOwnerAddress(proof.walletAddress) ||
+        proof.challengeId.isEmpty ||
+        proof.signature.isEmpty) {
+      throw const FaucetInvalidSignatureError(
+        'Invalid re-verification identity or wallet proof',
+      );
+    }
+    final json = await _postJson(
+      '/api/v1/wallet/token-registrations/$registrationId/reverify',
+      <String, dynamic>{
+        'owner_address': proof.walletAddress,
+        'wallet_challenge_id': proof.challengeId,
+        'wallet_signature': proof.signature,
+      },
+      expectedStatuses: const {200},
+      requestTimeout: registrationTimeout,
+    );
+    final entry = FaucetOwnerRegistrationEntry.fromJson(json);
+    if (entry.id != registrationId || entry.status != 'approved') {
+      throw const FaucetInvalidResponseError(
+        'Re-verification response identity or status mismatch',
+      );
+    }
+    return entry;
   }
 
   Future<List<FaucetOwnerCampaign>> listOwnerCampaigns(
@@ -724,6 +768,7 @@ class FaucetClient {
     required Set<int> expectedStatuses,
     String? idempotencyKey,
     void Function(http.Response)? onResponse,
+    Duration? requestTimeout,
   }) async {
     final uri = _uri(path);
 
@@ -739,7 +784,7 @@ class FaucetClient {
             },
             body: jsonEncode(body),
           )
-          .timeout(timeout);
+          .timeout(requestTimeout ?? timeout);
     } on TimeoutException {
       throw FaucetTimeoutError(
         'Faucet request timed out',
