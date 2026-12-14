@@ -106,7 +106,7 @@ FaucetOwnerTokenRegistrationRequest originalRequest() =>
       dailyBudgetWei: amount,
     );
 
-FaucetRegistrationReverifyService service(
+FaucetRegistrationReverifyService _service(
   FaucetClient client,
   _Secure storage,
 ) => FaucetRegistrationReverifyService(
@@ -368,7 +368,7 @@ void main() {
         throw StateError('Unexpected endpoint');
       }),
     );
-    final repo = service(client, storage);
+    final repo = _service(client, storage);
     final approved = await repo.reverify(
       owner,
       FaucetOwnerRegistrationEntry.fromJson(registration()),
@@ -376,7 +376,7 @@ void main() {
     expect(approved.status, 'approved');
     expect(challenges, 2);
     expect(actions.where((v) => v.contains('/reverify')).length, 1);
-    expect(await service(client, storage).saved(owner), isNull);
+    expect(await _service(client, storage).saved(owner), isNull);
     expect(storage.values.values.single, contains('"resolved_utc"'));
     expect(storage.values.values.single, contains('"prepared_utc"'));
     expect(storage.values.values.single, contains(registrationId));
@@ -438,7 +438,7 @@ void main() {
           return http.Response('{}', 404);
         }),
       );
-      final initial = service(client, storage);
+      final initial = _service(client, storage);
       await expectLater(
         initial.reverify(
           owner,
@@ -456,7 +456,7 @@ void main() {
         throwsA(isA<FaucetException>()),
       );
       expect(postCount, 1);
-      final afterRestart = service(client, storage);
+      final afterRestart = _service(client, storage);
       final readOnly = await afterRestart.reconcile(owner);
       expect(readOnly!.status, 'approved');
       expect(reads, 2);
@@ -474,15 +474,17 @@ void main() {
       final client = FaucetClient(
         baseUrl: base,
         client: MockClient((req) async {
-          if (req.url.path.endsWith('/wallet/challenge'))
+          if (req.url.path.endsWith('/wallet/challenge')) {
             return challenge(++count);
-          if (req.method == 'GET')
+          }
+          if (req.method == 'GET') {
             return http.Response(
               jsonEncode({
                 'registrations': [registration()],
               }),
               200,
             );
+          }
           posts++;
           return http.Response(
             jsonEncode({
@@ -495,7 +497,7 @@ void main() {
           );
         }),
       );
-      final repo = service(client, storage);
+      final repo = _service(client, storage);
       await expectLater(
         repo.reverify(
           owner,
@@ -505,7 +507,7 @@ void main() {
       );
       expect(posts, 1);
       expect(
-        (await service(client, storage).reconcile(owner))!.status,
+        (await _service(client, storage).reconcile(owner))!.status,
         'pending',
       );
       expect((await repo.saved(owner))!.unresolved, isTrue);
@@ -544,7 +546,7 @@ void main() {
           return http.Response('{}', 500);
         }),
       );
-      final repo = service(client, storage);
+      final repo = _service(client, storage);
       await expectLater(
         repo.reverify(
           owner,
@@ -599,7 +601,7 @@ void main() {
           );
         }),
       );
-      final repo = service(client, storage);
+      final repo = _service(client, storage);
       await expectLater(
         repo.reverify(
           owner,
@@ -632,19 +634,20 @@ void main() {
           challenges++;
           return challenge(challenges);
         }
-        if (req.method == 'GET')
+        if (req.method == 'GET') {
           return http.Response(
             jsonEncode({
               'registrations': [registration()],
             }),
             200,
           );
+        }
         posts++;
         return http.Response('{}', 500);
       }),
     );
     await expectLater(
-      service(
+      _service(
         client,
         storage,
       ).reverify(owner, FaucetOwnerRegistrationEntry.fromJson(registration())),
@@ -660,21 +663,23 @@ void main() {
     final client = FaucetClient(
       baseUrl: base,
       client: MockClient((req) async {
-        if (req.url.path.endsWith('/wallet/challenge'))
+        if (req.url.path.endsWith('/wallet/challenge')) {
           return challenge(++calls);
-        if (req.method == 'GET')
+        }
+        if (req.method == 'GET') {
           return http.Response(
             jsonEncode({
               'registrations': [registration()],
             }),
             200,
           );
+        }
         throw StateError('Mutation should not be submitted');
       }),
     );
     var checks = 0;
     await expectLater(
-      service(client, storage).reverify(
+      _service(client, storage).reverify(
         owner,
         FaucetOwnerRegistrationEntry.fromJson(registration()),
         assertCurrent: () {
@@ -683,7 +688,7 @@ void main() {
       ),
       throwsA(isA<FaucetException>()),
     );
-    expect(await service(client, storage).saved(owner), isNull);
+    expect(await _service(client, storage).saved(owner), isNull);
     expect(calls, 1); // Read-only preflight only.
   });
 
@@ -692,9 +697,10 @@ void main() {
     final client = FaucetClient(
       baseUrl: base,
       client: MockClient((req) async {
-        if (req.url.path.endsWith('/wallet/challenge'))
+        if (req.url.path.endsWith('/wallet/challenge')) {
           return challenge(++count);
-        if (req.method == 'GET')
+        }
+        if (req.method == 'GET') {
           return http.Response(
             jsonEncode({
               'registrations': [
@@ -706,17 +712,18 @@ void main() {
             }),
             200,
           );
+        }
         throw StateError('No mutation allowed');
       }),
     );
     final storage = _Secure();
     await expectLater(
-      service(
+      _service(
         client,
         storage,
       ).reverify(owner, FaucetOwnerRegistrationEntry.fromJson(registration())),
       throwsA(isA<FaucetException>()),
     );
-    expect(await service(client, storage).saved(owner), isNull);
+    expect(await _service(client, storage).saved(owner), isNull);
   });
 }

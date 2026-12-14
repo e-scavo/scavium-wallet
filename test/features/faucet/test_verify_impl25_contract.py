@@ -23,14 +23,28 @@ class VerifyImpl25Contract(unittest.TestCase):
 
     def test_manifest_target(self):
         self.assertEqual(
-            MODULE.MANIFEST.name, "phase10_impl25_delivery_manifest.json"
+            MODULE.MANIFEST.name, "phase10_impl25_1_delivery_manifest.json"
         )
 
     def test_safe_relative_path_logic(self):
-        for path in ("/etc/passwd", "../data", "lib/../../secret"):
-            self.assertTrue(
-                path.startswith("/") or ".." in pathlib.Path(path).parts
-            )
+        for path in ("/etc/passwd", "../data", "lib/../../secret",
+                     "C:/secret", "C:secret", "lib\\secret", "./lib/file", ""):
+            self.assertFalse(MODULE.safe_path(path), path)
+        self.assertTrue(MODULE.safe_path("lib/file.dart"))
+
+    def test_crlf_only_normalization(self):
+        with tempfile.TemporaryDirectory() as directory:
+            p = pathlib.Path(directory) / "file"
+            p.write_bytes(b"a\nb\n")
+            expected = MODULE.canonical_sha(p)
+            p.write_bytes(b"a\r\nb\r\n")
+            self.assertEqual(MODULE.canonical_sha(p), expected)
+            p.write_bytes(b"a \r\nb\r\n")
+            self.assertNotEqual(MODULE.canonical_sha(p), expected)
+
+    def test_delivery_real(self):
+        with patch("sys.argv", ["verify", "--check-delivery"]):
+            self.assertEqual(MODULE.run(), 0)
 
 if __name__ == "__main__":
     unittest.main()
