@@ -1,3 +1,4 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 
@@ -69,6 +70,8 @@ class FaucetDepositPolicy {
   final String revision;
   final String expiresAtRaw;
   final DateTime expiresAt;
+  final String? policyId, issuedAtRaw;
+  bool get durable => policyId != null;
 
   const FaucetDepositPolicy._({
     required this.chainId,
@@ -84,6 +87,8 @@ class FaucetDepositPolicy {
     required this.revision,
     required this.expiresAtRaw,
     required this.expiresAt,
+    this.policyId,
+    this.issuedAtRaw,
   });
 
   factory FaucetDepositPolicy.fromJson(Map<String, dynamic> json) {
@@ -96,7 +101,24 @@ class FaucetDepositPolicy {
       _invalid();
     }
     final expiry = _string(json, 'expires_at');
+    final policyId = json['policy_id'];
+    final issued = json['issued_at'];
+    if ((policyId == null) != (issued == null) ||
+        (policyId != null &&
+            (policyId is! String ||
+                !policyId6572.hasMatch(policyId) ||
+                issued is! String))) {
+      _invalid();
+    }
+    if (issued is String &&
+        (nanos6572(expiry) <= nanos6572(issued) ||
+            nanos6572(expiry) - nanos6572(issued) >
+                BigInt.from(120000000000))) {
+      _invalid();
+    }
     return FaucetDepositPolicy._(
+      policyId: policyId as String?,
+      issuedAtRaw: issued as String?,
       chainId: _positive(json, 'chain_id'),
       campaignId: _id(json, 'campaign_id'),
       tokenId: _id(json, 'token_id'),
@@ -112,6 +134,34 @@ class FaucetDepositPolicy {
       expiresAt: _utc(expiry),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'chain_id': chainId.toString(),
+    'campaign_id': campaignId,
+    'token_id': tokenId,
+    'token_contract': tokenContract,
+    'erc20_recipient': erc20Recipient,
+    'scv_recipient': scvRecipient,
+    'min_canonical_confirmations': minConfirmations,
+    'can_credit_erc20': canCreditErc20,
+    'can_credit_scv': canCreditScv,
+    'direct_transfers_only': directTransfersOnly,
+    'revision': revision,
+    'expires_at': expiresAtRaw,
+    if (policyId != null) 'policy_id': policyId,
+    if (issuedAtRaw != null) 'issued_at': issuedAtRaw,
+  };
+  bool compatibleOrigin(FaucetDepositPolicy other, String asset) =>
+      durable &&
+      other.durable &&
+      chainId == other.chainId &&
+      campaignId == other.campaignId &&
+      tokenId == other.tokenId &&
+      tokenContract.toLowerCase() == other.tokenContract.toLowerCase() &&
+      erc20Recipient.toLowerCase() == other.erc20Recipient.toLowerCase() &&
+      scvRecipient.toLowerCase() == other.scvRecipient.toLowerCase() &&
+      allows(asset) &&
+      other.allows(asset);
 
   bool freshAt(DateTime now) =>
       now.isBefore(expiresAt) &&
@@ -152,6 +202,7 @@ class FaucetDepositPolicy {
       chainId == other.chainId &&
       campaignId == other.campaignId &&
       tokenId == other.tokenId &&
+      durable == other.durable &&
       revision == other.revision &&
       tokenContract.toLowerCase() == other.tokenContract.toLowerCase() &&
       erc20Recipient.toLowerCase() == other.erc20Recipient.toLowerCase() &&

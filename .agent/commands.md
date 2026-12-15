@@ -1,3 +1,16 @@
+# Phase 10 impl26 - offline acceptance
+
+```powershell
+python tool/verify_phase10_impl26_contract.py --check-delivery
+python docs/faucet6572_contract/verify_contract_6572_fixtures.py
+flutter analyze
+flutter test test/features/faucet test/assets_exact_balance_6572_test.dart
+```
+
+No live writes, deposits, activations or claims. See impl26 handoff.
+
+---
+
 # Phase 10 impl25 — Faucet 6571 offline focal acceptance (Windows)
 
 ```powershell

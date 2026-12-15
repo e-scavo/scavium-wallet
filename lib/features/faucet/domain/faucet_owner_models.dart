@@ -1,3 +1,4 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
@@ -161,6 +162,7 @@ class FaucetOwnerCampaign {
   final String startsAt;
   final String endsAt;
   final String updatedAt;
+  final OwnerLifecycle6572? ownerLifecycle;
 
   const FaucetOwnerCampaign({
     required this.id,
@@ -173,6 +175,7 @@ class FaucetOwnerCampaign {
     required this.startsAt,
     required this.endsAt,
     required this.updatedAt,
+    this.ownerLifecycle,
   });
 
   factory FaucetOwnerCampaign.fromJson(Map<String, dynamic> json) {
@@ -180,14 +183,32 @@ class FaucetOwnerCampaign {
     if (enabledRaw is! bool) {
       throw const FaucetInvalidResponseError('Invalid owner campaign status');
     }
+    final lifecycle = OwnerLifecycle6572.parse(json['owner_lifecycle']);
+    if (lifecycle?.managed == true &&
+        (!lifecycle!.campaign ||
+            lifecycle.raw['campaign_id'] != (json['ID'] ?? json['id']) ||
+            lifecycle.tokenId != (json['TokenID'] ?? json['token_id']) ||
+            lifecycle.owner !=
+                _optionalText(
+                  json,
+                  'OwnerAddress',
+                  'owner_address',
+                ).toLowerCase() ||
+            lifecycle.raw['campaign_authorized'] != enabledRaw)) {
+      invalid6572();
+    }
     return FaucetOwnerCampaign(
+      ownerLifecycle: lifecycle,
       id: _requiredText(json, 'ID', 'id'),
       name: _requiredText(json, 'Name', 'name'),
       tokenId: _requiredText(json, 'TokenID', 'token_id'),
       scope: _requiredText(json, 'Scope', 'scope'),
       enabled: enabledRaw,
       ownerAddress: _optionalText(json, 'OwnerAddress', 'owner_address'),
-      budgetWei: _exactWei(json, 'BudgetWei', 'budget_wei'),
+      budgetWei:
+          lifecycle?.managed == true
+              ? text6572(lifecycle!.raw, 'budget_wei')
+              : _exactWei(json, 'BudgetWei', 'budget_wei'),
       startsAt: _optionalText(json, 'StartsAt', 'starts_at'),
       endsAt: _optionalText(json, 'EndsAt', 'ends_at'),
       updatedAt: _requiredText(json, 'UpdatedAt', 'updated_at'),

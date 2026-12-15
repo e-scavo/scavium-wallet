@@ -1,3 +1,6 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_intent_service_6572.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_intent_ui_6572.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,7 +158,25 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       // The public token catalog supplies ERC20 display precision. Failure
       // does not prevent showing exact base units; never assume 18 for others.
       try {
-        final tokens = await ref.read(faucetClientProvider).listTokens();
+        final managed = result.ownerLifecycle;
+        if (widget.campaign.ownerLifecycle?.managed == true &&
+            (managed == null ||
+                !managed.sameIdentity(widget.campaign.ownerLifecycle!) ||
+                managed.version != widget.campaign.ownerLifecycle!.version)) {
+          invalid6572();
+        }
+        final tokens =
+            managed?.managed == true
+                ? [
+                  await ref
+                      .read(faucetOwnerRepositoryProvider)
+                      .resolveFundingToken(
+                        widget.ownerAddress,
+                        widget.campaign.tokenId,
+                        lifecycle: managed,
+                      ),
+                ]
+                : await ref.read(faucetClientProvider).listTokens();
         final matches =
             tokens.where((t) => t.id == widget.campaign.tokenId).toList();
         for (final token in matches) {
@@ -167,6 +188,15 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
             symbol = token.symbol;
             final policy = result.depositPolicy;
             if (policy != null && token.address != null) {
+              if (managed?.managed == true &&
+                  (!managed!.can('can_fund') ||
+                      !policy.durable ||
+                      !await ref
+                          .read(faucetClientProvider)
+                          .ownerContract6572())) {
+                invalid6572();
+              }
+              if (policy.durable && managed?.managed != true) invalid6572();
               policy.requireScope(
                 chain: AppConfig.current.chainId,
                 campaign: widget.campaign.id,
@@ -505,6 +535,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         final credited = await journal.reconcileCredited(previous, status);
         // Keep the durable credit even if a subsequent local write fails.
         await transfers.reconcileAcknowledgement(credited);
+        await _ackManagedDeposit(credited, assertCurrent);
         assertCurrent();
         final updated = await _records(journal);
         final sent = await transfers.listFor(
@@ -557,6 +588,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       if (current.credited) {
         final credited = await journal.reconcileCredited(previous, current);
         await transfers.reconcileAcknowledgement(credited);
+        await _ackManagedDeposit(credited, assertCurrent);
         assertCurrent();
         final updated = await _records(journal);
         final sent = await transfers.listFor(
@@ -573,6 +605,24 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
               'Deposit credited while checking. Journals reconciled; do not repeat.';
         });
         return;
+      }
+      if (widget.campaign.ownerLifecycle?.managed == true) {
+        final managed = ref.read(faucetIntentService6572Provider);
+        final matches =
+            (await managed.saved(request.ownerAddress))
+                .where((r) => r.intent['request_key'] == 'deposit:$hash')
+                .toList();
+        if (matches.length == 1) {
+          final op = await managed.recover(
+            matches.single,
+            assertCurrent: assertCurrent,
+          );
+          if (op['status'] != 'not_committed' || op['retry_eligible'] != true) {
+            throw StateError('Deposit attempt remains active or committed');
+          }
+        } else if (matches.isNotEmpty) {
+          invalid6572();
+        }
       }
       final retry = await journal.recordNotCredited(previous, current);
       assertCurrent();
@@ -604,6 +654,148 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       journal.releaseOperation(hash);
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _ackManagedDeposit(
+    FaucetFundingRecoveryRecord credited,
+    void Function() assertCurrent,
+  ) async {
+    if (widget.campaign.ownerLifecycle?.managed != true) return;
+    final service = ref.read(faucetIntentService6572Provider);
+    final rows = await service.saved(credited.request.ownerAddress);
+    final key = 'deposit:${credited.request.txHash.toLowerCase()}';
+    final matches = rows.where((r) => r.intent['request_key'] == key).toList();
+    if (matches.length != 1) throw StateError('Managed deposit intent missing');
+    if (!matches.single.terminal) {
+      await service.acknowledgeDeposit(
+        matches.single,
+        credited: BigInt.parse(credited.amountWei!),
+        assertCurrent: assertCurrent,
+      );
+    }
+  }
+
+  Future<FaucetFundingDepositResult> _managedCredit(
+    FaucetFundingObservation latest,
+    FaucetFundingRecoveryRecord? previous,
+    void Function() assertCurrent,
+  ) async {
+    final lifecycle = widget.campaign.ownerLifecycle;
+    if (lifecycle == null || !lifecycle.managed) invalid6572();
+    final request = latest.request;
+    final policy = request.policy;
+    lifecycle.requireScope(
+      request.ownerAddress,
+      AppConfig.current.chainId,
+      latest.tokenId,
+      campaignId: request.campaignId,
+    );
+    if (policy == null || !policy.durable) invalid6572();
+    final saved = await ref
+        .read(faucetFundingTransferJournalProvider)
+        .listFor(latest.chainId, request.ownerAddress);
+    final matches =
+        saved
+            .where(
+              (r) => r.matchesRequest(request, latest.chainId, latest.tokenId),
+            )
+            .toList();
+    if (matches.length != 1 ||
+        matches.single.originPolicy == null ||
+        matches.single.ownerLifecycle == null ||
+        !matches.single.ownerLifecycle!.sameIdentity(lifecycle) ||
+        !matches.single.originPolicy!.compatibleOrigin(policy, request.asset) ||
+        !matches.single.matchesObservation(latest)) {
+      invalid6572();
+    }
+    final origin = matches.single.originPolicy!;
+    final intent = OwnerIntent6572.forResource(
+      audience: ref.read(faucetClientProvider).baseUrl,
+      identity: lifecycle,
+      operation: 'funding_deposit',
+      resourceId: request.campaignId,
+      requestKey: 'deposit:${request.txHash.toLowerCase()}',
+      parameters: {
+        'asset': request.asset,
+        'tx_hash': request.txHash.toLowerCase(),
+        'origin_policy_id': origin.policyId!,
+        'policy_id': policy.policyId!,
+        'policy_revision': policy.revision,
+        'policy_expires_at': policy.expiresAtRaw,
+        'erc20_recipient': policy.erc20Recipient.toLowerCase(),
+        'scv_recipient': policy.scvRecipient.toLowerCase(),
+        'min_canonical_confirmations': '${policy.minConfirmations}',
+      },
+    );
+    final service = ref.read(faucetIntentService6572Provider);
+    final existing =
+        (await service.saved(request.ownerAddress))
+            .where((r) => r.intent['request_key'] == intent['request_key'])
+            .toList();
+    if (existing.length > 1 || existing.isNotEmpty && previous == null) {
+      invalid6572();
+    }
+    // 6566 exact-hash read before any authorization, even first credit.
+    final evidence = FaucetFundingRecoveryRecord.fromObservation(
+      latest,
+    ).withState(FaucetFundingRecoveryState.submittedUnknown);
+    final repository = ref.read(faucetOwnerRepositoryProvider);
+    final status = await repository.fundingDepositStatus(
+      evidence,
+      assertCurrent: assertCurrent,
+    );
+    if (status.credited) {
+      throw StateError('Credit already persisted; reconcile original hash');
+    }
+    assertCurrent();
+    final result = await service.submit(
+      intent,
+      recovery: existing.isEmpty ? null : existing.single,
+      depositEvidence: {
+        'origin_policy': origin.toJson(),
+        'current_policy': policy.toJson(),
+        'transfer': matches.single.toJson(),
+        'observation': {
+          'amount_wei': latest.amountWei!.toString(),
+          'recipient': latest.observedRecipient,
+          'nonce': latest.observedNonce,
+          'confirmations': latest.confirmations,
+          'block_hash': latest.observedBlockHash,
+          'block_number': latest.observedBlockNumber,
+          'observed_at': DateTime.now().toUtc().toIso8601String(),
+        },
+      },
+      assertCurrent: assertCurrent,
+      confirm: (i) {
+        assertCurrent();
+        return confirmIntent6572(context, i);
+      },
+    );
+    if (result == null) {
+      throw StateError('Credit not authorized; recover saved attempt');
+    }
+    final ack = FaucetFundingDepositResult.fromCreatedResponse(
+      result,
+      request.campaignId,
+    );
+    // The 201 is not sufficient to resolve managed transfer evidence.
+    final credited = await repository.fundingDepositStatus(
+      evidence,
+      assertCurrent: assertCurrent,
+    );
+    if (!credited.credited) {
+      throw StateError('Managed credit has not been reconciled');
+    }
+    final rows = await service.saved(request.ownerAddress);
+    final row = rows.singleWhere(
+      (r) => r.intent['request_key'] == intent['request_key'],
+    );
+    await service.acknowledgeDeposit(
+      row,
+      credited: latest.amountWei!,
+      assertCurrent: assertCurrent,
+    );
+    return ack;
   }
 
   /// Only reachable after explicit consent and a fresh verified 6564 policy.
@@ -709,6 +901,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         if (status.credited) {
           final credited = await journal.reconcileCredited(retryRecord, status);
           await transfers.reconcileAcknowledgement(credited);
+          await _ackManagedDeposit(credited, assertCurrent);
           assertCurrent();
           final updated = await _records(journal);
           final sent = await transfers.listFor(
@@ -731,10 +924,13 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       submitting = latest;
       if (!mounted || revision != _scopeRevision) return;
       _submittedHashes.add(hash);
-      final result = await repository.registerConfirmedFundingDeposit(
-        latest.request,
-        assertCurrent: assertCurrent,
-      );
+      final result =
+          widget.campaign.ownerLifecycle?.managed == true
+              ? await _managedCredit(latest, retryRecord, assertCurrent)
+              : await repository.registerConfirmedFundingDeposit(
+                latest.request,
+                assertCurrent: assertCurrent,
+              );
       if (result.tokenId != latest.tokenId ||
           result.campaignId != request.campaignId) {
         throw const FaucetInvalidResponseError(
@@ -777,6 +973,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
     } catch (error) {
       var definiteRejectionRecorded = false;
       if (submitting != null &&
+          widget.campaign.ownerLifecycle?.managed != true &&
           retryRecord == null &&
           error is FaucetException &&
           error.statusCode == 409 &&
@@ -905,7 +1102,30 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           'Funding instruction changed; refresh and review again.',
         );
       }
-      final tokens = await client.listTokens();
+      final lifecycle = snapshot.ownerLifecycle;
+      if (widget.campaign.ownerLifecycle?.managed == true &&
+          (lifecycle == null ||
+              !lifecycle.sameIdentity(widget.campaign.ownerLifecycle!) ||
+              lifecycle.version != widget.campaign.ownerLifecycle!.version)) {
+        invalid6572();
+      }
+      if (lifecycle?.managed == true &&
+          (!lifecycle!.can('can_fund') ||
+              !policy.durable ||
+              !await client.ownerContract6572())) {
+        invalid6572();
+      }
+      if (policy.durable && lifecycle?.managed != true) invalid6572();
+      final tokens =
+          lifecycle?.managed == true
+              ? [
+                await repository.resolveFundingToken(
+                  owner,
+                  token,
+                  lifecycle: lifecycle,
+                ),
+              ]
+              : await client.listTokens();
       final matches =
           tokens.where((t) => t.id == token && t.type == 'erc20').toList();
       if (matches.length != 1 ||
@@ -922,10 +1142,59 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         asset: asset,
       );
       final plan = FaucetCampaignFundingPlan.fromSnapshot(snapshot);
-      final amount =
+      var amount =
           asset == 'erc20'
               ? plan?.tokenCreditShortfallWei
               : plan?.gasCreditShortfallWei;
+      if (lifecycle?.managed == true) {
+        if (!mounted || revision != _scopeRevision) return;
+        // Accept an exact voluntary deposit, not the whole budget by default.
+        final target =
+            asset == 'erc20'
+                ? snapshot.perClaimWei - snapshot.tokenAvailableWei
+                : (snapshot.nextClaimGasCeilingWei ?? BigInt.zero) -
+                    snapshot.gasAvailableWei;
+        final controller = TextEditingController(
+          text: target > BigInt.zero ? target.toString() : '',
+        );
+        try {
+          final chosen = await showDialog<String>(
+            context: context,
+            builder:
+                (ctx) => AlertDialog(
+                  title: Text('Exact ${asset.toUpperCase()} funding amount'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Base units (wei). Partial funding is permitted. Funds enter shared custody; no owner withdrawal is currently available.',
+                      ),
+                      TextField(
+                        controller: controller,
+                        keyboardType: TextInputType.number,
+                        maxLength: 78,
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, controller.text),
+                      child: const Text('Prepare quote'),
+                    ),
+                  ],
+                ),
+          );
+          if (chosen == null) return;
+          amount = uint6572(chosen, positive: true);
+        } finally {
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+          controller.dispose();
+        }
+      }
       if (amount == null || amount <= BigInt.zero) {
         throw const FaucetException(
           'No positive current funding shortfall to prepare.',
@@ -982,6 +1251,10 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       budgetWei: snapshot.budgetWei,
       perClaimWei: snapshot.perClaimWei,
       enabled: snapshot.enabled,
+      ownerLifecycle:
+          snapshot.ownerLifecycle?.managed == true
+              ? snapshot.ownerLifecycle
+              : null,
     );
     void assertCurrent() {
       if (!mounted ||
@@ -1048,7 +1321,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
                   'Revision: ${quote.revision}\n'
                   'Expires: ${quote.expiresAtRaw}\n\n'
                   'This moves funds to the shared Faucet distributor; it is not a credit, '
-                  'refund or escrow. Only proceed with explicit operator authorization. '
+                  'refund or escrow. There is no owner withdrawal API; a hold or rotation may require supervised resolution. Only proceed with explicit operator authorization. '
                   'A signed hash will be saved before the single broadcast. '
                   'Never send again when the result is uncertain. Registration is separate.',
                 ),

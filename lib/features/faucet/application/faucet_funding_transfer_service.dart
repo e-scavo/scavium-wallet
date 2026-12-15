@@ -94,6 +94,32 @@ class FaucetFundingTransferService {
             'Campaign or funding policy changed; prepare another quote',
           );
         }
+        final lifecycle = latest.ownerLifecycle;
+        if (intent.ownerLifecycle != null) {
+          if (!await client.ownerContract6572() ||
+              lifecycle == null ||
+              !lifecycle.sameIdentity(intent.ownerLifecycle!) ||
+              !lifecycle.can('can_fund') ||
+              lifecycle.version != intent.ownerLifecycle!.version ||
+              !policy.durable) {
+            throw StateError('Managed funding identity or permission changed');
+          }
+          final verified = await repository.resolveFundingToken(
+            owner,
+            intent.tokenId,
+            lifecycle: lifecycle,
+          );
+          if (verified.address?.toLowerCase() !=
+              intent.contractAddress.toLowerCase()) {
+            throw StateError('Funding contract changed');
+          }
+          intent.requireRenewedPolicy(policy, DateTime.now().toUtc());
+          assertCurrent();
+          return policy;
+        }
+        if (lifecycle != null && !lifecycle.legacy || policy.durable) {
+          throw StateError('Managed policy requires a managed review');
+        }
         final tokens = await client.listTokens();
         final matches =
             tokens

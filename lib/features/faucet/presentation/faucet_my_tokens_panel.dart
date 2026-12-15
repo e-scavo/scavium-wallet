@@ -1,3 +1,8 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_intent_service_6572.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_intent_ui_6572.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
@@ -12,7 +17,12 @@ import 'package:scavium_wallet/features/wallet/application/wallet_controller.dar
 
 class FaucetMyTokensPanel extends ConsumerStatefulWidget {
   final String owner;
-  const FaucetMyTokensPanel({super.key, required this.owner});
+  final void Function(String)? onCampaignForToken;
+  const FaucetMyTokensPanel({
+    super.key,
+    required this.owner,
+    this.onCampaignForToken,
+  });
   @override
   ConsumerState<FaucetMyTokensPanel> createState() =>
       _FaucetMyTokensPanelState();
@@ -24,6 +34,7 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
   FaucetRegistrationReverifyRecord? _unresolvedReverify;
   int _tokensOffset = 0, _registrationsOffset = 0;
   bool _busy = false;
+  bool _managedAdvertised = false;
   String? _note;
   static const _page = 20;
 
@@ -49,8 +60,16 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
           .read(faucetOwnerCatalogRepositoryProvider)
           .myTokens(widget.owner, offset: offset);
       _requireCurrent();
+      final advertised =
+          rows.any((t) => t.ownerLifecycle?.managed == true) &&
+          await ref
+              .read(faucetOwnerRepositoryProvider)
+              .client
+              .ownerContract6572();
+      _requireCurrent();
       if (mounted) {
         setState(() {
+          _managedAdvertised = advertised;
           _tokens = rows;
           _tokensOffset = offset;
         });
@@ -399,6 +418,126 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
     }
   }
 
+  Future<void> _managedTokenAction(
+    FaucetCatalogToken token,
+    bool enable,
+  ) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      _requireCurrent();
+      final repo = ref.read(faucetOwnerRepositoryProvider);
+      if (!await repo.client.ownerContract6572()) invalid6572();
+      _requireCurrent();
+      final lifecycle = token.ownerLifecycle;
+      if (lifecycle == null ||
+          !lifecycle.managed ||
+          !lifecycle.can(
+            enable ? 'can_request_enable' : 'can_request_disable',
+          )) {
+        invalid6572();
+      }
+      lifecycle.requireScope(widget.owner, AppConfig.current.chainId, token.id);
+      final params = <String, String>{'expected_version': lifecycle.version};
+      if (enable) {
+        final candidates = <FaucetOwnerCampaign>[];
+        for (var offset = 0; offset <= 10000; offset += 100) {
+          final page = await repo.listCampaigns(
+            widget.owner,
+            limit: 100,
+            offset: offset,
+          );
+          candidates.addAll(
+            page.where(
+              (c) =>
+                  c.ownerLifecycle?.sameIdentity(lifecycle) == true &&
+                  c.ownerLifecycle!.raw['token_resource_version'] ==
+                      lifecycle.version &&
+                  !c.ownerLifecycle!.can('campaign_enabled') &&
+                  !c.ownerLifecycle!.can('administrative_hold') &&
+                  c.ownerLifecycle!.can('can_fund'),
+            ),
+          );
+          if (page.length < 100) break;
+          if (offset == 10000) invalid6572();
+        }
+        _requireCurrent();
+        if (candidates.isEmpty) {
+          throw StateError('Create and fund a disabled campaign first');
+        }
+        if (!mounted) return;
+        final chosen = await showDialog<FaucetOwnerCampaign>(
+          context: context,
+          builder:
+              (ctx) => SimpleDialog(
+                title: const Text('Choose funded candidate campaign'),
+                children: [
+                  for (final c in candidates)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, c),
+                      child: Text('${c.name} • ${c.id}'),
+                    ),
+                ],
+              ),
+        );
+        if (chosen == null) return;
+        _requireCurrent();
+        final snapshot = await repo.campaignFunding(widget.owner, chosen.id);
+        if (snapshot.ownerLifecycle?.version !=
+                chosen.ownerLifecycle!.version ||
+            !snapshot.solvent ||
+            snapshot.affordableClaims < BigInt.one) {
+          throw StateError('Candidate does not cover one funded claim');
+        }
+        params.addAll({
+          'campaign_id': chosen.id,
+          'expected_campaign_version': chosen.ownerLifecycle!.version,
+        });
+      }
+      final intent = OwnerIntent6572.forResource(
+        audience: repo.client.baseUrl,
+        identity: lifecycle,
+        operation: enable ? 'token_enable_verified' : 'token_disable',
+        resourceId: token.id,
+        requestKey: newOwnerCampaignRequestKey(),
+        parameters: params,
+      );
+      _requireCurrent();
+      final response = await ref
+          .read(faucetIntentService6572Provider)
+          .submit(
+            intent,
+            assertCurrent: _requireCurrent,
+            confirm: (i) {
+              _requireCurrent();
+              return confirmIntent6572(context, i);
+            },
+          );
+      if (!mounted) return;
+      setState(
+        () =>
+            _note =
+                response == null
+                    ? 'No operation authorized. Recover the saved attempt.'
+                    : 'Owner operation committed. Refresh tokens and campaigns.',
+      );
+      if (response != null) {
+        setState(() => _busy = false);
+        await _loadTokens(_tokensOffset);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              _note =
+                  'Activation or disable not completed. Check funding, capabilities and saved operations before another authorization.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
@@ -435,6 +574,36 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
                     'Curated state: ${token.curationStatus} • '
                     'Distribution: ${token.distributionEnabled}',
                   ),
+                  if (token.ownerLifecycle != null)
+                    Text(
+                      'Owner lifecycle: ${token.ownerLifecycle!.state} • ${token.ownerLifecycle!.raw['reason']}',
+                    ),
+                  if (_managedAdvertised &&
+                      token.ownerLifecycle?.can('can_create_draft') == true &&
+                      widget.onCampaignForToken != null)
+                    TextButton(
+                      onPressed:
+                          _busy
+                              ? null
+                              : () => widget.onCampaignForToken!(token.id),
+                      child: const Text('Prepare managed campaign'),
+                    ),
+                  if (_managedAdvertised &&
+                      token.ownerLifecycle?.can('can_request_enable') == true)
+                    TextButton(
+                      onPressed:
+                          _busy ? null : () => _managedTokenAction(token, true),
+                      child: const Text('Enable distribution (6572)'),
+                    ),
+                  if (_managedAdvertised &&
+                      token.ownerLifecycle?.can('can_request_disable') == true)
+                    TextButton(
+                      onPressed:
+                          _busy
+                              ? null
+                              : () => _managedTokenAction(token, false),
+                      child: const Text('Disable distribution (6572)'),
+                    ),
                   if (token.description.isNotEmpty) Text(token.description),
                   if (token.website.isNotEmpty) SelectableText(token.website),
                   TextButton(
@@ -468,6 +637,10 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
           ],
         ),
       ],
+      FaucetIntentRecoveryPanel6572(
+        key: ValueKey('managed-${widget.owner}'),
+        owner: widget.owner,
+      ),
       const Divider(),
       OutlinedButton(
         onPressed: _busy ? null : () => _loadRegistrations(0),

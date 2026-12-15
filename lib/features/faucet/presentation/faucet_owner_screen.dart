@@ -1,3 +1,7 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_intent_service_6572.dart';
+import 'package:scavium_wallet/features/faucet/presentation/faucet_intent_ui_6572.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -213,6 +217,16 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
                                         FaucetMyTokensPanel(
                                           key: ValueKey('my-tokens-$address'),
                                           owner: address,
+                                          onCampaignForToken: (id) {
+                                            setState(() {
+                                              _seedAccount = address;
+                                              _seedTokenId = id;
+                                              _campaignSeedGeneration++;
+                                            });
+                                            DefaultTabController.of(
+                                              tabsContext,
+                                            ).animateTo(1);
+                                          },
                                         ),
                                       ],
                                     ),
@@ -907,6 +921,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   String _scope = 'public';
   bool _enabled = false;
   bool _busy = false;
+  bool _managedAdvertised = false;
   bool _showForm = false;
   String? _selectedCampaignId;
   List<FaucetOwnerCampaign>? _campaigns;
@@ -947,7 +962,15 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
           .read(faucetOwnerRepositoryProvider)
           .listCampaigns(widget.address, limit: _limit, offset: offset);
       if (!mounted) return;
+      final advertised =
+          rows.any((c) => c.ownerLifecycle?.managed == true) &&
+          await ref
+              .read(faucetOwnerRepositoryProvider)
+              .client
+              .ownerContract6572();
+      if (!mounted) return;
       setState(() {
+        _managedAdvertised = advertised;
         _campaigns = rows;
         if (!rows.any((c) => c.id == _selectedCampaignId)) {
           _selectedCampaignId = rows.length == 1 ? rows.single.id : null;
@@ -1016,6 +1039,91 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
     ).showSnackBar(SnackBar(content: Text(_ownerActionMessage(error))));
   }
 
+  void _requireCurrent6572() {
+    if (!mounted ||
+        ref.read(appLockStateControllerProvider) ||
+        ref
+                .read(walletControllerProvider)
+                .asData
+                ?.value
+                ?.activeAccount
+                .address
+                .toLowerCase() !=
+            widget.address.toLowerCase()) {
+      throw StateError('Owner changed or Wallet locked');
+    }
+  }
+
+  Future<void> _managedAction(FaucetOwnerCampaign c, String operation) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      _requireCurrent6572();
+      final repo = ref.read(faucetOwnerRepositoryProvider);
+      if (!await repo.client.ownerContract6572()) invalid6572();
+      _requireCurrent6572();
+      final lifecycle = c.ownerLifecycle;
+      if (lifecycle == null || !lifecycle.managed) invalid6572();
+      lifecycle.requireScope(
+        widget.address,
+        AppConfig.current.chainId,
+        c.tokenId,
+        campaignId: c.id,
+      );
+      final token = await repo.findOwnedToken(widget.address, c.tokenId);
+      final parent = token?.ownerLifecycle;
+      if (parent == null ||
+          !parent.sameIdentity(lifecycle) ||
+          parent.version != lifecycle.raw['token_resource_version']) {
+        invalid6572();
+      }
+      if (operation == 'campaign_enable_verified') {
+        final funding = await repo.campaignFunding(widget.address, c.id);
+        if (!lifecycle.can('can_request_enable') ||
+            !parent.can('distribution_enabled') ||
+            funding.ownerLifecycle?.version != lifecycle.version ||
+            !funding.solvent ||
+            funding.affordableClaims < BigInt.one) {
+          throw StateError('Refresh and fund at least one claim first');
+        }
+      } else if (!lifecycle.can('can_request_disable')) {
+        invalid6572();
+      }
+      final intent = OwnerIntent6572.forResource(
+        audience: repo.client.baseUrl,
+        identity: lifecycle,
+        operation: operation,
+        resourceId: c.id,
+        requestKey: newOwnerCampaignRequestKey(),
+        parameters: {
+          'expected_version': lifecycle.version,
+          'expected_token_version': parent.version,
+        },
+      );
+      _requireCurrent6572();
+      final result = await ref
+          .read(faucetIntentService6572Provider)
+          .submit(
+            intent,
+            assertCurrent: _requireCurrent6572,
+            confirm: (i) {
+              _requireCurrent6572();
+              return confirmIntent6572(context, i);
+            },
+          );
+      if (!mounted) return;
+      if (result != null) {
+        _clear();
+        setState(() => _busy = false);
+        await _load();
+      }
+    } catch (error) {
+      _notify(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _save() async {
     if (_busy || !_key.currentState!.validate()) return;
     setState(() => _busy = true);
@@ -1035,6 +1143,79 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
         requestKey: prior == null ? null : newOwnerCampaignRequestKey(),
       );
       final service = ref.read(faucetOwnerRepositoryProvider);
+      final advertised = await service.client.ownerContract6572();
+      final known = prior?.ownerLifecycle;
+      if (advertised || known?.managed == true) {
+        _requireCurrent6572();
+        final owned = await service.findOwnedToken(
+          widget.address,
+          request.tokenId,
+        );
+        final lifecycle = owned?.ownerLifecycle;
+        if (lifecycle == null || (!lifecycle.managed && !lifecycle.legacy)) {
+          invalid6572();
+        }
+        if (lifecycle.managed) {
+          lifecycle.requireScope(
+            widget.address,
+            AppConfig.current.chainId,
+            request.tokenId,
+          );
+          if (!advertised ||
+              request.enabled ||
+              prior == null && !lifecycle.can('can_create_draft') ||
+              prior != null &&
+                  (known == null ||
+                      !known.sameIdentity(lifecycle) ||
+                      !known.can('can_edit_draft') ||
+                      known.can('campaign_authorized') ||
+                      known.raw['token_resource_version'] !=
+                          lifecycle.version)) {
+            throw StateError(
+              'Managed campaign requires a disabled draft and current owner capabilities',
+            );
+          }
+          final intent = OwnerIntent6572.forResource(
+            audience: service.client.baseUrl,
+            identity: lifecycle,
+            operation: prior == null ? 'campaign_create' : 'campaign_update',
+            resourceId: request.id,
+            requestKey: request.requestKey ?? newOwnerCampaignRequestKey(),
+            parameters: {
+              'name': request.name,
+              'scope': request.scope,
+              'budget_wei': request.budgetWei,
+              'enabled': 'false',
+              'starts_at': request.startsAt,
+              'ends_at': request.endsAt,
+              'expected_token_version': lifecycle.version,
+              if (prior != null) ...{
+                'expected_version': known!.version,
+                'expected_updated_at': prior.updatedAt,
+              },
+            },
+          );
+          _requireCurrent6572();
+          final result = await ref
+              .read(faucetIntentService6572Provider)
+              .submit(
+                intent,
+                assertCurrent: _requireCurrent6572,
+                confirm: (i) {
+                  _requireCurrent6572();
+                  return confirmIntent6572(context, i);
+                },
+              );
+          if (result == null) return;
+          if (!mounted) return;
+          _clear();
+          setState(() => _busy = false);
+          await _load();
+          return;
+        }
+      } else if (known != null && !known.legacy) {
+        invalid6572();
+      }
       if (prior == null) {
         await service.createCampaign(request);
       } else {
@@ -1056,6 +1237,13 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
   }
 
   Future<void> _disable(FaucetOwnerCampaign campaign) async {
+    if (campaign.ownerLifecycle?.managed == true) {
+      await _managedAction(campaign, 'campaign_disable');
+      return;
+    }
+    if (campaign.ownerLifecycle != null && !campaign.ownerLifecycle!.legacy) {
+      return;
+    }
     if (_busy || !campaign.enabled) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1112,7 +1300,7 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                 const SizedBox(height: 8),
                 const Text(
                   'A fresh one-use wallet challenge is signed for each operation. '
-                  'Only enabled, approved dynamic tokens owned by this account are eligible. '
+                  'Managed 6572 tokens allow disabled drafts before funding and separate verified activation. '
                   'SCAVIUM keeps administrative oversight.',
                 ),
                 const SizedBox(height: 12),
@@ -1172,7 +1360,11 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                           ),
                           Text(
                             '${c.id} • ${c.tokenId} • ${c.scope} • '
-                            '${c.enabled ? 'enabled' : 'disabled'}',
+                            '${c.ownerLifecycle?.managed == true
+                                ? c.ownerLifecycle!.state
+                                : c.enabled
+                                ? 'enabled'
+                                : 'disabled'}',
                           ),
                           Wrap(
                             spacing: 8,
@@ -1199,18 +1391,52 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                                 ),
                               ),
                               TextButton.icon(
-                                onPressed: _busy ? null : () => _edit(c),
+                                onPressed:
+                                    _busy ||
+                                            (c.ownerLifecycle != null &&
+                                                !c.ownerLifecycle!.legacy &&
+                                                (!_managedAdvertised ||
+                                                    !c.ownerLifecycle!.can(
+                                                      'can_edit_draft',
+                                                    )))
+                                        ? null
+                                        : () => _edit(c),
                                 icon: const Icon(Icons.edit_outlined),
                                 label: const Text('Edit'),
                               ),
                               TextButton.icon(
                                 onPressed:
-                                    _busy || !c.enabled
+                                    _busy ||
+                                            !(c.ownerLifecycle?.managed == true
+                                                ? _managedAdvertised &&
+                                                    c.ownerLifecycle!.can(
+                                                      'can_request_disable',
+                                                    )
+                                                : c.enabled &&
+                                                    (c.ownerLifecycle == null ||
+                                                        c
+                                                            .ownerLifecycle!
+                                                            .legacy))
                                         ? null
                                         : () => _disable(c),
                                 icon: const Icon(Icons.block_outlined),
                                 label: const Text('Disable'),
                               ),
+                              if (_managedAdvertised &&
+                                  c.ownerLifecycle?.can('can_request_enable') ==
+                                      true)
+                                TextButton(
+                                  onPressed:
+                                      _busy
+                                          ? null
+                                          : () => _managedAction(
+                                            c,
+                                            'campaign_enable_verified',
+                                          ),
+                                  child: const Text(
+                                    'Enable funded campaign (6572)',
+                                  ),
+                                ),
                             ],
                           ),
                           if (_selectedCampaignId == c.id) ...[
@@ -1362,6 +1588,9 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
                     CheckboxListTile(
                       title: const Text('Enabled'),
                       value: _enabled,
+                      subtitle: const Text(
+                        'Managed 6572 campaigns must be saved disabled and enabled separately.',
+                      ),
                       onChanged:
                           _busy
                               ? null

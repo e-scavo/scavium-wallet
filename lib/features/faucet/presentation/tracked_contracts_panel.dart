@@ -1,3 +1,5 @@
+import 'package:scavium_wallet/features/faucet/application/faucet_owner_catalog_repository.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
@@ -38,6 +40,8 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
   bool _loading = true;
   bool _busy = false;
   String? _error;
+  String? _operationNote;
+  List<FaucetCatalogToken>? _ownedPublications;
   Erc20ContractInspection? _candidate;
   List<TrackedErc20Contract> _records = const [];
   List<FaucetToken>? _activeCatalog;
@@ -79,6 +83,7 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
         _activeCatalog =
             null; // Never keep a stale catalog match after changes.
         _error = null;
+        _ownedPublications = null;
       });
     } catch (_) {
       if (mounted) {
@@ -99,6 +104,7 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
     if (!mounted) {
       return;
     }
+    setState(() => _operationNote = message);
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
@@ -263,7 +269,9 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
         'Verified ERC-20 imported into Wallet assets. No Faucet registration was sent.',
       );
     } catch (_) {
-      _notify('Cannot verify and import the ERC-20 at this time.');
+      _notify(
+        'Import not confirmed. Check Internet/RPC connectivity and contract metadata, then retry. No Faucet registration was sent.',
+      );
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -342,6 +350,48 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
     }
   }
 
+  Future<void> _checkOwnedPublications() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _ownedPublications = null;
+    });
+    try {
+      final repo = ref.read(faucetOwnerCatalogRepositoryProvider);
+      final all = <FaucetCatalogToken>[];
+      for (var offset = 0; offset <= 10000; offset += 20) {
+        if (!mounted ||
+            ref
+                    .read(walletControllerProvider)
+                    .valueOrNull
+                    ?.activeAccount
+                    .address
+                    .toLowerCase() !=
+                widget.address.toLowerCase()) {
+          return;
+        }
+        final page = await repo.myTokens(widget.address, offset: offset);
+        all.addAll(page);
+        if (page.length < 20) break;
+        if (offset == 10000) throw StateError('Pagination incomplete');
+      }
+      if (mounted &&
+          ref
+                  .read(walletControllerProvider)
+                  .valueOrNull
+                  ?.activeAccount
+                  .address
+                  .toLowerCase() ==
+              widget.address.toLowerCase()) {
+        setState(() => _ownedPublications = all);
+      }
+    } catch (_) {
+      _notify('Unable to verify owner publications. No resource was changed.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
@@ -417,6 +467,10 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
         ),
       ),
       const SizedBox(height: 12),
+      if (_operationNote != null) ...[
+        Text(_operationNote!),
+        const SizedBox(height: 8),
+      ],
       Row(
         children: [
           Expanded(
@@ -431,6 +485,10 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
           ),
         ],
       ),
+      OutlinedButton(
+        onPressed: _busy ? null : _checkOwnedPublications,
+        child: const Text('Check my Faucet publications'),
+      ),
       if (_loading)
         const Center(child: CircularProgressIndicator())
       else if (_error != null)
@@ -444,6 +502,17 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
           final catalogToken = record.matchingActiveCatalogToken(
             _activeCatalog ?? const <FaucetToken>[],
           );
+          final owned =
+              (_ownedPublications ?? const <FaucetCatalogToken>[])
+                  .where(
+                    (t) =>
+                        t.type == 'erc20' &&
+                        t.address.toLowerCase() ==
+                            record.contractAddress.toLowerCase() &&
+                        t.decimals == record.decimals,
+                  )
+                  .toList();
+          final publication = owned.length == 1 ? owned.single : null;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: ScaviumCard(
@@ -474,6 +543,10 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                           : 'Active Faucet claim token: ${catalogToken.id}. Not proof of curatorship.',
                     ),
                   ],
+                  if (publication != null)
+                    Text(
+                      'Owner token: ${publication.id} • ${publication.curationStatus} • Distribution: ${publication.distributionEnabled}',
+                    ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -489,22 +562,27 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                             _busy ? null : () => _importIntoAssets(record),
                         child: const Text('Add to Wallet assets'),
                       ),
-                      OutlinedButton(
-                        onPressed:
-                            _busy
-                                ? null
-                                : () => widget.onRegisterContract(
-                                  record.contractAddress,
-                                ),
-                        child: const Text('Register with Faucet'),
-                      ),
-                      if (catalogToken != null)
+                      if (publication == null && catalogToken == null)
+                        OutlinedButton(
+                          onPressed:
+                              _busy
+                                  ? null
+                                  : () => widget.onRegisterContract(
+                                    record.contractAddress,
+                                  ),
+                          child: const Text('Register with Faucet'),
+                        ),
+                      if (catalogToken != null ||
+                          publication?.ownerLifecycle?.can(
+                                'can_create_draft',
+                              ) ==
+                              true)
                         OutlinedButton(
                           onPressed:
                               _busy
                                   ? null
                                   : () => widget.onCampaignForToken(
-                                    catalogToken.id,
+                                    publication?.id ?? catalogToken!.id,
                                   ),
                           child: const Text('Prepare campaign'),
                         ),

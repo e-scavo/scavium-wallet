@@ -539,6 +539,42 @@ class ScaviumRpcService {
     });
   }
 
+  /// Read-only, pinned owner and chain. The entire snapshot uses the existing
+  /// read failover; no mixed account or partial portfolio is cached.
+  Future<Map<String, BigInt>> readPortfolioBalances({
+    required String owner,
+    required List<String> contracts,
+  }) async {
+    if (!validOwnerAddress(owner) ||
+        contracts.any((c) => !validOwnerAddress(c))) {
+      throw ArgumentError('Invalid portfolio scope');
+    }
+    final address = EthereumAddress.fromHex(owner);
+    return _executeReadWithFallback((web3) async {
+      if (await web3.getChainId() != BigInt.from(AppConfig.current.chainId)) {
+        throw StateError('Wrong chain for portfolio');
+      }
+      final result = <String, BigInt>{
+        'native': (await web3.getBalance(address)).getInWei,
+      };
+      for (final raw in contracts) {
+        final contract = _erc20Contract(raw);
+        final value =
+            (await web3.call(
+                  contract: contract,
+                  function: contract.function('balanceOf'),
+                  params: [address],
+                )).single
+                as BigInt;
+        if (value.isNegative || value.bitLength > 256) {
+          throw StateError('Invalid ERC-20 balance');
+        }
+        result[raw.toLowerCase()] = value;
+      }
+      return result;
+    });
+  }
+
   Future<BigInt> estimateGasForNativeTransfer({
     required EthereumAddress to,
     required EtherAmount value,

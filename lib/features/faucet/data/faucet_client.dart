@@ -1,3 +1,4 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -32,6 +33,80 @@ class FaucetClient {
     this.challengeTimeout = const Duration(seconds: 20),
     this.registrationTimeout = const Duration(seconds: 40),
   });
+
+  Future<bool> ownerContract6572() async => OwnerContract6572.advertised(
+    await _getJson('/api/v1/config', expectedStatuses: const {200}),
+    baseUrl,
+  );
+
+  Future<Map<String, dynamic>> issueOwnerIntent6572(
+    OwnerIntent6572 intent,
+    FaucetWalletProof proof,
+  ) {
+    if (intent['audience'] != audience6572(baseUrl) ||
+        intent['owner_address'] != proof.walletAddress.toLowerCase() ||
+        proof.challengeId.startsWith('wch_int_')) {
+      invalid6572();
+    }
+    return _postJson(
+      '/api/v1/wallet/intent-challenge',
+      {
+        'owner_address': intent['owner_address'],
+        'wallet_challenge_id': proof.challengeId,
+        'wallet_signature': proof.signature,
+        'intent': intent.fields,
+      },
+      expectedStatuses: const {201},
+      requestTimeout: challengeTimeout,
+    );
+  }
+
+  Future<Map<String, dynamic>> executeOwnerIntent6572(
+    OwnerIntent6572 intent,
+    FaucetWalletProof proof,
+  ) {
+    if (intent['audience'] != audience6572(baseUrl)) invalid6572();
+    final body = intent.body(proof);
+    if (intent['operation'] == 'campaign_update') {
+      return _putJson(
+        intent.path,
+        body,
+        expectedStatuses: const {200},
+        requestTimeout: registrationTimeout,
+      );
+    }
+    return _postJson(
+      intent.path,
+      body,
+      expectedStatuses:
+          intent.deposit || intent['operation'] == 'campaign_create'
+              ? const {201}
+              : const {200},
+      requestTimeout: registrationTimeout,
+    );
+  }
+
+  Future<Map<String, dynamic>> readOwnerOperation6572(
+    String key,
+    FaucetWalletProof proof,
+  ) {
+    if (!key6572.hasMatch(key) ||
+        !validOwnerAddress(proof.walletAddress) ||
+        proof.challengeId.startsWith('wch_int_')) {
+      invalid6572();
+    }
+    return _getJsonUri(
+      _uri('/api/v1/wallet/operations/$key').replace(
+        queryParameters: {
+          'owner_address': proof.walletAddress,
+          'wallet_challenge_id': proof.challengeId,
+          'wallet_signature': proof.signature,
+        },
+      ),
+      expectedStatuses: const {200},
+      requestTimeout: challengeTimeout,
+    );
+  }
 
   Future<List<FaucetToken>> listTokens() async {
     final json = await _getJson(
@@ -569,6 +644,7 @@ class FaucetClient {
       '/api/v1/wallet/campaigns',
       request.toJson(proof),
       expectedStatuses: const {201},
+      requestTimeout: registrationTimeout,
     );
     return FaucetOwnerCampaign.fromJson(json);
   }
@@ -581,6 +657,7 @@ class FaucetClient {
       '/api/v1/wallet/campaigns/${request.id}',
       request.toJson(proof),
       expectedStatuses: const {200},
+      requestTimeout: registrationTimeout,
     );
     return FaucetOwnerCampaign.fromJson(json);
   }
@@ -609,6 +686,7 @@ class FaucetClient {
         'request_key': requestKey,
       },
       expectedStatuses: const {200},
+      requestTimeout: registrationTimeout,
     );
     if (json['status'] != 'disabled' || json['id'] != id) {
       throw const FaucetInvalidResponseError(
@@ -635,7 +713,11 @@ class FaucetClient {
         'wallet_signature': proof.signature,
       },
     );
-    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    final json = await _getJsonUri(
+      uri,
+      expectedStatuses: const {200},
+      requestTimeout: registrationTimeout,
+    );
     final snapshot = FaucetCampaignFunding.fromJson(json);
     if (snapshot.campaignId != campaignId) {
       throw const FaucetInvalidResponseError(
@@ -672,7 +754,11 @@ class FaucetClient {
         'asset': request.asset,
       },
     );
-    final json = await _getJsonUri(uri, expectedStatuses: const {200});
+    final json = await _getJsonUri(
+      uri,
+      expectedStatuses: const {200},
+      requestTimeout: challengeTimeout,
+    );
     try {
       return FaucetFundingReconciliation.fromJson(json, expected);
     } on FaucetInvalidResponseError {
@@ -701,6 +787,7 @@ class FaucetClient {
       '/api/v1/wallet/campaigns/${request.campaignId}/funding/deposits',
       body,
       expectedStatuses: const {201},
+      requestTimeout: registrationTimeout,
     );
     return FaucetFundingDepositResult.fromCreatedResponse(
       json,
@@ -718,6 +805,7 @@ class FaucetClient {
   Future<Map<String, dynamic>> _getJsonUri(
     Uri uri, {
     required Set<int> expectedStatuses,
+    Duration? requestTimeout,
   }) async {
     late final http.Response response;
     try {
@@ -726,7 +814,7 @@ class FaucetClient {
             uri,
             headers: const <String, String>{'Accept': 'application/json'},
           )
-          .timeout(timeout);
+          .timeout(requestTimeout ?? timeout);
     } on TimeoutException {
       throw FaucetTimeoutError(
         'Faucet request timed out',
@@ -759,7 +847,7 @@ class FaucetClient {
       );
     }
 
-    return _decodeObject(response.body);
+    return _decodeObject(utf8.decode(response.bodyBytes));
   }
 
   Future<Map<String, dynamic>> _postJson(
@@ -826,13 +914,14 @@ class FaucetClient {
     }
 
     onResponse?.call(response);
-    return _decodeObject(response.body);
+    return _decodeObject(utf8.decode(response.bodyBytes));
   }
 
   Future<Map<String, dynamic>> _putJson(
     String path,
     Map<String, dynamic> body, {
     required Set<int> expectedStatuses,
+    Duration? requestTimeout,
   }) async {
     final uri = _uri(path);
     late final http.Response response;
@@ -846,7 +935,7 @@ class FaucetClient {
             },
             body: jsonEncode(body),
           )
-          .timeout(timeout);
+          .timeout(requestTimeout ?? timeout);
     } on TimeoutException {
       throw FaucetTimeoutError(
         'Faucet request timed out',
@@ -874,7 +963,7 @@ class FaucetClient {
         httpMethod: 'PUT',
       );
     }
-    return _decodeObject(response.body);
+    return _decodeObject(utf8.decode(response.bodyBytes));
   }
 
   Uri _uri(String path) {

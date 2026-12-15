@@ -31,6 +31,8 @@ class FaucetFundingObservation {
   final BigInt? amountWei;
   final int confirmations;
   final int? observedNonce;
+  final String? observedBlockHash;
+  final int? observedBlockNumber;
   final bool verifiedDestination;
 
   const FaucetFundingObservation({
@@ -42,6 +44,8 @@ class FaucetFundingObservation {
     this.amountWei,
     this.confirmations = 0,
     this.observedNonce,
+    this.observedBlockHash,
+    this.observedBlockNumber,
     this.verifiedDestination = false,
   });
 
@@ -222,6 +226,8 @@ class FaucetFundingObservation {
       amountWei: amount,
       confirmations: head - height + 1,
       observedNonce: transaction.nonce,
+      observedBlockHash: blockHash,
+      observedBlockNumber: height,
       // Observation alone does not authorize the destination.
       verifiedDestination: false,
     )..validate();

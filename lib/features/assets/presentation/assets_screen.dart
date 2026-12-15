@@ -68,6 +68,7 @@ class AssetsScreen extends ConsumerWidget {
                             ? _PortfolioSummaryCard(
                               summary: PortfolioSummary.fromAssets(items),
                               accountContext: items.first.accountContext,
+                              stale: items.any((i) => i.stale),
                             )
                             : _AssetTile(item: items[index - 1]);
 
@@ -88,7 +89,8 @@ class AssetsScreen extends ConsumerWidget {
             (e, _) => StateMessage(
               icon: LucideIcons.alertCircle,
               title: 'Error loading assets',
-              subtitle: '$e',
+              subtitle:
+                  'Cannot refresh balances. Check network and RPC connectivity, then refresh.',
             ),
       ),
     );
@@ -98,10 +100,12 @@ class AssetsScreen extends ConsumerWidget {
 class _PortfolioSummaryCard extends StatelessWidget {
   final PortfolioSummary summary;
   final AssetAccountContext? accountContext;
+  final bool stale;
 
   const _PortfolioSummaryCard({
     required this.summary,
     required this.accountContext,
+    required this.stale,
   });
 
   @override
@@ -116,6 +120,12 @@ class _PortfolioSummaryCard extends StatelessWidget {
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
+          if (stale) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Offline or RPC unavailable. Last known balances — not current. Refresh before sending.',
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
@@ -231,12 +241,15 @@ class _AssetTile extends StatelessWidget {
               item.displayBalance,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            Text(item.symbol),
+            Text(item.stale ? '${item.symbol} (stale)' : item.symbol),
           ],
         ),
-        onTap: () {
-          context.push(RouteNames.assetDetail, extra: item);
-        },
+        onTap:
+            item.stale
+                ? null
+                : () {
+                  context.push(RouteNames.assetDetail, extra: item);
+                },
       ),
     );
   }

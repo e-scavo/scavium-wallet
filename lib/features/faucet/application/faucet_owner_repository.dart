@@ -1,3 +1,6 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_owner_catalog.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +33,72 @@ class FaucetOwnerRepository {
     required this.client,
     required this.proofService,
   });
+
+  Future<FaucetCatalogToken?> findOwnedToken(
+    String owner,
+    String tokenId,
+  ) async {
+    if (!validOwnerAddress(owner) || !validOwnerResourceId(tokenId)) {
+      invalid6572();
+    }
+    FaucetCatalogToken? found;
+    for (var offset = 0; offset <= 10000; offset += 100) {
+      final rows = await client.ownerCatalogTokens(
+        await proofService.createProof(owner),
+        limit: 100,
+        offset: offset,
+      );
+      for (final token in rows.where((t) => t.id == tokenId)) {
+        if (found != null) invalid6572();
+        found = token;
+      }
+      if (rows.length < 100) return found;
+    }
+    throw StateError('Owner catalog pagination did not terminate');
+  }
+
+  Future<FaucetToken> resolveFundingToken(
+    String owner,
+    String tokenId, {
+    OwnerLifecycle6572? lifecycle,
+  }) async {
+    if (await client.claimChainId() != AppConfig.current.chainId) invalid6572();
+    if (lifecycle != null && !lifecycle.legacy && !lifecycle.managed) {
+      invalid6572();
+    }
+    if (lifecycle?.managed == true) {
+      lifecycle!.requireScope(owner, AppConfig.current.chainId, tokenId);
+      final owned = await findOwnedToken(owner, tokenId);
+      final identity = owned?.ownerLifecycle;
+      if (identity == null || !identity.sameIdentity(lifecycle)) invalid6572();
+      if (lifecycle.campaign &&
+          lifecycle.raw['token_resource_version'] != identity.version) {
+        invalid6572();
+      }
+      return FaucetToken(
+        id: tokenId,
+        symbol: owned!.symbol,
+        name: owned.name,
+        type: 'erc20',
+        address: identity.contract,
+        decimals: identity.decimals,
+        amountWei: identity.amount,
+        dailyBudgetWei: identity.raw['daily_budget_wei'] as String,
+      );
+    }
+    final tokens = await client.listTokens();
+    final matches =
+        tokens
+            .where(
+              (t) =>
+                  t.id == tokenId &&
+                  t.type == 'erc20' &&
+                  validOwnerAddress(t.address ?? ''),
+            )
+            .toList();
+    if (matches.length != 1) invalid6572();
+    return matches.single;
+  }
 
   /// UI entry point: fail closed before obtaining one-use wallet proof if
   /// on-chain metadata, configured chain, address, or freshness differs.
@@ -137,6 +206,11 @@ class FaucetOwnerRepository {
     FaucetFundingDepositRequest request, {
     void Function()? assertCurrent,
   }) async {
+    if (request.policy?.durable == true) {
+      throw const FaucetException(
+        'Managed credit requires specific intent proof',
+      );
+    }
     request.validate(); // Reject invalid evidence before burning challenge.
     request.validatePolicyFreshness();
     assertCurrent?.call();

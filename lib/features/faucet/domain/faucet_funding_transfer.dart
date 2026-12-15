@@ -1,3 +1,4 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
@@ -21,6 +22,7 @@ class FaucetFundingTransferIntent {
   final BigInt budgetWei;
   final BigInt perClaimWei;
   final bool enabled;
+  final OwnerLifecycle6572? ownerLifecycle;
 
   const FaucetFundingTransferIntent({
     required this.quote,
@@ -32,6 +34,7 @@ class FaucetFundingTransferIntent {
     required this.budgetWei,
     required this.perClaimWei,
     required this.enabled,
+    this.ownerLifecycle,
   });
 
   void validate(DateTime now) {
@@ -43,6 +46,18 @@ class FaucetFundingTransferIntent {
       now: now,
       asset: quote.asset,
     );
+    if (ownerLifecycle != null) {
+      final lc = ownerLifecycle!;
+      lc.requireScope(quote.owner, chainId, tokenId, campaignId: campaignId);
+      if (!lc.can('can_fund') ||
+          !policy.durable ||
+          lc.contract != contractAddress.toLowerCase() ||
+          lc.amount != perClaimWei.toString() ||
+          lc.raw['budget_wei'] != budgetWei.toString()) {
+        invalid6572();
+      }
+    }
+    if (policy.durable && ownerLifecycle == null) invalid6572();
     if (budgetWei <= BigInt.zero ||
         perClaimWei <= BigInt.zero ||
         !validOwnerAddress(quote.owner) ||
@@ -102,6 +117,9 @@ class FaucetFundingTransferRecord {
   final String policyRevision;
   final String policyExpiresAt;
   final String txHash;
+  final FaucetDepositPolicy? originPolicy;
+  final String? journaledAt;
+  final OwnerLifecycle6572? ownerLifecycle;
   final FaucetFundingTransferState state;
 
   const FaucetFundingTransferRecord({
@@ -120,6 +138,9 @@ class FaucetFundingTransferRecord {
     required this.policyExpiresAt,
     required this.txHash,
     required this.state,
+    this.originPolicy,
+    this.journaledAt,
+    this.ownerLifecycle,
   });
 
   factory FaucetFundingTransferRecord.signed(
@@ -144,6 +165,11 @@ class FaucetFundingTransferRecord {
       'policy_revision': policy.revision,
       'policy_expires_at': policy.expiresAtRaw,
       'tx_hash': hash.toLowerCase(),
+      if (policy.durable) 'origin_policy': policy.toJson(),
+      if (policy.durable)
+        'journaled_at': DateTime.now().toUtc().toIso8601String(),
+      if (intent.ownerLifecycle != null)
+        'owner_lifecycle': intent.ownerLifecycle!.raw,
       'state': FaucetFundingTransferState.signedUncertain.name,
     });
   }
@@ -187,6 +213,9 @@ class FaucetFundingTransferRecord {
     'policy_expires_at': policyExpiresAt,
     'tx_hash': txHash,
     'state': state.name,
+    if (originPolicy != null) 'origin_policy': originPolicy!.toJson(),
+    if (journaledAt != null) 'journaled_at': journaledAt,
+    if (ownerLifecycle != null) 'owner_lifecycle': ownerLifecycle!.raw,
   };
 
   FaucetFundingTransferRecord withState(FaucetFundingTransferState next) =>
@@ -248,7 +277,37 @@ class FaucetFundingTransferRecord {
         (gas * price).bitLength > 256) {
       invalid();
     }
+    final origin =
+        json['origin_policy'] == null
+            ? null
+            : FaucetDepositPolicy.fromJson(object6572(json['origin_policy']));
+    final lifecycle = OwnerLifecycle6572.parse(json['owner_lifecycle']);
+    if ((origin == null) != (lifecycle == null)) invalid6572();
+    if (origin != null) {
+      lifecycle!.requireScope(
+        owner,
+        chain,
+        id('token_id'),
+        campaignId: id('campaign_id'),
+      );
+      if (!origin.durable ||
+          origin.revision != revision ||
+          origin.expiresAtRaw != expiry ||
+          origin.tokenContract.toLowerCase() !=
+              address('contract').toLowerCase() ||
+          origin.tokenContract.toLowerCase() != lifecycle.contract ||
+          origin.recipientFor(asset).toLowerCase() != recipient.toLowerCase() ||
+          origin.chainId != BigInt.from(chain) ||
+          origin.campaignId != id('campaign_id') ||
+          origin.tokenId != id('token_id') ||
+          !origin.allows(asset)) {
+        invalid6572();
+      }
+    }
     return FaucetFundingTransferRecord(
+      originPolicy: origin,
+      journaledAt: json['journaled_at'] as String?,
+      ownerLifecycle: lifecycle,
       chainId: chain,
       owner: owner,
       campaignId: id('campaign_id'),

@@ -1,3 +1,4 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
@@ -40,6 +41,7 @@ class FaucetCampaignFunding {
   final BigInt? distributorNativeBalanceWei;
   final DateTime? latestDepositAt;
   final FaucetDepositPolicy? depositPolicy;
+  final OwnerLifecycle6572? ownerLifecycle;
 
   const FaucetCampaignFunding({
     required this.campaignId,
@@ -66,6 +68,7 @@ class FaucetCampaignFunding {
     required this.distributorNativeBalanceWei,
     required this.latestDepositAt,
     this.depositPolicy,
+    this.ownerLifecycle,
   });
 
   factory FaucetCampaignFunding.fromJson(Map<String, dynamic> json) {
@@ -161,7 +164,26 @@ class FaucetCampaignFunding {
         'Deposit policy identity mismatch',
       );
     }
+    final lifecycle = OwnerLifecycle6572.parse(json['owner_lifecycle']);
+    if (lifecycle?.managed == true) {
+      if (!lifecycle!.campaign ||
+          lifecycle.raw['campaign_id'] != id ||
+          lifecycle.tokenId != token ||
+          lifecycle.raw['campaign_authorized'] != enabled ||
+          lifecycle.raw['budget_wei'] != json['budget_wei'] ||
+          lifecycle.amount != json['per_claim_wei']) {
+        invalid6572();
+      }
+      if (policy != null &&
+          (policy.tokenContract.toLowerCase() != lifecycle.contract ||
+              policy.chainId.toString() != lifecycle.chain ||
+              ((policy.canCreditErc20 || policy.canCreditScv) &&
+                  (!policy.durable || !lifecycle.can('can_fund'))))) {
+        invalid6572();
+      }
+    }
     final result = FaucetCampaignFunding(
+      ownerLifecycle: lifecycle,
       campaignId: id,
       tokenId: token,
       enabled: enabled,

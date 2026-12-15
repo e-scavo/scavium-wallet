@@ -1,3 +1,4 @@
+import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 
@@ -73,6 +74,7 @@ class FaucetCatalogToken {
   final int decimals;
   final bool published, distributionEnabled;
   final String curationStatus, description, website, updatedAt;
+  final OwnerLifecycle6572? ownerLifecycle;
 
   const FaucetCatalogToken({
     required this.id,
@@ -88,6 +90,7 @@ class FaucetCatalogToken {
     required this.description,
     required this.website,
     required this.updatedAt,
+    this.ownerLifecycle,
   });
 
   factory FaucetCatalogToken.fromJson(Map<String, dynamic> raw) {
@@ -102,7 +105,19 @@ class FaucetCatalogToken {
         (type == 'erc20' && !validOwnerAddress(address))) {
       throw const FaucetInvalidResponseError('Invalid token catalog identity');
     }
+    final lifecycle = OwnerLifecycle6572.parse(raw['owner_lifecycle']);
+    if (lifecycle?.managed == true &&
+        (lifecycle!.campaign ||
+            lifecycle.tokenId != id ||
+            lifecycle.contract != address.toLowerCase() ||
+            lifecycle.decimals != decimals ||
+            lifecycle.amount != raw['amount_wei'] ||
+            lifecycle.raw['distribution_enabled'] !=
+                raw['distribution_enabled'])) {
+      invalid6572();
+    }
     return FaucetCatalogToken(
+      ownerLifecycle: lifecycle,
       id: id,
       symbol: catalogString(raw, 'symbol'),
       name: catalogString(raw, 'name'),
