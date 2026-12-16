@@ -4,6 +4,8 @@ import 'package:scavium_wallet/features/faucet/presentation/faucet_intent_ui_657
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_diagnostic.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_catalog_repository.dart';
@@ -36,6 +38,7 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
   bool _busy = false;
   bool _managedAdvertised = false;
   String? _note;
+  FaucetCampaignDiagnostic? _managedDiagnostic;
   static const _page = 20;
 
   void _requireCurrent() {
@@ -53,6 +56,7 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
     setState(() {
       _busy = true;
       _note = null;
+      _managedDiagnostic = null;
     });
     try {
       _requireCurrent();
@@ -423,7 +427,12 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
     bool enable,
   ) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    var submissionStarted = false;
+    setState(() {
+      _busy = true;
+      _note = null;
+      _managedDiagnostic = null;
+    });
     try {
       _requireCurrent();
       final repo = ref.read(faucetOwnerRepositoryProvider);
@@ -463,15 +472,26 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
         }
         _requireCurrent();
         if (candidates.isEmpty) {
-          throw StateError('Create and fund a disabled campaign first');
+          setState(
+            () =>
+                _note =
+                    'No eligible draft campaign found. Create and fund a draft first. No activation was submitted.',
+          );
+          return;
         }
         if (!mounted) return;
         final chosen = await showDialog<FaucetOwnerCampaign>(
           context: context,
           builder:
               (ctx) => SimpleDialog(
-                title: const Text('Choose funded candidate campaign'),
+                title: const Text('Choose a candidate campaign'),
                 children: [
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    child: Text(
+                      'Funding and solvency will be checked after selection, before any authorization.',
+                    ),
+                  ),
                   for (final c in candidates)
                     SimpleDialogOption(
                       onPressed: () => Navigator.pop(ctx, c),
@@ -483,11 +503,23 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
         if (chosen == null) return;
         _requireCurrent();
         final snapshot = await repo.campaignFunding(widget.owner, chosen.id);
+        _requireCurrent();
         if (snapshot.ownerLifecycle?.version !=
-                chosen.ownerLifecycle!.version ||
-            !snapshot.solvent ||
-            snapshot.affordableClaims < BigInt.one) {
-          throw StateError('Candidate does not cover one funded claim');
+            chosen.ownerLifecycle!.version) {
+          setState(
+            () =>
+                _note =
+                    'Campaign version changed. Reload the token and campaign before trying activation. No activation was submitted.',
+          );
+          return;
+        }
+        if (!snapshot.solvent || snapshot.affordableClaims < BigInt.one) {
+          setState(
+            () =>
+                _note =
+                    'The selected campaign does not currently have verified solvency and credit for one claim. Review its funding. No activation was submitted.',
+          );
+          return;
         }
         params.addAll({
           'campaign_id': chosen.id,
@@ -503,6 +535,7 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
         parameters: params,
       );
       _requireCurrent();
+      submissionStarted = true;
       final response = await ref
           .read(faucetIntentService6572Provider)
           .submit(
@@ -525,13 +558,15 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
         setState(() => _busy = false);
         await _loadTokens(_tokensOffset);
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
-        setState(
-          () =>
-              _note =
-                  'Activation or disable not completed. Check funding, capabilities and saved operations before another authorization.',
-        );
+        setState(() {
+          _managedDiagnostic = FaucetCampaignDiagnostic.fromError(error);
+          _note =
+              submissionStarted
+                  ? 'Owner operation outcome not verified. Recover the original saved operation before another authorization.'
+                  : 'Activation/disable preflight failed. No activation or disable was submitted. Reload funding and capabilities.';
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -559,6 +594,23 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
       ),
       if (_busy) const LinearProgressIndicator(),
       if (_note != null) Text(_note!),
+      if (_managedDiagnostic != null)
+        ExpansionTile(
+          title: const Text('Owner operation diagnostic (safe to share)'),
+          children: [
+            SelectableText(_managedDiagnostic!.safeReport),
+            TextButton.icon(
+              onPressed: () {
+                final report = _managedDiagnostic?.safeReport;
+                if (report != null) {
+                  Clipboard.setData(ClipboardData(text: report));
+                }
+              },
+              icon: const Icon(Icons.copy_outlined),
+              label: const Text('Copy safe diagnostic'),
+            ),
+          ],
+        ),
       if (_tokens != null) ...[
         if (_tokens!.isEmpty) const Text('No owned tokens on this page.'),
         for (final token in _tokens!)

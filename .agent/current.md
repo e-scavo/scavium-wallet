@@ -1,3 +1,9 @@
+# Phase 10 impl26.1 - transversal
+
+See `.agent/step10.26.1.md` and `docs/phase10_impl26_1_transversal_acceptance.md`. Verify with `python tool/verify_phase10_impl26_1_contract.py --check-delivery`. No economic replay.
+
+---
+
 # SCAVIUM Wallet Phase 10 - impl26 (2026-12-15)
 
 Base: accepted operator impl25.1. Frozen Faucet 6572 r2; economic lifecycle integration, pending operator local acceptance. See `.agent/step10.26.0.md` and `docs/phase10_impl26_handoff.md`. No live mutations or repeated SCPROV1 registration/reverify. Faucet 6572 deployment accepted; combined DEV corrective 6572.1 pending.

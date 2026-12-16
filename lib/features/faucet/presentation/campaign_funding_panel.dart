@@ -3,6 +3,7 @@ import 'package:scavium_wallet/features/faucet/application/faucet_intent_service
 import 'package:scavium_wallet/features/faucet/presentation/faucet_intent_ui_6572.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:scavium_wallet/features/faucet/presentation/funding_amount_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
@@ -768,7 +769,11 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
       assertCurrent: assertCurrent,
       confirm: (i) {
         assertCurrent();
-        return confirmIntent6572(context, i);
+        return confirmIntent6572(
+          context,
+          i,
+          observedDepositWei: latest.amountWei,
+        );
       },
     );
     if (result == null) {
@@ -1148,52 +1153,38 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
               : plan?.gasCreditShortfallWei;
       if (lifecycle?.managed == true) {
         if (!mounted || revision != _scopeRevision) return;
-        // Accept an exact voluntary deposit, not the whole budget by default.
-        final target =
-            asset == 'erc20'
-                ? snapshot.perClaimWei - snapshot.tokenAvailableWei
-                : (snapshot.nextClaimGasCeilingWei ?? BigInt.zero) -
-                    snapshot.gasAvailableWei;
-        final controller = TextEditingController(
-          text: target > BigInt.zero ? target.toString() : '',
+        // Planning suggestions are not authorization. Both remain editable.
+        final nextShortfall =
+            FaucetCampaignFundingPlan.nextClaimCreditShortfall(snapshot, asset);
+        final chosen = await showDialog<BigInt>(
+          context: context,
+          builder:
+              (_) => FundingAmountDialog(
+                asset: asset,
+                fullBudgetShortfall: amount,
+                nextClaimShortfall: nextShortfall,
+                decimals:
+                    asset == 'erc20'
+                        ? matches.single.decimals
+                        : AppConfig.current.nativeDecimals,
+                symbol:
+                    asset == 'erc20'
+                        ? matches.single.symbol
+                        : AppConfig.current.nativeSymbol,
+              ),
         );
-        try {
-          final chosen = await showDialog<String>(
-            context: context,
-            builder:
-                (ctx) => AlertDialog(
-                  title: Text('Exact ${asset.toUpperCase()} funding amount'),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Base units (wei). Partial funding is permitted. Funds enter shared custody; no owner withdrawal is currently available.',
-                      ),
-                      TextField(
-                        controller: controller,
-                        keyboardType: TextInputType.number,
-                        maxLength: 78,
-                      ),
-                    ],
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Cancel'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(ctx, controller.text),
-                      child: const Text('Prepare quote'),
-                    ),
-                  ],
-                ),
-          );
-          if (chosen == null) return;
-          amount = uint6572(chosen, positive: true);
-        } finally {
-          await Future<void>.delayed(const Duration(milliseconds: 350));
-          controller.dispose();
+        if (!mounted || revision != _scopeRevision) return;
+        if (chosen == null) {
+          // Cancel is read-only. Reuse only the fresh, verified scoped policy.
+          if (policy.freshAt(DateTime.now().toUtc())) {
+            setState(() {
+              _snapshot = snapshot;
+              _verifiedPolicy = policy;
+            });
+          }
+          return;
         }
+        amount = chosen;
       }
       if (amount == null || amount <= BigInt.zero) {
         throw const FaucetException(
@@ -1454,11 +1445,37 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         Text('Logical campaign budget: ${_token(f.budgetWei)}'),
         const SizedBox(height: 6),
         LinearProgressIndicator(
+          key: const ValueKey('funding-token-credit-progress'),
+          semanticsLabel: 'Cumulative token funding toward campaign budget',
           value: f.creditProgressPermille / 1000, // bounded UI only
           minHeight: 6,
         ),
         const SizedBox(height: 5),
         Text('Verified owner deposit credit: ${_token(f.tokenCreditedWei)}'),
+        const SizedBox(height: 12),
+        Text(
+          'Estimated full-budget gas credit: ${plan?.fullBudgetGasTargetWei == null ? 'Not available' : _native(plan!.fullBudgetGasTargetWei!)}',
+        ),
+        if (plan?.fullBudgetGasTargetWei != null) ...[
+          const SizedBox(height: 6),
+          LinearProgressIndicator(
+            key: const ValueKey('funding-gas-credit-progress'),
+            value:
+                FaucetCampaignFunding.progressPermille(
+                  f.gasCreditedWei,
+                  plan!.fullBudgetGasTargetWei!,
+                ) /
+                1000,
+            minHeight: 6,
+            semanticsLabel:
+                'Cumulative gas funding toward estimated full budget',
+          ),
+        ],
+        const SizedBox(height: 5),
+        Text('Verified gas deposit credit: ${_native(f.gasCreditedWei)}'),
+        const Text(
+          'Both bars show cumulative deposits, not remaining spendable credit.',
+        ),
         const Divider(height: 24),
         Text(
           'Full-budget funding estimate',
@@ -1498,7 +1515,7 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           ),
           const Text(
             'Targets compare cumulative accredited deposits with the full-budget '
-            'activation thresholds. They do not measure available credit, guarantee '
+            'planning targets. Managed campaigns can be activated with partial funding if Faucet permits. These targets do not measure available credit, guarantee '
             'solvency, or authorize a transfer. Refresh the quote before any separate '
             'operator-approved funding. The owner also needs SCV for transaction fees.',
           ),
@@ -1508,7 +1525,9 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
           spacing: 10,
           children: [
             _metric('Available campaign credit', _token(f.tokenAvailableWei)),
+            _metric('Distributed token credit', _token(f.tokenSpentWei)),
             _metric('Available gas credit', _native(f.gasAvailableWei)),
+            _metric('Gas consumed', _native(f.gasSpentWei)),
             _metric('Confirmed claims', f.claimsConfirmed.toString()),
             _metric('Affordable claims', f.affordableClaims.toString()),
           ],
@@ -1517,6 +1536,12 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
         Text(
           plan == null
               ? 'Refresh and verify the funding snapshot.'
+              : f.canDisplayFunded && f.ownerLifecycle?.managed == true
+              ? (f.enabled
+                  ? 'At least one claim is financially supported now. No additional deposit is required for that claim; Faucet checks admission separately.'
+                  : (f.ownerLifecycle!.can('distribution_enabled')
+                      ? 'At least one claim is financially supported. Review separate campaign activation; full-budget funding is optional for managed activation.'
+                      : 'At least one claim is financially supported. Review token distribution activation first, then separate campaign activation.'))
               : plan.tokenCreditShortfallWei > BigInt.zero
               ? 'Review the ERC-20 credit target, owner balance and current authorized policy.'
               : plan.gasCreditShortfallWei == null

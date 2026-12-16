@@ -247,8 +247,13 @@ class FaucetCampaignFunding {
 
   /// Read-only percentage; bounded integer used only to size a UI bar.
   int get creditProgressPermille {
-    if (budgetWei == BigInt.zero) return 0;
-    final ratio = tokenCreditedWei * BigInt.from(1000) ~/ budgetWei;
+    return progressPermille(tokenCreditedWei, budgetWei);
+  }
+
+  /// Null targets are handled by callers as unavailable, never as 0%.
+  static int progressPermille(BigInt credited, BigInt target) {
+    if (target <= BigInt.zero || credited <= BigInt.zero) return 0;
+    final ratio = credited * BigInt.from(1000) ~/ target;
     if (ratio > BigInt.from(1000)) return 1000;
     return ratio.toInt();
   }
@@ -258,8 +263,9 @@ class FaucetCampaignFunding {
 }
 
 /// Exact, informational funding targets for the full campaign budget.
-/// Mirrors Faucet 6562/6563 activation preflight: total credited token
-/// >= budget, total credited gas >= ceil(budget / per claim) * current quote.
+/// Full-budget planning (not a managed 6572 activation threshold): total
+/// credited token >= budget, gas >= ceil(budget / per claim) * current quote.
+/// Managed campaigns may activate with enough available funds for one claim.
 /// This is NOT a transfer instruction, live balance check or activation permit.
 class FaucetCampaignFundingPlan {
   final BigInt budgetWei;
@@ -275,6 +281,28 @@ class FaucetCampaignFundingPlan {
     required this.fullBudgetGasTargetWei,
     required this.gasCreditShortfallWei,
   });
+
+  /// An optional separate planning target for a single claim. Never infer
+  /// permission from a credit estimate; no suggestion if the budget is spent.
+  static BigInt? nextClaimCreditShortfall(
+    FaucetCampaignFunding f,
+    String asset,
+  ) {
+    if (f.status == 'credited_chain_snapshot_pending' ||
+        f.perClaimWei <= BigInt.zero ||
+        f.budgetWei - f.tokenSpentWei - f.tokenPendingWei < f.perClaimWei) {
+      return null;
+    }
+    final required = switch (asset) {
+      'erc20' => f.perClaimWei,
+      'scv' => f.nextClaimGasCeilingWei,
+      _ => null,
+    };
+    if (required == null || required <= BigInt.zero) return null;
+    final available =
+        asset == 'erc20' ? f.tokenAvailableWei : f.gasAvailableWei;
+    return required > available ? required - available : BigInt.zero;
+  }
 
   static FaucetCampaignFundingPlan? fromSnapshot(FaucetCampaignFunding f) {
     if (f.budgetWei <= BigInt.zero ||

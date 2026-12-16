@@ -81,6 +81,32 @@ FaucetOwnerRepository repository(MockClient mock, FakeProofSigner signer) {
 }
 
 void main() {
+  test(
+    'gas and token bars use bounded exact integer ratios, not spendable credit',
+    () {
+      expect(
+        FaucetCampaignFunding.progressPermille(
+          BigInt.from(300000000),
+          BigInt.from(600000000),
+        ),
+        500,
+      );
+      expect(
+        FaucetCampaignFunding.progressPermille(
+          BigInt.from(600000000),
+          BigInt.from(600000000),
+        ),
+        1000,
+      );
+      final max = (BigInt.one << 256) - BigInt.one;
+      expect(
+        FaucetCampaignFunding.progressPermille(max, max ~/ BigInt.two),
+        1000,
+      );
+      expect(FaucetCampaignFunding.progressPermille(BigInt.zero, max), 0);
+      expect(FaucetCampaignFunding.progressPermille(max, BigInt.zero), 0);
+    },
+  );
   test('full-budget plan matches pilot gas and token thresholds exactly', () {
     final raw =
         fundingSnapshot()
@@ -101,6 +127,68 @@ void main() {
       '0.0000000006',
     );
   });
+
+  test(
+    'pilot partial funding and settled claim keep minimum and full targets separate',
+    () {
+      final raw =
+          fundingSnapshot()
+            ..['next_claim_gas_ceiling_wei'] = '300000000'
+            ..['token_credited_wei'] = '1000000000000000000'
+            ..['token_available_wei'] = '1000000000000000000';
+      final partial = FaucetCampaignFunding.fromJson(raw);
+      expect(
+        FaucetCampaignFundingPlan.nextClaimCreditShortfall(partial, 'scv'),
+        BigInt.from(300000000),
+      );
+      expect(
+        FaucetCampaignFundingPlan.fromSnapshot(partial)!.gasCreditShortfallWei,
+        BigInt.from(600000000),
+      );
+      expect(
+        FaucetCampaignFundingPlan.nextClaimCreditShortfall(partial, 'erc20'),
+        BigInt.zero,
+      );
+      raw
+        ..['status'] = 'insufficient_for_next_claim'
+        ..['enabled'] = true
+        ..['solvent'] = true
+        ..['token_available_wei'] = '0'
+        ..['token_spent_wei'] = '1000000000000000000'
+        ..['gas_credited_wei'] = '600000000'
+        ..['gas_spent_wei'] = '46727000'
+        ..['gas_available_wei'] = '553273000'
+        ..['claims_confirmed'] = 1;
+      final settled = FaucetCampaignFunding.fromJson(raw);
+      final plan = FaucetCampaignFundingPlan.fromSnapshot(settled)!;
+      expect(settled.creditProgressPermille, 500);
+      expect(
+        FaucetCampaignFunding.progressPermille(
+          settled.gasCreditedWei,
+          plan.fullBudgetGasTargetWei!,
+        ),
+        1000,
+      );
+      expect(
+        FaucetCampaignFundingPlan.nextClaimCreditShortfall(settled, 'scv'),
+        BigInt.zero,
+      );
+      expect(
+        FaucetCampaignFundingPlan.nextClaimCreditShortfall(settled, 'erc20'),
+        BigInt.parse('1000000000000000000'),
+      );
+      expect(plan.gasCreditShortfallWei, BigInt.zero);
+      expect(settled.canDisplayFunded, isFalse);
+      raw['budget_wei'] = '1000000000000000000';
+      expect(
+        FaucetCampaignFundingPlan.nextClaimCreditShortfall(
+          FaucetCampaignFunding.fromJson(raw),
+          'scv',
+        ),
+        isNull,
+      );
+    },
+  );
 
   test(
     'plan rounds up gas slots and uses cumulative credit, not available or global funds',

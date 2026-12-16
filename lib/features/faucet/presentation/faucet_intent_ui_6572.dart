@@ -9,8 +9,9 @@ import 'package:scavium_wallet/features/wallet/application/wallet_controller.dar
 
 Future<bool> confirmIntent6572(
   BuildContext context,
-  OwnerIntent6572 intent,
-) async =>
+  OwnerIntent6572 intent, {
+  BigInt? observedDepositWei,
+}) async =>
     await showDialog<bool>(
       context: context,
       builder:
@@ -18,7 +19,13 @@ Future<bool> confirmIntent6572(
             title: const Text('Authorize one owner operation (6572)'),
             content: SingleChildScrollView(
               child: SelectableText(
-                'This signs the exact operation below. It does not send a blockchain transaction or a claim.\n\n${intent.fields.entries.map((e) => '${e.key}: ${e.value}').join('\n')}\n\nThe original intent will be retained. Do not retry an uncertain result.',
+                intent.deposit
+                    ? 'Register an existing confirmed deposit with Faucet. No new blockchain transfer or claim is sent.\n'
+                        'Deposit asset: ${intent['asset'].toUpperCase()}\n'
+                        'Observed deposit: ${observedDepositWei == null ? 'See verified transaction evidence' : '$observedDepositWei base units'}\n'
+                        'The amount_wei and daily_budget_wei below describe the token/claim configuration, not the deposit credit. Faucet derives the credit from the canonical receipt.\n\n'
+                        '${intent.fields.entries.map((e) => '${e.key}: ${e.value}').join('\n')}\n\nThe original intent will be retained. Do not retry an uncertain result.'
+                    : 'This signs the exact operation below. It does not send a blockchain transaction or a claim.\n\n${intent.fields.entries.map((e) => '${e.key}: ${e.value}').join('\n')}\n\nThe original intent will be retained. Do not retry an uncertain result.',
               ),
             ),
             actions: [

@@ -151,6 +151,14 @@ void main() {
       expect(posts, 0);
       expect(signer.signs, 1);
       expect(find.text('Full-budget funding estimate'), findsOneWidget);
+      final gasBar = tester.widget<LinearProgressIndicator>(
+        find.byKey(const ValueKey('funding-gas-credit-progress')),
+      );
+      expect(gasBar.value, 0.0);
+      expect(
+        find.textContaining('cumulative deposits, not remaining'),
+        findsOneWidget,
+      );
       expect(find.text('Additional token credit target'), findsOneWidget);
       expect(find.text('Additional gas credit target'), findsOneWidget);
       expect(find.text('0.0000000006 SCV'), findsWidgets);

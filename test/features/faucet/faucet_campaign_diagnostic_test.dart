@@ -18,6 +18,39 @@ const _proof = FaucetWalletProof(
 final _clock = DateTime.utc(2026, 12, 8, 18, 30);
 
 void main() {
+  test(
+    'managed preflight and intent diagnostics redact resource and request keys',
+    () {
+      final paths = {
+        '/api/v1/config': 'GET /api/v1/config',
+        '/api/v1/wallet/tokens': 'GET /api/v1/wallet/tokens',
+        '/api/v1/wallet/tokens/private-token/enable-verified':
+            'POST /api/v1/wallet/tokens/{id}/enable-verified',
+        '/api/v1/wallet/tokens/private-token/disable':
+            'POST /api/v1/wallet/tokens/{id}/disable',
+        '/api/v1/wallet/campaigns/private-campaign/enable-verified':
+            'POST /api/v1/wallet/campaigns/{id}/enable-verified',
+        '/api/v1/wallet/intent-challenge':
+            'POST /api/v1/wallet/intent-challenge',
+        '/api/v1/wallet/operations/private-key':
+            'GET /api/v1/wallet/operations/{key}',
+      };
+      for (final entry in paths.entries) {
+        final diagnostic = FaucetCampaignDiagnostic.fromError(
+          FaucetServerError(
+            'private-body',
+            endpointPath: entry.key,
+            statusCode: 503,
+            code: 'owner_lifecycle_unavailable',
+            requestId: '0123456789abcdef0123456789abcdef',
+          ),
+        );
+        expect(diagnostic.operation, entry.value);
+        expect(diagnostic.safeReport, isNot(contains('private-')));
+        expect(diagnostic.safeReport, contains('HTTP status: 503'));
+      }
+    },
+  );
   for (final code in [
     'wallet_proof_unavailable',
     'owner_campaigns_unavailable',

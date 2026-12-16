@@ -29,6 +29,26 @@ class FaucetCampaignDiagnostic {
     String operation;
     if (path.endsWith('/api/v1/wallet/challenge')) {
       operation = '${method ?? 'POST'} /api/v1/wallet/challenge';
+    } else if (path == '/api/v1/config') {
+      operation = 'GET /api/v1/config';
+    } else if (path == '/api/v1/wallet/intent-challenge') {
+      operation = 'POST /api/v1/wallet/intent-challenge';
+    } else if (path == '/api/v1/wallet/tokens') {
+      operation = 'GET /api/v1/wallet/tokens';
+    } else if (RegExp(
+      r'^/api/v1/wallet/tokens/[a-zA-Z0-9._-]+/enable-verified$',
+    ).hasMatch(path)) {
+      operation = 'POST /api/v1/wallet/tokens/{id}/enable-verified';
+    } else if (RegExp(
+      r'^/api/v1/wallet/tokens/[a-zA-Z0-9._-]+/disable$',
+    ).hasMatch(path)) {
+      operation = 'POST /api/v1/wallet/tokens/{id}/disable';
+    } else if (RegExp(
+      r'^/api/v1/wallet/campaigns/[a-zA-Z0-9._-]+/enable-verified$',
+    ).hasMatch(path)) {
+      operation = 'POST /api/v1/wallet/campaigns/{id}/enable-verified';
+    } else if (path.startsWith('/api/v1/wallet/operations/')) {
+      operation = 'GET /api/v1/wallet/operations/{key}';
     } else if (path.endsWith('/api/v1/wallet/campaigns')) {
       operation =
           method == null

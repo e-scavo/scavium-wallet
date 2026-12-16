@@ -1,3 +1,9 @@
+# Phase 10 impl26.1 - transversal
+
+See `.agent/step10.26.1.md` and `docs/phase10_impl26_1_transversal_acceptance.md`. Verify with `python tool/verify_phase10_impl26_1_contract.py --check-delivery`. No economic replay.
+
+---
+
 # Phase 10 impl26 - offline acceptance
 
 ```powershell

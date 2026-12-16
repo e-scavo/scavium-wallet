@@ -259,3 +259,8 @@ campaign draft handoff only after active public catalog matching. The SHA-256
 runtime code fingerprint is advisory: proxies can change behavior without
 changing the proxy bytecode. Local tracking is not proof of authorization.
 See `docs/phase10_impl10_handoff.md` for exact status and operator verification.
+
+
+## Phase 10 impl26.1 - transversal acceptance
+
+Faucet TESTNET 6572.1 deployed; contract 6572 r2 unchanged. See `phase10_impl26_1_transversal_acceptance.md` for current evidence and remaining gates.
