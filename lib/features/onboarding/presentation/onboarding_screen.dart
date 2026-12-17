@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/core/services/biometric_auth_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
@@ -13,6 +14,7 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ScaviumScaffold(
+      maxContentWidth: 680,
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -27,8 +29,11 @@ class OnboardingScreen extends StatelessWidget {
             const _FeaturePoint(text: 'Create or import your wallet'),
             const _FeaturePoint(text: 'Manage SCAVIUM and EVM tokens'),
             const _FeaturePoint(text: 'Send, receive and track transactions'),
-            const _FeaturePoint(
-              text: 'Protect access with lock and biometrics',
+            _FeaturePoint(
+              text:
+                  BiometricAuthService.platformSupported
+                      ? 'Protect access with lock and biometrics'
+                      : 'Protect access with PIN lock',
             ),
             const Spacer(),
             ScaviumPrimaryButton(

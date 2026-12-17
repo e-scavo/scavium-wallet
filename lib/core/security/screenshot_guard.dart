@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 class ScreenshotGuard {
@@ -8,12 +9,12 @@ class ScreenshotGuard {
   );
 
   static Future<void> enableProtection() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     await _tryInvoke('enableScreenshotProtection');
   }
 
   static Future<void> disableProtection() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     await _tryInvoke('disableScreenshotProtection');
   }
 

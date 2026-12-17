@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/core/services/biometric_auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
@@ -19,7 +20,7 @@ class CreateWalletScreen extends ConsumerStatefulWidget {
 class _CreateWalletScreenState extends ConsumerState<CreateWalletScreen> {
   final _accountNameCtrl = TextEditingController(text: 'Main Account');
   final _pinCtrl = TextEditingController();
-  bool _biometricEnabled = true;
+  bool _biometricEnabled = BiometricAuthService.platformSupported;
   String? _error;
 
   @override
@@ -65,6 +66,7 @@ class _CreateWalletScreenState extends ConsumerState<CreateWalletScreen> {
     final walletState = ref.watch(walletControllerProvider);
 
     return ScaviumScaffold(
+      maxContentWidth: 680,
       appBar: AppBar(title: const Text('Create wallet')),
       child: ListView(
         padding: const EdgeInsets.all(24),
@@ -87,15 +89,16 @@ class _CreateWalletScreenState extends ConsumerState<CreateWalletScreen> {
             decoration: InputDecoration(labelText: 'PIN', errorText: _error),
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
-            value: _biometricEnabled,
-            onChanged:
-                (value) => setState(() {
-                  _biometricEnabled = value;
-                }),
-            title: const Text('Enable biometrics'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          if (BiometricAuthService.platformSupported)
+            SwitchListTile(
+              value: _biometricEnabled,
+              onChanged:
+                  (value) => setState(() {
+                    _biometricEnabled = value;
+                  }),
+              title: const Text('Enable biometrics'),
+              contentPadding: EdgeInsets.zero,
+            ),
           const SizedBox(height: 24),
           ScaviumPrimaryButton(
             text: walletState.isLoading ? 'Creating...' : 'Create wallet',

@@ -1,3 +1,9 @@
+# Phase 10 impl26.2 - Web remediation
+
+See `.agent/step10.26.2.md` and `docs/phase10_impl26_2_web_acceptance.md`. Faucet 6574 unchanged. Isolated CAPTCHA host requires operator setup.
+
+---
+
 # Phase 10 impl26.1 - transversal
 
 See `.agent/step10.26.1.md` and `docs/phase10_impl26_1_transversal_acceptance.md`. Verify with `python tool/verify_phase10_impl26_1_contract.py --check-delivery`. No economic replay.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/core/services/biometric_auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/security/screenshot_guard.dart';
 import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
@@ -84,6 +85,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final colorScheme = theme.colorScheme;
 
     return ScaviumScaffold(
+      maxContentWidth: 680,
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -100,7 +102,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Enter your PIN or use biometrics.',
+                  BiometricAuthService.platformSupported
+                      ? 'Enter your PIN or use biometrics.'
+                      : 'Enter your PIN.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -117,10 +121,11 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             const SizedBox(height: 16),
             ScaviumPrimaryButton(text: 'Unlock', onPressed: _unlock),
             const SizedBox(height: 12),
-            ScaviumSecondaryButton(
-              text: _bioLoading ? 'Checking...' : 'Use biometrics',
-              onPressed: _bioLoading ? null : _unlockBiometric,
-            ),
+            if (BiometricAuthService.platformSupported)
+              ScaviumSecondaryButton(
+                text: _bioLoading ? 'Checking...' : 'Use biometrics',
+                onPressed: _bioLoading ? null : _unlockBiometric,
+              ),
             const Spacer(),
           ],
         ),

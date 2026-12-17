@@ -1,0 +1,10 @@
+# Dedicated HTTPS server_name captcha.wallet.testnet.scavium.network only.
+# Do NOT include inside the Wallet server block.
+root /var/www/captcha.wallet.testnet.scavium.network;
+index index.html;
+add_header Content-Security-Policy "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; frame-ancestors https://wallet.testnet.scavium.network; base-uri 'none'; form-action 'none'" always;
+add_header Cache-Control "no-store" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "no-referrer" always;
+location / { try_files $uri $uri/ =404; }
+# Do not inherit an incompatible X-Frame-Options DENY/SAMEORIGIN header.

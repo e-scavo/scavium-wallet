@@ -107,6 +107,7 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
             ? null
             : profile.asData?.value?.activeAccount.address;
     return ScaviumScaffold(
+      maxContentWidth: 1120,
       appBar: AppBar(title: const Text('My Faucet resources')),
       child:
           address == null

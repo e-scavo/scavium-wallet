@@ -7,6 +7,7 @@ import 'package:scavium_wallet/app/router/app_router.dart';
 import 'package:scavium_wallet/core/security/transient_focus_policy.dart';
 import 'package:scavium_wallet/core/security/native_file_dialog_guard.dart';
 import 'package:scavium_wallet/features/home/application/home_auto_refresh_controller.dart';
+import 'package:scavium_wallet/features/faucet/presentation/web_captcha_bridge.dart';
 import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 
 class AppLifecycleGuard extends WidgetsBindingObserver {
@@ -45,6 +46,24 @@ class AppLifecycleGuard extends WidgetsBindingObserver {
       refresh.stop();
       _cancelGrace();
       if (ref.read(nativeFileDialogGuardProvider).permitsInactiveFocusLoss) {
+        return;
+      }
+      // A focused cross-origin CAPTCHA iframe is still inside this visible
+      // Wallet document, not a background window. Fail closed if DOM focus
+      // cannot be proven; hidden/paused/detached never take this branch.
+      if (kIsWeb &&
+          webCaptchaOwnsFocus() &&
+          !ref.read(appLockStateControllerProvider)) {
+        final deadline = DateTime.now().add(const Duration(minutes: 2));
+        _focusLoss = Timer.periodic(const Duration(milliseconds: 250), (_) {
+          if (!_isInactive) {
+            _cancelGrace();
+          } else if (!webCaptchaOwnsFocus() ||
+              !DateTime.now().isBefore(deadline)) {
+            _cancelGrace();
+            ref.read(appLockStateControllerProvider.notifier).lock();
+          }
+        });
         return;
       }
       if (_permitsGrace && !ref.read(appLockStateControllerProvider)) {

@@ -12,6 +12,7 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ScaviumScaffold(
+      maxContentWidth: 680,
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

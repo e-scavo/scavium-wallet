@@ -14,6 +14,7 @@ class WalletEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ScaviumScaffold(
+      maxContentWidth: 680,
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(24),

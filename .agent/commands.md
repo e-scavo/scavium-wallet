@@ -405,3 +405,16 @@ RenderFlex overflow or overlapping blocking controls. Do not send live owner
 mutations to test layout. Earlier `--check-delivery` manifest versions represent
 historical source and are superseded for the paths changed by impl24.1.1; the
 new verifier checks all unchanged historical files. No Testnet financial action.
+
+
+## Phase 10 impl26.2 Web
+
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_2_delivery_manifest.json
+python tool/verify_phase10_impl26_contract.py
+fvm flutter analyze
+fvm flutter test test/web_acceptance_26_2_test.dart test/app_theme_tokens_test.dart test/app_error_boundary_test.dart test/features/faucet/faucet_claim_admission_test.dart
+node tool/test_web_captcha_bridge_26_2.cjs
+```
+
+See dedicated Web acceptance runbook for isolated CAPTCHA host and release build. Do not replay pilot.

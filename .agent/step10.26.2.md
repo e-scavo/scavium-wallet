@@ -1,0 +1,2 @@
+# Phase 10 impl26.2
+Apply one delta on verified operator impl26.1. Fix light theme SectionTitle, bounded layout, Web screenshot guard, unsupported biometric options, PWA paths and safe diagnostic categories. Integrate Turnstile only in separate origin via validated bridge; do not relax CAPTCHA, native or lock policy. See docs/phase10_impl26_2_web_acceptance.md. Offline analyze and focused tests, no integral or live writes. Operator must provision the isolated TLS origin and widget hostname, then run controlled acceptance. Preserve frozen r2 and previous evidence.

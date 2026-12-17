@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/core/services/biometric_auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
@@ -21,7 +22,7 @@ class _ImportWalletScreenState extends ConsumerState<ImportWalletScreen> {
   final _pinCtrl = TextEditingController();
 
   bool _useMnemonic = true;
-  bool _biometricEnabled = true;
+  bool _biometricEnabled = BiometricAuthService.platformSupported;
   String? _error;
 
   @override
@@ -81,6 +82,7 @@ class _ImportWalletScreenState extends ConsumerState<ImportWalletScreen> {
     final walletState = ref.watch(walletControllerProvider);
 
     return ScaviumScaffold(
+      maxContentWidth: 680,
       appBar: AppBar(title: const Text('Import wallet')),
       child: ListView(
         padding: const EdgeInsets.all(24),
@@ -124,15 +126,16 @@ class _ImportWalletScreenState extends ConsumerState<ImportWalletScreen> {
             decoration: const InputDecoration(labelText: 'PIN'),
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
-            value: _biometricEnabled,
-            onChanged:
-                (value) => setState(() {
-                  _biometricEnabled = value;
-                }),
-            title: const Text('Enable biometrics'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          if (BiometricAuthService.platformSupported)
+            SwitchListTile(
+              value: _biometricEnabled,
+              onChanged:
+                  (value) => setState(() {
+                    _biometricEnabled = value;
+                  }),
+              title: const Text('Enable biometrics'),
+              contentPadding: EdgeInsets.zero,
+            ),
           const SizedBox(height: 24),
           ScaviumPrimaryButton(
             text: walletState.isLoading ? 'Importing...' : 'Import wallet',

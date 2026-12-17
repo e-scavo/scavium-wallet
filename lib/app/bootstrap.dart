@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/app/app.dart';
 import 'package:scavium_wallet/core/security/windows_secure_storage_guard.dart';
@@ -41,7 +42,20 @@ void bootstrap() {
     },
     (Object error, StackTrace stackTrace) {
       // Do not log raw platform exceptions: they may contain sensitive data.
-      debugPrint('A guarded SCAVIUM Wallet task failed.');
+      debugPrint(
+        'A guarded SCAVIUM Wallet task failed: ${guardedFailureCategory(error)}.',
+      );
     },
   );
 }
+
+/// Fixed categories only: never expose exception messages or stack traces.
+String guardedFailureCategory(Object error) => switch (error) {
+  MissingPluginException() => 'missing-plugin',
+  PlatformException() => 'platform',
+  UnsupportedError() => 'unsupported',
+  TimeoutException() => 'timeout',
+  StateError() => 'state',
+  FlutterError() => 'flutter',
+  _ => 'other',
+};

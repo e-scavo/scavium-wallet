@@ -99,6 +99,7 @@ class _ConfirmMnemonicScreenState extends ConsumerState<ConfirmMnemonicScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return ScaviumScaffold(
+      maxContentWidth: 680,
       appBar: AppBar(title: const Text('Confirm recovery phrase')),
       child: ListView(
         padding: const EdgeInsets.all(24),

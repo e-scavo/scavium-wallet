@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'web_captcha_bridge.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_claim_journal.dart';
@@ -42,6 +45,68 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
   final _fingerprintController = TextEditingController();
   String? _selectedTokenId;
   bool _reviewing = false;
+  bool _captchaSolving = false;
+  DateTime? _captchaValidUntil;
+  Timer? _captchaExpiry;
+  String? _captchaSiteKey;
+
+  bool get _hasFreshCaptcha =>
+      _captchaController.text.isNotEmpty &&
+      _captchaValidUntil?.isAfter(DateTime.now()) == true;
+
+  void _invalidateCaptcha() {
+    cancelWebCaptcha();
+    _captchaExpiry?.cancel();
+    _captchaExpiry = null;
+    _captchaController.clear();
+    _captchaValidUntil = null;
+    _captchaSiteKey = null;
+  }
+
+  Future<void> _solveCaptcha(FaucetClaimAdmission admission) async {
+    final siteKey = admission.captchaSiteKey;
+    if (!kIsWeb ||
+        _reviewing ||
+        _captchaSolving ||
+        siteKey == null ||
+        !admission.known ||
+        !admission.captchaRequired ||
+        admission.chainId != AppConfig.current.chainId ||
+        ref.read(appLockStateControllerProvider)) {
+      return;
+    }
+    final revision = _contextRevision;
+    final address = _activeAddress();
+    setState(() {
+      _invalidateCaptcha();
+      _captchaSolving = true;
+    });
+    final token = await solveWebCaptcha(siteKey);
+    if (!mounted) return;
+    setState(() {
+      _captchaSolving = false;
+      if (token != null &&
+          revision == _contextRevision &&
+          address != null &&
+          address == _activeAddress() &&
+          !ref.read(appLockStateControllerProvider)) {
+        _captchaController.text = token;
+        // Conservative bound below the provider's 300s token TTL.
+        _captchaValidUntil = DateTime.now().add(const Duration(minutes: 4));
+        _captchaSiteKey = siteKey;
+        _captchaExpiry = Timer(const Duration(minutes: 4), () {
+          if (mounted) setState(_invalidateCaptcha);
+        });
+      }
+    });
+    if (!_hasFreshCaptcha) {
+      AppSnackbar.showError(
+        context,
+        'CAPTCHA cancelled or unavailable. Use the public Faucet if needed.',
+      );
+    }
+  }
+
   int _contextRevision = 0;
   int _recoveryContextRevision = 0;
   FaucetClaimReview? _checkedReview;
@@ -60,11 +125,17 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
     captchaToken: captcha,
   );
 
-  Future<FaucetClaimAdmissionMode> _freshAdmission(String captcha) async =>
-      _selectAdmission(
-        await ref.read(faucetClientProvider).claimAdmission(),
-        captcha,
+  Future<FaucetClaimAdmissionMode> _freshAdmission(String captcha) async {
+    final admission = await ref.read(faucetClientProvider).claimAdmission();
+    if (kIsWeb &&
+        admission.captchaRequired &&
+        (!_hasFreshCaptcha || _captchaSiteKey != admission.captchaSiteKey)) {
+      throw const FaucetException(
+        'CAPTCHA expired or configuration changed. Verify again.',
       );
+    }
+    return _selectAdmission(admission, captcha);
+  }
 
   String _safeDiagnostic(Object error) {
     final e = error is FaucetException ? error : null;
@@ -192,6 +263,8 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
 
   @override
   void dispose() {
+    cancelWebCaptcha();
+    _captchaExpiry?.cancel();
     _campaignController.dispose();
     _invitationController.dispose();
     _captchaController.dispose();
@@ -227,6 +300,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           campaign != _campaignController.text ||
           invitation != _invitationController.text ||
           captcha != _captchaController.text ||
+          (captcha.isNotEmpty && !_hasFreshCaptcha) ||
           fingerprint != _fingerprintController.text) {
         throw const FaucetException(
           'Account, selection or catalog changed. Review again.',
@@ -426,7 +500,12 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
         AppSnackbar.showError(context, faucetUserMessage(error));
       }
     } finally {
-      if (mounted) setState(() => _reviewing = false);
+      if (mounted) {
+        setState(() {
+          _reviewing = false;
+          _invalidateCaptcha();
+        });
+      }
     }
   }
 
@@ -512,7 +591,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
           _selectedTokenId = null;
           _campaignController.clear();
           _invitationController.clear();
-          _captchaController.clear();
+          _invalidateCaptcha();
           _claimDiagnostic = null;
           _fingerprintController.clear();
         });
@@ -522,6 +601,19 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
       if (previous != next) {
         _recoveryContextRevision++;
         _contextRevision++;
+        _invalidateCaptcha();
+      }
+    });
+    ref.listen(faucetClaimAdmissionProvider, (previous, next) {
+      final before = previous?.asData?.value;
+      final after = next.asData?.value;
+      if (after == null ||
+          before?.captchaSiteKey != after.captchaSiteKey ||
+          before?.chainId != after.chainId ||
+          before?.known != after.known ||
+          before?.captchaRequired != after.captchaRequired) {
+        _contextRevision++;
+        _invalidateCaptcha();
       }
     });
     ref.listen(faucetTokenCatalogProvider, (previous, next) {
@@ -556,7 +648,9 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
         AppConfig.current.faucetEnableWalletProof &&
         (signed ||
             advertised?.captchaRequired == false ||
-            (kIsWeb && _captchaController.text.trim().isNotEmpty));
+            (kIsWeb &&
+                _hasFreshCaptcha &&
+                _captchaSiteKey == advertised?.captchaSiteKey));
     final profile =
         profileState.isLoading || profileState.hasError
             ? null
@@ -570,6 +664,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
     final theme = Theme.of(context);
 
     return ScaviumScaffold(
+      maxContentWidth: 1120,
       appBar: AppBar(title: const Text('Faucet')),
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -935,16 +1030,24 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                     'Faucet admission policy unavailable or unsupported. Claim blocked.',
                   )
                 else if (advertised?.captchaRequired == true) ...[
-                  const Text(
-                    'CAPTCHA is required. Integrated CAPTCHA verification is not available in this Wallet; use the public Faucet if needed.',
-                  ),
-                  if (kIsWeb)
-                    _FaucetTextField(
-                      controller: _captchaController,
-                      label: 'Captcha token',
-                      hint: 'Legacy Web input; no integrated solver',
-                      maxLength: 4096,
-                      onChanged: (_) => setState(() {}),
+                  if (kIsWeb && advertised?.captchaSiteKey != null) ...[
+                    Text(
+                      _hasFreshCaptcha
+                          ? 'CAPTCHA verified. Review the claim before submission.'
+                          : 'CAPTCHA required. Verification runs in an isolated origin.',
+                    ),
+                    OutlinedButton(
+                      onPressed:
+                          _reviewing || _captchaSolving
+                              ? null
+                              : () => _solveCaptcha(advertised!),
+                      child: Text(
+                        _captchaSolving ? 'Verifying…' : 'Verify CAPTCHA',
+                      ),
+                    ),
+                  ] else
+                    const Text(
+                      'CAPTCHA required. Use the public Faucet when integrated verification is unavailable.',
                     ),
                 ] else
                   const Text(

@@ -136,6 +136,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return ScaviumScaffold(
+      maxContentWidth: 680,
       appBar: AppBar(title: const Text('Restore Backup')),
       child: ListView(
         padding: const EdgeInsets.all(20),

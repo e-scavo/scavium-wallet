@@ -6,6 +6,7 @@ enum FaucetClaimAdmissionMode { walletProof, captcha, legacy }
 class FaucetClaimAdmission {
   final int chainId;
   final String? captchaProvider;
+  final String? captchaSiteKey;
   final bool signedAvailable;
   final bool known;
   final bool captchaRequired;
@@ -13,6 +14,7 @@ class FaucetClaimAdmission {
   const FaucetClaimAdmission._(
     this.chainId,
     this.captchaProvider,
+    this.captchaSiteKey,
     this.signedAvailable,
     this.known,
     this.captchaRequired,
@@ -35,12 +37,20 @@ class FaucetClaimAdmission {
           'recaptcha',
           'dev',
         }.contains(provider);
+    final key = json['captcha_site_key'];
+    final siteKey =
+        provider == 'turnstile' &&
+                key is String &&
+                RegExp(r'^[A-Za-z0-9_-]{1,256}$').hasMatch(key)
+            ? key
+            : null;
     final raw = json['claim_admission'];
     // Legacy configurations never imply a signed exception.
     if (!json.containsKey('claim_admission')) {
       return FaucetClaimAdmission._(
         chain,
         provider is String ? provider : null,
+        siteKey,
         false,
         supported,
         provider != 'disabled',
@@ -64,6 +74,7 @@ class FaucetClaimAdmission {
     return FaucetClaimAdmission._(
       chain,
       provider is String ? provider : null,
+      siteKey,
       valid && raw['signed_api_enabled'] == true,
       valid,
       provider != 'disabled',
@@ -85,7 +96,7 @@ class FaucetClaimAdmission {
     if (captchaRequired) {
       if (!isWeb || captchaToken.trim().isEmpty) {
         throw const FaucetException(
-          'Faucet requires CAPTCHA. This Wallet has no integrated CAPTCHA solver; use the public Faucet or wait for supported verification.',
+          'Faucet requires CAPTCHA. Complete supported verification or use the public Faucet.',
         );
       }
       return FaucetClaimAdmissionMode.captcha;

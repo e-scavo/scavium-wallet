@@ -120,6 +120,7 @@ class _RpcDiagnosticsScreenState extends ConsumerState<RpcDiagnosticsScreen> {
     final rpcStatusState = ref.watch(rpcStatusControllerProvider);
 
     return ScaviumScaffold(
+      maxContentWidth: 1120,
       appBar: AppBar(title: const Text('RPC Diagnostics')),
       child: ListView(
         padding: const EdgeInsets.all(24),

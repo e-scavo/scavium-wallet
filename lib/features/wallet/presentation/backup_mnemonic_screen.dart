@@ -39,6 +39,7 @@ class _BackupMnemonicScreenState extends ConsumerState<BackupMnemonicScreen> {
         final hasMnemonic = mnemonic != null && mnemonic.trim().isNotEmpty;
 
         return ScaviumScaffold(
+          maxContentWidth: 680,
           appBar: AppBar(title: const Text('Backup phrase')),
           child: ListView(
             padding: const EdgeInsets.all(24),
