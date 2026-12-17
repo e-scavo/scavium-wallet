@@ -278,3 +278,6 @@ Do not continue live owner operations while debug assertions remain.
 
 ## Phase 10 impl26.2.1 — isolated bridge diagnostics
 Wallet 26.2 build/deployment and isolated HTTPS origin accepted operationally by operator. Both hostnames saved; public sitekey matches. CAPTCHA still closes in 1–2 seconds. Narrow diagnostic delta only, no economic or policy change; see .agent/step10.26.2.1.md and docs/phase10_impl26_2_1_captcha_diagnostics.md.
+
+## Phase 10 impl26.2.2 — Turnstile readiness remediation
+Operator 26.2.1 browser diagnostics reproduced provider-ready-failed twice after script loaded. Correct vendor readiness handshake using documented named onload callback. No new economic acceptance or network policy changes. See .agent/step10.26.2.2.md and docs/phase10_impl26_2_2_captcha_readiness.md.

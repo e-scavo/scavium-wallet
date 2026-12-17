@@ -69,10 +69,10 @@ function childTests() {
   let receive, script, options, sent=[];
   const parent={postMessage:(data,origin)=>sent.push({data,origin})};
   const window={parent,addEventListener:(type,cb)=>receive=cb,removeEventListener(){},
-    turnstile:{ready:cb=>cb(),render:(id,opt)=>options=opt}};
+    turnstile:{ready(){throw Error("ready not usable");},render:(id,opt)=>options=opt}};
   const document={getElementById:()=>({textContent:''}),createElement:()=>({}),
     head:{append:s=>script=s}};
-  vm.runInNewContext(fs.readFileSync('deploy/captcha-bridge/bridge.js','utf8'),{window,document,location:{origin:solver}});
+  vm.runInNewContext(fs.readFileSync('deploy/captcha-bridge/bridge.js','utf8'),{window,document,location:{origin:solver},setTimeout:()=>1,clearTimeout(){}});
   assert.equal(sent[0].origin,wallet);
   const nonce='a'.repeat(32);
   const data={type:'scavium-captcha-start',nonce,siteKey:'key'};
@@ -80,8 +80,8 @@ function childTests() {
   receive({origin:wallet,source:{},data});
   assert.equal(script,undefined);
   receive({origin:wallet,source:parent,data});
-  assert.equal(script.src,'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
-  script.onload(); options.callback('mock-token'); options['expired-callback']();
+  assert.equal(script.src,'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=scaviumTurnstileLoaded');
+  script.onload(); assert.equal(options,undefined); window.scaviumTurnstileLoaded(); options.callback('mock-token'); options['expired-callback']();
   assert.equal(sent.length,2);
   assert.equal(sent[1].data.token,'mock-token'); assert.equal(sent[1].data.nonce,nonce);
   assert.equal(sent[1].origin,wallet);
