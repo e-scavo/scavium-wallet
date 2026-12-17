@@ -290,3 +290,6 @@ Operator Web 26.2.3 acceptance: real Turnstile success without DevTools, expecte
 
 ## Phase 10 impl26.2.5 — exact amounts and storage-preserving Web deployment
 26.2.4 deployed with public SHA256 match and functional public import of SCTEST1/SCPROV1 in Web, owner separation, disabled/exhausted campaign protection. Desktop→Web 0.0123456789 SCV observed exact received; native confirmation previously truncated six decimals and displayed 0 fee. 26.2.5 adds full visible precision, subdued redundant zeroes, exact balance validation and ERC-20 review. Versioned Web entrypoints, legacy worker retirement (no storage cleanup, no forced reload), explicit no-store server policy and staged deploy with rollback. See .agent/step10.26.2.5.md and docs/phase10_impl26_2_5_stabilization.md. No live economic operations authorized; Faucet 6574 and CAPTCHA bridge bytes unchanged.
+
+## Phase 10 impl26.2.5.1
+Operator reported 26.2.5 manifest 29/29, contract PASS, analyzer clean, 110 focused tests passed / 1 skipped, Python PASS, Web build succeeded; Node absent on Windows. Post-build preparation rejected SDK's empty Wasm dry-run descriptor. Fix only preparation and its regression tests, no application rebuild needed. Do not deploy the unprepared archive. See .agent/step10.26.2.5.1.md.

@@ -1,0 +1,62 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.2.5.1",
+  "base_sha256": "ad0190683ae6d52ae22c108e1d60003a80520bbe65276a2e5435311f932f03b1",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "361804b4b0a6de772b1a8c9166ba42110be91df77a348a7e109d7e54899536b1",
+      "size": 32724,
+      "normalized_sha256": "361804b4b0a6de772b1a8c9166ba42110be91df77a348a7e109d7e54899536b1",
+      "normalized_size": 32724
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "6e38fa6323a4f63a9761046429e6b0aa1372d62cd3e97752609a8420660d3560",
+      "size": 28152,
+      "normalized_sha256": "6e38fa6323a4f63a9761046429e6b0aa1372d62cd3e97752609a8420660d3560",
+      "normalized_size": 28152
+    },
+    {
+      "path": ".agent/step10.26.2.5.1.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "a9ae9d0a3e8069965b0db932c3be0ee67f73dfc9e3e6d7f592e968600b84f882",
+      "size": 869,
+      "normalized_sha256": "a9ae9d0a3e8069965b0db932c3be0ee67f73dfc9e3e6d7f592e968600b84f882",
+      "normalized_size": 869
+    },
+    {
+      "path": "docs/phase10_impl26_2_5_1_web_release.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "eb71d2b1184d0c255982d50f04cab6143a9617b59e0a87057278b1ca50ea5bde",
+      "size": 2471,
+      "normalized_sha256": "eb71d2b1184d0c255982d50f04cab6143a9617b59e0a87057278b1ca50ea5bde",
+      "normalized_size": 2471
+    },
+    {
+      "path": "tool/prepare_web_release_26_2_5.py",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "3fbdde13e38c7f64ddca391a430b700aaa3f1c83275a27df736064491d3ce28d",
+      "size": 4596,
+      "normalized_sha256": "3fbdde13e38c7f64ddca391a430b700aaa3f1c83275a27df736064491d3ce28d",
+      "normalized_size": 4596
+    },
+    {
+      "path": "tool/test_web_release_26_2_5.py",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "f5e7c70fc448466177b0eeeaebec3978ed4c31a2a5d342fd7bcea9df66e7a73f",
+      "size": 4307,
+      "normalized_sha256": "f5e7c70fc448466177b0eeeaebec3978ed4c31a2a5d342fd7bcea9df66e7a73f",
+      "normalized_size": 4307
+    }
+  ]
+}

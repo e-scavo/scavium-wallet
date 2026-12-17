@@ -471,3 +471,14 @@ tar -czf scavium-wallet-impl26.2.5-testnet-web.tar.gz -C build/web .
 Get-FileHash scavium-wallet-impl26.2.5-testnet-web.tar.gz -Algorithm SHA256
 ```
 Only after inspecting existing Nginx configuration and applying effective no-store policy: upload prepared archive and deploy/wallet-web/deploy_testnet_26_2_5.sh to websites, then run script as root with archive path, SHA256 and wallet-release.txt value. Verify from external Windows PowerShell with curl.exe as in handoff. No browser data removal, no isolated bridge replacement, no live payments required.
+
+## Phase 10 impl26.2.5.1 — prepare existing Web build
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_2_5_1_delivery_manifest.json
+python tool/test_web_release_26_2_5.py
+python tool/prepare_web_release_26_2_5.py build/web
+Get-Content build/web/wallet-release.txt
+tar -czf scavium-wallet-impl26.2.5.1-testnet-web.tar.gz -C build/web .
+Get-FileHash scavium-wallet-impl26.2.5.1-testnet-web.tar.gz -Algorithm SHA256
+```
+Check exit code after each command, do not archive on preparation failure. Do not deploy the earlier unprepared TAR. Node tests internally PASS, optional on Windows if Node absent. No Flutter rebuild or Faucet changes required if retaining the successful 26.2.5 build. Server header preflight from 26.2.5 still required.
