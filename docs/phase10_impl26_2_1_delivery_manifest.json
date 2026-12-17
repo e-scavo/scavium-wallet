@@ -1,0 +1,62 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.2.1",
+  "base_sha256": "cb3d0690c620e33a5bf906aa4179f79858a3dfa75d53c61c0eaa9492eaa946f2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "89091eca6a9bb15992b4bd6e808f29b1b2b985b95282ba799b9fd0f5be8bee94",
+      "size": 27737,
+      "normalized_sha256": "f6f00f3285d200880324c9c3c491e96743709f63b9b7bfc2a5a2af23174d927a",
+      "normalized_size": 27317
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "21266fc9de029d3d4d136ef1df31f45391aa61cfcc4d54ec8954bec874418b6d",
+      "size": 25675,
+      "normalized_sha256": "c4c7dedf7d1224399defdd02d975dd16e4042c370011741ffaaa089090f9aa14",
+      "normalized_size": 25398
+    },
+    {
+      "path": ".agent/step10.26.2.1.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "17b672e36e61d6108a23f177eeb313aee3d397b237d81cab2015d62d73f09aef",
+      "size": 622,
+      "normalized_sha256": "17b672e36e61d6108a23f177eeb313aee3d397b237d81cab2015d62d73f09aef",
+      "normalized_size": 622
+    },
+    {
+      "path": "deploy/captcha-bridge/bridge.js",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "384bce2f60f09d073e00d2ab69bf3fd3b9f36fcf76ddf53c24140df16e27a9c4",
+      "size": 3259,
+      "normalized_sha256": "384bce2f60f09d073e00d2ab69bf3fd3b9f36fcf76ddf53c24140df16e27a9c4",
+      "normalized_size": 3259
+    },
+    {
+      "path": "docs/phase10_impl26_2_1_captcha_diagnostics.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "c2018d0475bbf633e8662a75e95a6185a257915f410c6b04e813c3360827e8e1",
+      "size": 2859,
+      "normalized_sha256": "c2018d0475bbf633e8662a75e95a6185a257915f410c6b04e813c3360827e8e1",
+      "normalized_size": 2859
+    },
+    {
+      "path": "tool/test_web_captcha_bridge_26_2_1.cjs",
+      "action": "added",
+      "kind": "text",
+      "sha256": "b059eb78f8777d256cb5a9556b59dbc8de7e69aa69923492beb3659a202741b0",
+      "size": 3831,
+      "normalized_sha256": "b059eb78f8777d256cb5a9556b59dbc8de7e69aa69923492beb3659a202741b0",
+      "normalized_size": 3831
+    }
+  ]
+}

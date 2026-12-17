@@ -1,0 +1,3 @@
+# Phase 10 impl26.2.1 — isolated bridge diagnostics
+Base: operator-applied impl26.2 archive SHA256 cb3d0690c620e33a5bf906aa4179f79858a3dfa75d53c61c0eaa9492eaa946f2.
+Operator reports CAPTCHA closes after 1–2 seconds, despite authorized hostnames and matching public sitekey. Diagnose the isolated child only; no Flutter rebuild, parent protocol, lock policy, Faucet deployment, DNS, Nginx or Cloudflare changes. Fixed diagnostic categories and sanitized six-digit provider codes, never tokens or raw exceptions. See docs/phase10_impl26_2_1_captcha_diagnostics.md. Real browser and Siteverify acceptance remain pending.

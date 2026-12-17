@@ -418,3 +418,10 @@ node tool/test_web_captcha_bridge_26_2.cjs
 ```
 
 See dedicated Web acceptance runbook for isolated CAPTCHA host and release build. Do not replay pilot.
+
+## Phase 10 impl26.2.1 — isolated bridge
+- python tool/verify_delivery_manifest.py docs/phase10_impl26_2_1_delivery_manifest.json
+- node --check deploy/captcha-bridge/bridge.js
+- node tool/test_web_captcha_bridge_26_2.cjs
+- node tool/test_web_captcha_bridge_26_2_1.cjs
+- Deploy ONLY deploy/captcha-bridge/bridge.js to the isolated origin after hash verification; see docs/phase10_impl26_2_1_captcha_diagnostics.md. No Flutter rebuild or Faucet changes.

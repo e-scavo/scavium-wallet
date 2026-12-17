@@ -77,3 +77,4 @@ scavium-netgen/stress-artifacts
 *.sqlite3-journal
 *.secret
 *.secrets
+*.tar.gz

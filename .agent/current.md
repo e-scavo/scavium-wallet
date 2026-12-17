@@ -275,3 +275,6 @@ Full Linux Faucet suite did not conclude in this environment, so Windows
 runtime acceptance remains mandatory. See `.agent/step10.24.1.1.md`,
 `docs/phase10_impl24_1_1_audit.md` and `docs/phase10_impl24_1_1_handoff.md`.
 Do not continue live owner operations while debug assertions remain.
+
+## Phase 10 impl26.2.1 — isolated bridge diagnostics
+Wallet 26.2 build/deployment and isolated HTTPS origin accepted operationally by operator. Both hostnames saved; public sitekey matches. CAPTCHA still closes in 1–2 seconds. Narrow diagnostic delta only, no economic or policy change; see .agent/step10.26.2.1.md and docs/phase10_impl26_2_1_captcha_diagnostics.md.
