@@ -284,3 +284,6 @@ Operator 26.2.1 browser diagnostics reproduced provider-ready-failed twice after
 
 ## Phase 10 impl26.2.3 — CAPTCHA focus return
 Provider initialization reaches rendered on isolated 26.2.2; ordinary interaction still results in Wallet lock/cancellation. Correct bounded local focus handoff in parent and Flutter lifecycle guard only. Exact browser ordering and live completion remain pending. No Faucet changes. See .agent/step10.26.2.3.md and docs/phase10_impl26_2_3_captcha_focus.md.
+
+## Phase 10 impl26.2.4 — public Faucet asset convenience
+Operator Web 26.2.3 acceptance: real Turnstile success without DevTools, expected lock behavior on tab/screenshot transition, SCTEST1 confirmed payment reconciled R01/R02, cooldown, non-owner resource separation. Desktop owner funding and managed journal match prior 6573 evidence, SCPROV1 remains resume_required. 26.2.4 reuses local ERC-20 import across catalog, selected token, confirmed result and tracked contracts; exact display/owner() hints/copy. Offline focal validation 103 PASS / 1 browser-only skip, analyze clean. Faucet 6574 and CAPTCHA/security unchanged. No repeated financial operations. See .agent/step10.26.2.4.md and docs/phase10_impl26_2_4_asset_import.md; operator platform acceptance remains pending.

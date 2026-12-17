@@ -1,3 +1,4 @@
+import 'faucet_asset_import.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_catalog_repository.dart';
@@ -10,6 +11,7 @@ class FaucetPublicCatalogPanel extends ConsumerStatefulWidget {
   final String? selectedTokenId;
   final List<FaucetToken> distributableTokens;
   final String? recipient;
+  final bool importEnabled;
   final void Function(String tokenId, String campaignId) onSelected;
 
   const FaucetPublicCatalogPanel({
@@ -18,6 +20,7 @@ class FaucetPublicCatalogPanel extends ConsumerStatefulWidget {
     required this.distributableTokens,
     required this.recipient,
     required this.onSelected,
+    this.importEnabled = true,
   });
 
   @override
@@ -105,6 +108,19 @@ class _FaucetPublicCatalogPanelState
     }
   }
 
+  String _campaignAmount(FaucetCatalogCampaign campaign) {
+    for (final token in _tokens ?? const <FaucetCatalogToken>[]) {
+      if (token.id == campaign.tokenId) {
+        return faucetAmountLabel(
+          campaign.amountWei,
+          token.decimals,
+          token.symbol,
+        );
+      }
+    }
+    return '${campaign.amountWei} base units';
+  }
+
   @override
   Widget build(BuildContext context) {
     final active = widget.distributableTokens.map((x) => x.id).toSet();
@@ -147,6 +163,16 @@ class _FaucetPublicCatalogPanelState
                         '${t.curationStatus} • published=${t.published} • '
                         'distribution=${t.distributionEnabled}',
                       ),
+                      if (t.published)
+                        FaucetAssetImport(
+                          key: ValueKey('public-import-${t.id}-${t.address}'),
+                          account: widget.recipient,
+                          contract: t.address,
+                          type: t.type,
+                          symbol: t.symbol,
+                          decimals: t.decimals,
+                          enabled: widget.importEnabled && !_busy,
+                        ),
                       TextButton(
                         onPressed:
                             _busy || !t.published
@@ -187,8 +213,8 @@ class _FaucetPublicCatalogPanelState
                 ListTile(
                   title: Text(c.name),
                   subtitle: Text(
-                    '${c.id} • ${c.publicEligibleNow ? 'Eligible (indicative)' : c.reason}'
-                    ' • ${c.amountWei} base units',
+                    '${c.id} • ${c.publicEligibleNow ? 'Eligible (indicative)' : faucetEligibilityLabel(c.reason)}'
+                    ' • ${_campaignAmount(c)}',
                   ),
                   trailing: OutlinedButton(
                     onPressed:

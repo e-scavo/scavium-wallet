@@ -1,3 +1,4 @@
+import 'faucet_asset_import.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -656,6 +657,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
             ? null
             : profileState.asData?.value;
     final account = profile?.activeAccount;
+    final savedAssetClaim = confirmedAssetClaim(savedAck, account?.address);
     final last = claimState.valueOrNull;
     final result =
         last?.walletAddress.toLowerCase() == account?.address.toLowerCase()
@@ -809,7 +811,6 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                       in {
                         'Token ID': 'token_id',
                         'Campaign': 'campaign_id',
-                        'Amount wei': 'amount_wei',
                         'HTTP': 'http_status',
                         'Request ID': 'request_id',
                         'UTC': 'observed_at_utc',
@@ -819,8 +820,27 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                         label: entry.key,
                         value: '${savedAck[entry.value]}',
                       ),
+                  if (savedAck['amount_wei'] is String)
+                    _InfoRow(
+                      label: 'Amount',
+                      value: faucetAmountLabel(
+                        savedAck['amount_wei'] as String,
+                        savedAssetClaim?.scope?.decimals,
+                        savedAssetClaim?.scope?.symbol,
+                      ),
+                    ),
                   if (savedAck['tx_hash'] != null)
                     _InfoRow(label: 'Tx hash', value: '${savedAck['tx_hash']}'),
+                  if (savedAssetClaim != null)
+                    FaucetAssetImport(
+                      key: ValueKey('saved-import-${savedAssetClaim.claimId}'),
+                      account: account.address,
+                      contract: savedAssetClaim.scope!.contract,
+                      type: savedAssetClaim.scope!.tokenType,
+                      symbol: savedAssetClaim.scope!.symbol,
+                      decimals: savedAssetClaim.scope!.decimals,
+                      enabled: !_reviewing && !_captchaSolving,
+                    ),
                   const Text(
                     'Saved Faucet result. Financial reconciliation is not certified by this response.',
                   ),
@@ -867,7 +887,14 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                       value: result.observedAtUtc!.toIso8601String(),
                     ),
                   if (result.amountWei.isNotEmpty)
-                    _InfoRow(label: 'Amount wei', value: result.amountWei),
+                    _InfoRow(
+                      label: 'Amount',
+                      value: faucetAmountLabel(
+                        result.amountWei,
+                        result.tokenDecimals,
+                        result.tokenSymbol,
+                      ),
+                    ),
                   if (result.txHash != null)
                     _InfoRow(label: 'Tx hash', value: result.txHash!),
                   if (result.tokenId != null)
@@ -882,7 +909,35 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                       value: '${result.tokenDecimals}',
                     ),
                   if (result.reason != null)
-                    _InfoRow(label: 'Reason', value: result.reason!),
+                    _InfoRow(
+                      label: 'Reason',
+                      value: faucetEligibilityLabel(result.reason!),
+                    ),
+                  if (result.status == 'confirmed' &&
+                      result.tokenType == 'erc20' &&
+                      result.tokenAddress != null &&
+                      result.tokenDecimals != null &&
+                      result.tokenSymbol != null)
+                    FaucetAssetImport(
+                      key: ValueKey('result-import-${result.claimId}'),
+                      account: account?.address,
+                      contract: result.tokenAddress,
+                      type: result.tokenType!,
+                      symbol: result.tokenSymbol!,
+                      decimals: result.tokenDecimals!,
+                      enabled: !_reviewing && !_captchaSolving,
+                    )
+                  else if (result.status == 'confirmed' &&
+                      savedAssetClaim?.claimId == result.claimId)
+                    FaucetAssetImport(
+                      key: ValueKey('result-saved-import-${result.claimId}'),
+                      account: account?.address,
+                      contract: savedAssetClaim!.scope!.contract,
+                      type: savedAssetClaim.scope!.tokenType,
+                      symbol: savedAssetClaim.scope!.symbol,
+                      decimals: savedAssetClaim.scope!.decimals,
+                      enabled: !_reviewing && !_captchaSolving,
+                    ),
                 ],
               ),
             ),
@@ -913,6 +968,9 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                       (tokens) => _TokenPicker(
                         tokens: tokens,
                         selectedTokenId: _selectedTokenId,
+                        account: account?.address,
+                        importEnabled:
+                            !locked && !_reviewing && !_captchaSolving,
                         onChanged:
                             (value) => setState(() {
                               _selectedTokenId = value;
@@ -952,6 +1010,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
             distributableTokens:
                 tokensState.asData?.value ?? const <FaucetToken>[],
             recipient: account?.address,
+            importEnabled: !locked && !_reviewing && !_captchaSolving,
             onSelected: (tokenId, campaignId) {
               setState(() {
                 _selectedTokenId = tokenId;
@@ -1007,7 +1066,7 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   if (_compatibility != null)
                     SelectableText(
                       'Campaign: ${_compatibility!.campaignId} • '
-                      '${_compatibility!.publicEligibleNow ? "Eligible at last check" : _compatibility!.reason}',
+                      '${_compatibility!.publicEligibleNow ? "Eligible at last check" : faucetEligibilityLabel(_compatibility!.reason)}',
                     ),
                   if (_compatibilityError != null) Text(_compatibilityError!),
                 ],
@@ -1108,12 +1167,16 @@ class _TokenPicker extends StatelessWidget {
   final String? selectedTokenId;
   final ValueChanged<String?> onChanged;
   final VoidCallback onRefresh;
+  final String? account;
+  final bool importEnabled;
 
   const _TokenPicker({
     required this.tokens,
     required this.selectedTokenId,
     required this.onChanged,
     required this.onRefresh,
+    required this.account,
+    required this.importEnabled,
   });
 
   @override
@@ -1165,7 +1228,11 @@ class _TokenPicker extends StatelessWidget {
         ),
         const SizedBox(height: ScavoSpacing.sm),
         if (selected != null)
-          _SelectedTokenDetails(token: selected)
+          _SelectedTokenDetails(
+            token: selected,
+            account: account,
+            importEnabled: importEnabled,
+          )
         else if (selectedTokenId == legacyNativeClaimSelection)
           const Text(
             'Legacy mode explicitly selected; the native default will be verified before signing.',
@@ -1205,7 +1272,14 @@ FaucetToken? _selectedToken(List<FaucetToken> tokens, String? selectedTokenId) {
 class _SelectedTokenDetails extends StatelessWidget {
   final FaucetToken token;
 
-  const _SelectedTokenDetails({required this.token});
+  final String? account;
+  final bool importEnabled;
+
+  const _SelectedTokenDetails({
+    required this.token,
+    required this.account,
+    required this.importEnabled,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1218,11 +1292,32 @@ class _SelectedTokenDetails extends StatelessWidget {
         _InfoRow(label: 'Type', value: token.type),
         _InfoRow(label: 'Decimals', value: '${token.decimals}'),
         if (token.amountWei.isNotEmpty)
-          _InfoRow(label: 'Amount wei', value: token.amountWei),
+          _InfoRow(
+            label: 'Amount',
+            value: faucetAmountLabel(
+              token.amountWei,
+              token.decimals,
+              token.symbol,
+            ),
+          ),
         if (token.dailyBudgetWei != null)
-          _InfoRow(label: 'Daily budget', value: token.dailyBudgetWei!),
-        if (token.address != null)
-          _InfoRow(label: 'Address', value: token.address!),
+          _InfoRow(
+            label: 'Daily budget',
+            value: faucetAmountLabel(
+              token.dailyBudgetWei!,
+              token.decimals,
+              token.symbol,
+            ),
+          ),
+        FaucetAssetImport(
+          key: ValueKey('selected-import-${token.id}-${token.address}'),
+          account: account,
+          contract: token.address,
+          type: token.type,
+          symbol: token.symbol,
+          decimals: token.decimals,
+          enabled: importEnabled,
+        ),
       ],
     );
   }

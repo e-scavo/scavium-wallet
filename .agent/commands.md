@@ -441,3 +441,15 @@ See dedicated Web acceptance runbook for isolated CAPTCHA host and release build
 - node tool/test_web_captcha_bridge_26_2.cjs
 - node tool/test_web_captcha_bridge_26_2_1.cjs
 - Build and deploy full Wallet Web bundle only with previous FAUCET defines; child bridge unchanged. No live claim until operator review.
+
+## Phase 10 impl26.2.4
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_2_4_delivery_manifest.json
+python tool/verify_phase10_impl26_contract.py
+fvm flutter analyze
+fvm flutter test test/features/faucet/faucet_asset_import_26_2_4_test.dart test/features/faucet/faucet_claim_admission_test.dart test/features/faucet/faucet_claim_recovery_test.dart test/features/faucet/faucet_claim_review_test.dart test/features/faucet/faucet_owner_catalog_6569_test.dart test/features/faucet/tracked_contract_repository_test.dart test/features/faucet/faucet_owner_responsive_test.dart test/features/faucet/owner_erc20_preflight_test.dart test/web_captcha_focus_26_2_3_test.dart test/web_acceptance_26_2_test.dart test/lock_return_and_focus_test.dart test/native_file_dialog_lifecycle_test.dart test/assets_exact_balance_6572_test.dart
+node tool/test_web_captcha_bridge_26_2.cjs
+node tool/test_web_captcha_bridge_26_2_1.cjs
+fvm flutter build web --release --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+```
+See docs/phase10_impl26_2_4_asset_import.md for nonmutating acceptance. No repeat claim, deposit, activation, or new isolated bridge deployment. Browser-only test remains an explicit skip on VM.

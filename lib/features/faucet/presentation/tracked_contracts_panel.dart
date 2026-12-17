@@ -1,10 +1,9 @@
+import 'faucet_asset_import.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_owner_catalog_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_owner_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
-import 'package:scavium_wallet/features/assets/application/token_registry_controller.dart';
-import 'package:scavium_wallet/features/assets/data/token_registry_repository_impl.dart';
 import 'package:scavium_wallet/features/assets/domain/token_info.dart';
 import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
 import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspection.dart';
@@ -234,51 +233,6 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
     }
   }
 
-  Future<void> _importIntoAssets(TrackedErc20Contract record) async {
-    if (_busy) {
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      // Always re-read chain state; a previously saved watchlist row alone is
-      // not sufficient to import metadata into the user's asset registry.
-      final fresh = await ref
-          .read(scaviumRpcServiceProvider)
-          .inspectErc20Contract(record.contractAddress);
-      if (!mounted) {
-        return;
-      }
-      final activeAccount =
-          ref.read(walletControllerProvider).valueOrNull?.activeAccount.address;
-      if (activeAccount == null ||
-          TrackedErc20Contract.normalizeAddress(activeAccount) !=
-              TrackedErc20Contract.normalizeAddress(widget.address)) {
-        return; // Account changed while RPC was in flight.
-      }
-      if (!record.metadataMatches(fresh)) {
-        _notify(
-          'On-chain metadata changed. Re-inspect this contract before importing.',
-        );
-        return;
-      }
-      await ref
-          .read(tokenRegistryRepositoryProvider)
-          .addToken(fresh.toTokenInfo());
-      ref.invalidate(tokenRegistryControllerProvider);
-      _notify(
-        'Verified ERC-20 imported into Wallet assets. No Faucet registration was sent.',
-      );
-    } catch (_) {
-      _notify(
-        'Import not confirmed. Check Internet/RPC connectivity and contract metadata, then retry. No Faucet registration was sent.',
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
-
   Future<void> _remove(TrackedErc20Contract record) async {
     if (_busy) {
       return;
@@ -460,7 +414,7 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
               SelectableText(
                 '${_candidate!.name} (${_candidate!.symbol}) · ${_candidate!.decimals} decimals\n'
                 'Block ${_candidate!.blockNumber} · Code SHA-256: ${_candidate!.codeSha256 ?? 'unavailable'}\n'
-                'owner() hint: ${_candidate!.declaredOwner ?? 'not available'}',
+                '${faucetOwnerHint(_candidate!.declaredOwner, widget.address)}',
               ),
             ],
           ],
@@ -524,13 +478,11 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 6),
-                  SelectableText(record.contractAddress),
+
                   Text(
                     '${record.decimals} decimals · inspected ${record.inspectedAtUtc.toIso8601String()}',
                   ),
-                  Text(
-                    'owner() hint: ${record.declaredOwner ?? 'unavailable'} · not authoritative',
-                  ),
+                  Text(faucetOwnerHint(record.declaredOwner, widget.address)),
                   if (record.codeSha256 != null)
                     SelectableText(
                       'Runtime code SHA-256: ${record.codeSha256}',
@@ -547,6 +499,17 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                     Text(
                       'Owner token: ${publication.id} • ${publication.curationStatus} • Distribution: ${publication.distributionEnabled}',
                     ),
+                  FaucetAssetImport(
+                    key: ValueKey('tracked-import-${record.contractAddress}'),
+                    account: widget.address,
+                    contract: record.contractAddress,
+                    type: 'erc20',
+                    symbol: record.symbol,
+                    decimals: record.decimals,
+                    expectedName: record.name,
+                    expectedCodeSha256: record.codeSha256,
+                    enabled: !_busy,
+                  ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -556,11 +519,6 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                         onPressed:
                             _busy ? null : () => _refreshContract(record),
                         child: const Text('Re-inspect'),
-                      ),
-                      OutlinedButton(
-                        onPressed:
-                            _busy ? null : () => _importIntoAssets(record),
-                        child: const Text('Add to Wallet assets'),
                       ),
                       if (publication == null && catalogToken == null)
                         OutlinedButton(

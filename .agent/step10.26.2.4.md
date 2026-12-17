@@ -1,0 +1,3 @@
+# Phase 10 impl26.2.4 — public asset import
+
+Apply only on operator-accepted 26.2.3. Public catalog, selected ERC20, confirmed/current saved claim and tracked contract reuse explicit read-only chain inspection and local registry. Preserve account/lock context and exact chain/contract/symbol/decimals; tracked name/hash binding; no auto-import, no duplicate, no authority or economic mutation. Keep frozen 6572 contract, 6574 backend, security lifecycle and isolated CAPTCHA unchanged. See docs/phase10_impl26_2_4_asset_import.md and .agent/commands.md. No live claim/deposit/activation for acceptance.
