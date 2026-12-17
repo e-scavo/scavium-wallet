@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
@@ -28,6 +29,35 @@ String faucetAmountLabel(String raw, int? decimals, String? symbol) {
     return '$raw base units';
   }
   return '${formatAssetUnits(value, decimals)} $symbol ($raw base units)';
+}
+
+/// Keep the same strict metadata fallback as the compact label.
+class FaucetAmountText extends StatelessWidget {
+  final String raw;
+  final int? decimals;
+  final String? symbol;
+  final TextStyle? style;
+  const FaucetAmountText({
+    super.key,
+    required this.raw,
+    required this.decimals,
+    required this.symbol,
+    this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = faucetAmountLabel(raw, decimals, symbol);
+    if (compact == '$raw base units') return Text(compact, style: style);
+    return ExactAssetAmount(
+      units: BigInt.parse(raw),
+      decimals: decimals!,
+      symbol: symbol!,
+      suffix: ' ($raw base units)',
+      style: style,
+      selectable: true,
+    );
+  }
 }
 
 String faucetEligibilityLabel(String reason) =>

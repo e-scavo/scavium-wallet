@@ -5,6 +5,9 @@ import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/core/security/screenshot_guard.dart';
 import 'package:scavium_wallet/core/utils/evm_address.dart';
 import 'package:scavium_wallet/core/utils/evm_amounts.dart';
+import 'package:scavium_wallet/core/utils/evm_format.dart';
+import 'package:scavium_wallet/features/assets/domain/asset_kind.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/features/assets/application/assets_controller.dart';
 import 'package:scavium_wallet/features/blockchain/application/native_send_preview_controller.dart';
 import 'package:scavium_wallet/features/blockchain/application/send_transaction_controller.dart';
@@ -25,11 +28,21 @@ class _SendScreenState extends ConsumerState<SendScreen> {
   final _toCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   String? _error;
+  int _contextRevision = 0;
 
   @override
   void initState() {
     super.initState();
     ScreenshotGuard.enableProtection();
+    ref.listenManual(appLockStateControllerProvider, (previous, next) {
+      if (next != previous) _contextRevision++;
+    });
+    ref.listenManual(walletControllerProvider, (previous, next) {
+      if (previous?.valueOrNull?.activeAccount.address !=
+          next.valueOrNull?.activeAccount.address) {
+        _contextRevision++;
+      }
+    });
   }
 
   @override
@@ -66,7 +79,7 @@ class _SendScreenState extends ConsumerState<SendScreen> {
     }
 
     final currentAddress =
-        ref.read(walletControllerProvider).valueOrNull?.account.address;
+        ref.read(walletControllerProvider).valueOrNull?.activeAccount.address;
     if (currentAddress != null &&
         currentAddress.toLowerCase() == to.toLowerCase()) {
       if (!mounted) return;
@@ -74,15 +87,40 @@ class _SendScreenState extends ConsumerState<SendScreen> {
       return;
     }
 
-    final assets = ref.read(assetsControllerProvider).valueOrNull;
-    final nativeAsset =
-        (assets != null && assets.isNotEmpty) ? assets.first : null;
-
-    final balance = double.tryParse(nativeAsset?.displayBalance ?? '0') ?? 0;
-    final amount = double.tryParse(amountText.replaceAll(',', '.')) ?? 0;
-
+    if (currentAddress == null || ref.read(appLockStateControllerProvider)) {
+      return;
+    }
+    final revision = _contextRevision;
+    bool sameContext() =>
+        mounted &&
+        revision == _contextRevision &&
+        !ref.read(appLockStateControllerProvider) &&
+        ref.read(walletControllerProvider).valueOrNull?.activeAccount.address ==
+            currentAddress;
+    final assets = ref.read(assetsControllerProvider).valueOrNull ?? [];
+    final nativeAssets = assets.where(
+      (asset) =>
+          asset.kind == AssetKind.native &&
+          !asset.stale &&
+          asset.accountContext?.address.toLowerCase() ==
+              currentAddress.toLowerCase(),
+    );
+    if (nativeAssets.isEmpty) {
+      setState(() => _error = 'Saldo no disponible. Actualizá Assets.');
+      return;
+    }
+    final balance = nativeAssets.first.rawBalance;
+    late final BigInt amount;
+    try {
+      amount = EvmFormat.parseUnits(
+        amountText,
+        AppConfig.current.nativeDecimals,
+      );
+    } on FormatException {
+      setState(() => _error = 'Monto inválido');
+      return;
+    }
     if (amount > balance) {
-      if (!mounted) return;
       setState(() => _error = 'Saldo insuficiente');
       return;
     }
@@ -105,14 +143,17 @@ class _SendScreenState extends ConsumerState<SendScreen> {
     final preview = previewState.valueOrNull;
     if (preview == null) return;
 
-    final previewFee =
-        double.tryParse(
-          (preview.estimatedFeeWei / BigInt.from(1000000000000000000))
-              .toString(),
-        ) ??
-        0;
-
-    if ((amount + previewFee) > balance) {
+    if (!sameContext()) return;
+    if (preview.toAddress.toLowerCase() != to.toLowerCase() ||
+        preview.amountWei != amount ||
+        preview.gasLimit <= BigInt.zero ||
+        preview.gasPriceWei.isNegative ||
+        preview.estimatedFeeWei != preview.gasLimit * preview.gasPriceWei ||
+        preview.totalCostWei != amount + preview.estimatedFeeWei) {
+      setState(() => _error = 'Preview inválido. Revisá nuevamente.');
+      return;
+    }
+    if (preview.totalCostWei > balance) {
       setState(() => _error = 'Saldo insuficiente para monto + comisión');
       return;
     }
@@ -122,7 +163,9 @@ class _SendScreenState extends ConsumerState<SendScreen> {
       builder: (context) {
         return NativeSendConfirmDialog(
           preview: preview,
-          onConfirm: _sendConfirmed,
+          onConfirm: () {
+            if (sameContext()) _sendConfirmed(to, amountText);
+          },
         );
       },
     );
@@ -130,10 +173,7 @@ class _SendScreenState extends ConsumerState<SendScreen> {
     if (!mounted) return;
   }
 
-  Future<void> _sendConfirmed() async {
-    final to = _toCtrl.text.trim();
-    final amountText = _amountCtrl.text.trim();
-
+  Future<void> _sendConfirmed(String to, String amountText) async {
     final sendNotifier = ref.read(sendTransactionControllerProvider.notifier);
 
     await sendNotifier.sendNative(toAddress: to, amountText: amountText);

@@ -1,0 +1,12 @@
+# Merge inside the EXISTING Wallet HTTPS server (not the isolated CAPTCHA server).
+# Keep ALL existing security headers at their effective configuration levels.
+# Nginx add_header inheritance: if a child location has its own add_header,
+# it does NOT inherit server-level headers on typical installed Nginx versions.
+# In that case put the policy at that location alongside existing security
+# headers. Replace conflicting existing Cache-Control/expires directives.
+# TESTNET deliberately does not cache mutable/unversioned app resources.
+add_header Cache-Control "no-store" always;
+# Ensure /, /index.html, /main.dart.js, /flutter_bootstrap.js,
+# /flutter_service_worker.js, /captcha_bridge.js, /wallet-release.txt,
+# /version.json, /manifest.json, /assets/ and /canvaskit/ inherit/effectively
+# return this header. Preserve TLS, CSP and existing security settings.

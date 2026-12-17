@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/errors/app_exception.dart';
+import 'package:scavium_wallet/core/utils/evm_format.dart';
 import 'package:scavium_wallet/features/assets/application/assets_controller.dart';
 import 'package:scavium_wallet/features/assets/application/tx_history_controller.dart';
 import 'package:scavium_wallet/features/assets/domain/token_info.dart';
@@ -31,7 +32,7 @@ class SendTokenController extends AsyncNotifier<TransactionSendResult?> {
       final rpc = ref.read(scaviumRpcServiceProvider);
 
       try {
-        final amountRaw = _parseUnits(amountText, token.decimals);
+        final amountRaw = EvmFormat.parseUnits(amountText, token.decimals);
         if (amountRaw <= BigInt.zero) {
           throw Exception('Monto inválido');
         }
@@ -75,25 +76,5 @@ class SendTokenController extends AsyncNotifier<TransactionSendResult?> {
         );
       }
     });
-  }
-
-  BigInt _parseUnits(String value, int decimals) {
-    final normalized = value.trim().replaceAll(',', '.');
-    if (normalized.isEmpty) return BigInt.zero;
-
-    final parts = normalized.split('.');
-    final whole = parts[0].isEmpty ? '0' : parts[0];
-    final fraction = parts.length > 1 ? parts[1] : '';
-
-    final sanitizedFraction =
-        fraction.length > decimals
-            ? fraction.substring(0, decimals)
-            : fraction.padRight(decimals, '0');
-
-    final combined = '$whole$sanitizedFraction'.replaceFirst(
-      RegExp(r'^0+'),
-      '',
-    );
-    return BigInt.parse(combined.isEmpty ? '0' : combined);
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -69,7 +70,13 @@ class AssetDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text('Balance: ${asset.displayBalance} ${asset.symbol}'),
+                ExactAssetAmount(
+                  prefix: 'Balance: ',
+                  units: asset.rawBalance,
+                  decimals: asset.decimals,
+                  symbol: asset.symbol,
+                  selectable: true,
+                ),
                 const SizedBox(height: 8),
                 Text('Decimals: ${asset.decimals}'),
                 if (asset.contractAddress != null) ...[

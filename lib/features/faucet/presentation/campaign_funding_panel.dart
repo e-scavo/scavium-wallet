@@ -2,6 +2,7 @@ import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_intent_service_6572.dart';
 import 'package:scavium_wallet/features/faucet/presentation/faucet_intent_ui_6572.dart';
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
 import 'package:flutter/services.dart';
 import 'package:scavium_wallet/features/faucet/presentation/funding_amount_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1296,25 +1297,54 @@ class _CampaignFundingPanelState extends ConsumerState<CampaignFundingPanel> {
             (dialogContext) => AlertDialog(
               title: const Text('Authorize one TESTNET funding transfer'),
               content: SingleChildScrollView(
-                child: SelectableText(
-                  'Chain ID: ${intent.chainId}\n'
-                  'Campaign: ${intent.campaignId}\n'
-                  'Token: ${intent.tokenId}\n'
-                  'Asset: ${quote.asset.toUpperCase()}\n'
-                  'Owner: $owner\n'
-                  'Recipient: ${quote.recipient}\n'
-                  'Contract: ${intent.contractAddress}\n'
-                  'Amount: ${quote.asset == "erc20" ? _token(quote.amountWei) : _native(quote.amountWei)}\n'
-                  'Exact base units: ${quote.amountWei}\n'
-                  'Maximum transfer fee: ${_native(quote.feeWei)}\n'
-                  'Gas limit: ${quote.gasLimit}\n'
-                  'Gas price: ${quote.gasPriceWei} wei\n'
-                  'Revision: ${quote.revision}\n'
-                  'Expires: ${quote.expiresAtRaw}\n\n'
-                  'This moves funds to the shared Faucet distributor; it is not a credit, '
-                  'refund or escrow. There is no owner withdrawal API; a hold or rotation may require supervised resolution. Only proceed with explicit operator authorization. '
-                  'A signed hash will be saved before the single broadcast. '
-                  'Never send again when the result is uncertain. Registration is separate.',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SelectableText(
+                      'Chain ID: ${intent.chainId}\n'
+                      'Campaign: ${intent.campaignId}\n'
+                      'Token: ${intent.tokenId}\n'
+                      'Asset: ${quote.asset.toUpperCase()}\n'
+                      'Owner: $owner\n'
+                      'Recipient: ${quote.recipient}\n'
+                      'Contract: ${intent.contractAddress}',
+                    ),
+                    if (quote.asset == 'erc20' && _tokenDecimals == null)
+                      SelectableText('Amount: ${quote.amountWei} base units')
+                    else
+                      ExactAssetAmount(
+                        prefix: 'Amount: ',
+                        units: quote.amountWei,
+                        decimals:
+                            quote.asset == 'erc20'
+                                ? _tokenDecimals!
+                                : AppConfig.current.nativeDecimals,
+                        symbol:
+                            quote.asset == 'erc20'
+                                ? (_tokenSymbol ?? widget.campaign.tokenId)
+                                : AppConfig.current.nativeSymbol,
+                        selectable: true,
+                      ),
+                    SelectableText('Exact base units: ${quote.amountWei}'),
+                    ExactAssetAmount(
+                      prefix: 'Maximum transfer fee: ',
+                      units: quote.feeWei,
+                      decimals: AppConfig.current.nativeDecimals,
+                      symbol: AppConfig.current.nativeSymbol,
+                      selectable: true,
+                    ),
+                    SelectableText(
+                      'Gas limit: ${quote.gasLimit}\n'
+                      'Gas price: ${quote.gasPriceWei} wei\n'
+                      'Revision: ${quote.revision}\n'
+                      'Expires: ${quote.expiresAtRaw}\n\n'
+                      'This moves funds to the shared Faucet distributor; it is not a credit, '
+                      'refund or escrow. There is no owner withdrawal API; a hold or rotation may require supervised resolution. Only proceed with explicit operator authorization. '
+                      'A signed hash will be saved before the single broadcast. '
+                      'Never send again when the result is uncertain. Registration is separate.',
+                    ),
+                  ],
                 ),
               ),
               actions: [

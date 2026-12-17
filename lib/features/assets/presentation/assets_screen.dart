@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -205,51 +206,57 @@ class _AssetTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return ScaviumCard(
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: CircleAvatar(
-          backgroundColor: colorScheme.primary.withValues(alpha: 0.16),
-          foregroundColor: colorScheme.primary,
-          child: Text(
-            item.symbol.characters.first,
-            style: const TextStyle(fontWeight: FontWeight.w800),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(
+              backgroundColor: colorScheme.primary.withValues(alpha: 0.16),
+              foregroundColor: colorScheme.primary,
+              child: Text(
+                item.symbol.characters.first,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+            title: Text(item.title),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _AssetKindChip(kind: item.kind),
+                  if (item.kind == AssetKind.erc20 &&
+                      item.contractAddress != null)
+                    Text(
+                      _shortAddress(item.contractAddress!),
+                      style: Theme.of(context).textTheme.bodySmall,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+            onTap:
+                item.stale
+                    ? null
+                    : () {
+                      context.push(RouteNames.assetDetail, extra: item);
+                    },
           ),
-        ),
-        title: Text(item.title),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _AssetKindChip(kind: item.kind),
-              if (item.kind == AssetKind.erc20 && item.contractAddress != null)
-                Text(
-                  _shortAddress(item.contractAddress!),
-                  style: Theme.of(context).textTheme.bodySmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
-          ),
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              item.displayBalance,
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ExactAssetAmount(
+              units: item.rawBalance,
+              decimals: item.decimals,
+              symbol: item.symbol,
+              suffix: item.stale ? ' (stale)' : '',
+              textAlign: TextAlign.end,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            Text(item.stale ? '${item.symbol} (stale)' : item.symbol),
-          ],
-        ),
-        onTap:
-            item.stale
-                ? null
-                : () {
-                  context.push(RouteNames.assetDetail, extra: item);
-                },
+          ),
+        ],
       ),
     );
   }

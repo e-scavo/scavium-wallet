@@ -2,7 +2,7 @@ class EvmFormat {
   static String formatUnits(
     BigInt value,
     int decimals, {
-    int maxFractionDigits = 6,
+    int? maxFractionDigits,
   }) {
     if (decimals == 0) return value.toString();
 
@@ -11,7 +11,7 @@ class EvmFormat {
     final fraction = (value % divisor).toString().padLeft(decimals, '0');
 
     var trimmed = fraction;
-    if (trimmed.length > maxFractionDigits) {
+    if (maxFractionDigits != null && trimmed.length > maxFractionDigits) {
       trimmed = trimmed.substring(0, maxFractionDigits);
     }
     trimmed = trimmed.replaceFirst(RegExp(r'0+$'), '');
@@ -24,20 +24,23 @@ class EvmFormat {
   }
 
   static BigInt parseUnits(String value, int decimals) {
+    if (decimals < 0 || decimals > 255) {
+      throw ArgumentError('Invalid asset precision');
+    }
     final normalized = value.trim().replaceAll(',', '.');
-    if (normalized.isEmpty) return BigInt.zero;
-
+    if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$').hasMatch(normalized)) {
+      throw const FormatException('Invalid decimal amount');
+    }
     final parts = normalized.split('.');
     final whole = parts[0].isEmpty ? '0' : parts[0];
     final fraction = parts.length > 1 ? parts[1] : '';
-
-    final paddedFraction =
-        fraction.length > decimals
-            ? fraction.substring(0, decimals)
-            : fraction.padRight(decimals, '0');
-
-    final combined = '$whole$paddedFraction'.replaceFirst(RegExp(r'^0+'), '');
-
-    return BigInt.parse(combined.isEmpty ? '0' : combined);
+    if (fraction.length > decimals) {
+      throw const FormatException('Too many decimal places');
+    }
+    final raw = BigInt.parse(whole + fraction.padRight(decimals, '0'));
+    if (raw.bitLength > 256) {
+      throw const FormatException('Amount exceeds uint256');
+    }
+    return raw;
   }
 }

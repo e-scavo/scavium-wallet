@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
-import 'package:scavium_wallet/core/utils/evm_format.dart';
+import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
 import 'package:scavium_wallet/features/blockchain/domain/native_send_preview.dart';
 
 class NativeSendConfirmDialog extends StatelessWidget {
@@ -15,27 +15,40 @@ class NativeSendConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amount = EvmFormat.formatUnits(preview.amountWei, 18);
-    final fee = EvmFormat.formatUnits(preview.estimatedFeeWei, 18);
-    final total = EvmFormat.formatUnits(preview.totalCostWei, 18);
-
     return AlertDialog(
       title: const Text('Confirm transaction'),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SelectableText('To: ${preview.toAddress}'),
           const SizedBox(height: 12),
-          Text('Amount: $amount ${AppConfig.current.nativeSymbol}'),
+          ExactAssetAmount(
+            prefix: 'Amount: ',
+            units: preview.amountWei,
+            decimals: AppConfig.current.nativeDecimals,
+            symbol: AppConfig.current.nativeSymbol,
+          ),
           const SizedBox(height: 8),
           Text('Gas limit: ${preview.gasLimit}'),
           const SizedBox(height: 8),
           Text('Gas price: ${preview.gasPriceWei} wei'),
           const SizedBox(height: 8),
-          Text('Estimated fee: $fee ${AppConfig.current.nativeSymbol}'),
+          ExactAssetAmount(
+            prefix: 'Estimated fee: ',
+            units: preview.estimatedFeeWei,
+            decimals: AppConfig.current.nativeDecimals,
+            symbol: AppConfig.current.nativeSymbol,
+          ),
           const SizedBox(height: 8),
-          Text('Total: $total ${AppConfig.current.nativeSymbol}'),
+          ExactAssetAmount(
+            prefix: 'Estimated total: ',
+            units: preview.totalCostWei,
+            decimals: AppConfig.current.nativeDecimals,
+            symbol: AppConfig.current.nativeSymbol,
+          ),
+          const Text('Network fee may change before submission.'),
         ],
       ),
       actions: [

@@ -295,7 +295,10 @@ void main() {
       expect(tester.widget<OutlinedButton>(select).onPressed, isNull);
       expect(find.textContaining('Cooldown active'), findsOneWidget);
       expect(
-        find.textContaining('1 FIX (1000000000000000000 base units)'),
+        find.textContaining(
+          '1.000000000000000000 FIX (1000000000000000000 base units)',
+          findRichText: true,
+        ),
         findsOneWidget,
       );
       await tester.ensureVisible(find.text('Add to Wallet assets'));

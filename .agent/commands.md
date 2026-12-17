@@ -453,3 +453,21 @@ node tool/test_web_captcha_bridge_26_2_1.cjs
 fvm flutter build web --release --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
 ```
 See docs/phase10_impl26_2_4_asset_import.md for nonmutating acceptance. No repeat claim, deposit, activation, or new isolated bridge deployment. Browser-only test remains an explicit skip on VM.
+
+## Phase 10 impl26.2.5
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_2_5_delivery_manifest.json
+python tool/verify_phase10_impl26_contract.py
+fvm flutter analyze
+fvm flutter test test/exact_amount_26_2_5_test.dart test/send_token_review_26_2_5_test.dart test/assets_exact_balance_6572_test.dart test/portfolio_summary_test.dart test/asset_account_context_test.dart test/features/faucet/faucet_asset_import_26_2_4_test.dart test/features/faucet/faucet_claim_review_test.dart test/features/faucet/faucet_claim_admission_test.dart test/features/faucet/faucet_claim_recovery_test.dart test/features/faucet/faucet_policy_6564_integration_test.dart test/features/faucet/faucet_funding_reconciliation_test.dart test/features/faucet/campaign_funding_panel_test.dart test/features/faucet/funding_amount_dialog_test.dart test/features/faucet/faucet_owner_catalog_6569_test.dart test/features/faucet/faucet_owner_responsive_test.dart test/features/faucet/tracked_contract_repository_test.dart test/features/faucet/owner_erc20_preflight_test.dart test/features/contracts test/web_captcha_focus_26_2_3_test.dart test/web_acceptance_26_2_test.dart test/lock_return_and_focus_test.dart test/native_file_dialog_lifecycle_test.dart
+python tool/test_web_release_26_2_5.py
+node tool/test_web_bootstrap_26_2_5.cjs
+node tool/test_web_captcha_bridge_26_2.cjs
+node tool/test_web_captcha_bridge_26_2_1.cjs
+fvm flutter build web --release --pwa-strategy=none --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+python tool/prepare_web_release_26_2_5.py build/web
+Get-Content build/web/wallet-release.txt
+tar -czf scavium-wallet-impl26.2.5-testnet-web.tar.gz -C build/web .
+Get-FileHash scavium-wallet-impl26.2.5-testnet-web.tar.gz -Algorithm SHA256
+```
+Only after inspecting existing Nginx configuration and applying effective no-store policy: upload prepared archive and deploy/wallet-web/deploy_testnet_26_2_5.sh to websites, then run script as root with archive path, SHA256 and wallet-release.txt value. Verify from external Windows PowerShell with curl.exe as in handoff. No browser data removal, no isolated bridge replacement, no live payments required.

@@ -1,0 +1,269 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.2.5",
+  "base_sha256": "b7adb0f5b56058d440408512faf07ba6cadde8672cd5bee01a3654c4cdbe98e0",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "9fefde17891ff04a1c9c8b11ecd4a024aa4efeccd74f022b5285e138188ef547",
+      "size": 31958,
+      "normalized_sha256": "9fefde17891ff04a1c9c8b11ecd4a024aa4efeccd74f022b5285e138188ef547",
+      "normalized_size": 31958
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "3eeba40510ac4f64e3888a2fbe374931c39c8043a9469999b1e953efc9d58a16",
+      "size": 27742,
+      "normalized_sha256": "3eeba40510ac4f64e3888a2fbe374931c39c8043a9469999b1e953efc9d58a16",
+      "normalized_size": 27742
+    },
+    {
+      "path": ".agent/step10.26.2.5.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "62907a8966914db2c7cd51fbdfbc8bdd1972011e0dc44a520b961eb175802dfd",
+      "size": 858,
+      "normalized_sha256": "62907a8966914db2c7cd51fbdfbc8bdd1972011e0dc44a520b961eb175802dfd",
+      "normalized_size": 858
+    },
+    {
+      "path": "deploy/wallet-web/deploy_testnet_26_2_5.sh",
+      "action": "added",
+      "kind": "text",
+      "sha256": "a0e84ae5e2d976e5ea727960e218b76e0d5f068309a5990f38d3505fbe10e01e",
+      "size": 4627,
+      "normalized_sha256": "a0e84ae5e2d976e5ea727960e218b76e0d5f068309a5990f38d3505fbe10e01e",
+      "normalized_size": 4627
+    },
+    {
+      "path": "deploy/wallet-web/nginx-cache.conf.example",
+      "action": "added",
+      "kind": "text",
+      "sha256": "17a294735c0b87034f45d5db64789192359ae84ed1a5d6bdc3e2db588da8aaa3",
+      "size": 867,
+      "normalized_sha256": "17a294735c0b87034f45d5db64789192359ae84ed1a5d6bdc3e2db588da8aaa3",
+      "normalized_size": 867
+    },
+    {
+      "path": "deploy/wallet-web/retire_flutter_service_worker.js",
+      "action": "added",
+      "kind": "text",
+      "sha256": "8ca3de352e2f1eb782589e4bf94bd05bcc7a591639af55f960859c6d88ce8216",
+      "size": 377,
+      "normalized_sha256": "8ca3de352e2f1eb782589e4bf94bd05bcc7a591639af55f960859c6d88ce8216",
+      "normalized_size": 377
+    },
+    {
+      "path": "docs/phase10_impl26_2_5_stabilization.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "ee1857e8c39049ade1c5562930ec95f212a8968fffb306a9c3cb3b368863136f",
+      "size": 7719,
+      "normalized_sha256": "ee1857e8c39049ade1c5562930ec95f212a8968fffb306a9c3cb3b368863136f",
+      "normalized_size": 7719
+    },
+    {
+      "path": "lib/core/utils/evm_amounts.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "fe2d7cc4654f1ae0edb01351ce3b76f146e5b40796f5c1115969d9ea533b5632",
+      "size": 505,
+      "normalized_sha256": "fe2d7cc4654f1ae0edb01351ce3b76f146e5b40796f5c1115969d9ea533b5632",
+      "normalized_size": 505
+    },
+    {
+      "path": "lib/core/utils/evm_format.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "468a3eef91ce356457cf4b20933c51fc0f0f0ccff1483964eea321ab00371e0e",
+      "size": 1464,
+      "normalized_sha256": "468a3eef91ce356457cf4b20933c51fc0f0f0ccff1483964eea321ab00371e0e",
+      "normalized_size": 1464
+    },
+    {
+      "path": "lib/features/assets/presentation/asset_detail_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "2983e278f9c29e71df6bb47356e39b0426b6d164448fe7063835f12903d6b7a3",
+      "size": 4274,
+      "normalized_sha256": "2983e278f9c29e71df6bb47356e39b0426b6d164448fe7063835f12903d6b7a3",
+      "normalized_size": 4274
+    },
+    {
+      "path": "lib/features/assets/presentation/assets_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "38d7959bb47451190cb7280829f4f5910736abacde621197488daddced2de6be",
+      "size": 9408,
+      "normalized_sha256": "38d7959bb47451190cb7280829f4f5910736abacde621197488daddced2de6be",
+      "normalized_size": 9408
+    },
+    {
+      "path": "lib/features/assets/presentation/send_token_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "d67ac6d361db45f83694110805b2ee5dd337101931c731d0326d23b17ba9522a",
+      "size": 10141,
+      "normalized_sha256": "d67ac6d361db45f83694110805b2ee5dd337101931c731d0326d23b17ba9522a",
+      "normalized_size": 10141
+    },
+    {
+      "path": "lib/features/blockchain/application/send_token_controller.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "bc22628bb2a22ba8f4927f17e15d0e40f3cedfdb65d43461b3a7d4bcafafa608",
+      "size": 2950,
+      "normalized_sha256": "bc22628bb2a22ba8f4927f17e15d0e40f3cedfdb65d43461b3a7d4bcafafa608",
+      "normalized_size": 2950
+    },
+    {
+      "path": "lib/features/blockchain/presentation/send_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "c016458ace397b656958d26edb758712bbcd4c5224add6765cde33c6360f4b9e",
+      "size": 8727,
+      "normalized_sha256": "c016458ace397b656958d26edb758712bbcd4c5224add6765cde33c6360f4b9e",
+      "normalized_size": 8727
+    },
+    {
+      "path": "lib/features/blockchain/presentation/widgets/native_send_confirm_dialog.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "a3db9a39d5c96481e63a54a41f14a89adf6c64ee95fdc7d02a397518d5bc233e",
+      "size": 2236,
+      "normalized_sha256": "a3db9a39d5c96481e63a54a41f14a89adf6c64ee95fdc7d02a397518d5bc233e",
+      "normalized_size": 2236
+    },
+    {
+      "path": "lib/features/contracts/presentation/contract_deploy_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "01f268813b27c0a93ff12c06192750ae48d159dd7d5a8a7df1e5e46488d5d5a3",
+      "size": 17873,
+      "normalized_sha256": "01f268813b27c0a93ff12c06192750ae48d159dd7d5a8a7df1e5e46488d5d5a3",
+      "normalized_size": 17873
+    },
+    {
+      "path": "lib/features/faucet/presentation/campaign_funding_panel.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "42896871d21cf671c43d9bc936eae3cccfaea6dd035b7ca16dc754f3ea57cbe1",
+      "size": 84060,
+      "normalized_sha256": "42896871d21cf671c43d9bc936eae3cccfaea6dd035b7ca16dc754f3ea57cbe1",
+      "normalized_size": 84060
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_asset_import.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "1862bb2056afce3072b8579fd074d6d8fb5d704e858f01f83095837abf14ee20",
+      "size": 13431,
+      "normalized_sha256": "1862bb2056afce3072b8579fd074d6d8fb5d704e858f01f83095837abf14ee20",
+      "normalized_size": 13431
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_public_catalog_panel.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "20c1fdda82020d69efb35585fce632c12c4aef61e8f5d4cf2b270702482ef293",
+      "size": 9589,
+      "normalized_sha256": "20c1fdda82020d69efb35585fce632c12c4aef61e8f5d4cf2b270702482ef293",
+      "normalized_size": 9589
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "f0a4868b808a3879cc04d61cdd4b39b95a364127b1dac5e20cb1f3e9e103ef5f",
+      "size": 54661,
+      "normalized_sha256": "f0a4868b808a3879cc04d61cdd4b39b95a364127b1dac5e20cb1f3e9e103ef5f",
+      "normalized_size": 54661
+    },
+    {
+      "path": "lib/features/home/presentation/widgets/dashboard_balance_card.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "aa01d1a1547492f1e9fe06d309320054f3246166ca359abb041394c64e739f54",
+      "size": 1109,
+      "normalized_sha256": "aa01d1a1547492f1e9fe06d309320054f3246166ca359abb041394c64e739f54",
+      "normalized_size": 1109
+    },
+    {
+      "path": "lib/shared/widgets/exact_asset_amount.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "561b04733368a251db8394f479f4cdee280c63c9bc7a20322fc06940ae695ce2",
+      "size": 1977,
+      "normalized_sha256": "561b04733368a251db8394f479f4cdee280c63c9bc7a20322fc06940ae695ce2",
+      "normalized_size": 1977
+    },
+    {
+      "path": "test/exact_amount_26_2_5_test.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "fb5957dc20a115960ef7dde358ca8335fd0dc08eeca526fbff53ff618335f67d",
+      "size": 4432,
+      "normalized_sha256": "fb5957dc20a115960ef7dde358ca8335fd0dc08eeca526fbff53ff618335f67d",
+      "normalized_size": 4432
+    },
+    {
+      "path": "test/features/faucet/faucet_asset_import_26_2_4_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "53d070f47b5e5a3701ebad6b394f50be97d0b17f9186675fc5cc8f07972ba082",
+      "size": 20947,
+      "normalized_sha256": "53d070f47b5e5a3701ebad6b394f50be97d0b17f9186675fc5cc8f07972ba082",
+      "normalized_size": 20947
+    },
+    {
+      "path": "test/send_token_review_26_2_5_test.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "686b64a16ee78297b22590101fa0e9d6b0ba649daa99be3d0c200fd9737dec36",
+      "size": 5930,
+      "normalized_sha256": "686b64a16ee78297b22590101fa0e9d6b0ba649daa99be3d0c200fd9737dec36",
+      "normalized_size": 5930
+    },
+    {
+      "path": "tool/prepare_web_release_26_2_5.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "ac0bb0efe46741ad0ef20afd5b0dc3a038cdbc18180584dc010340ae3600b2ca",
+      "size": 3108,
+      "normalized_sha256": "ac0bb0efe46741ad0ef20afd5b0dc3a038cdbc18180584dc010340ae3600b2ca",
+      "normalized_size": 3108
+    },
+    {
+      "path": "tool/test_web_bootstrap_26_2_5.cjs",
+      "action": "added",
+      "kind": "text",
+      "sha256": "246407e1a4f0edbb3a019d67a50be9d8bafa2ce93d039c9e80c5acc15b5089a8",
+      "size": 1328,
+      "normalized_sha256": "246407e1a4f0edbb3a019d67a50be9d8bafa2ce93d039c9e80c5acc15b5089a8",
+      "normalized_size": 1328
+    },
+    {
+      "path": "tool/test_web_release_26_2_5.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "619b407bae79343f5ab812f01667e16994f240e727c5410a68d166a0d0d36e40",
+      "size": 1728,
+      "normalized_sha256": "619b407bae79343f5ab812f01667e16994f240e727c5410a68d166a0d0d36e40",
+      "normalized_size": 1728
+    },
+    {
+      "path": "web/flutter_bootstrap.js",
+      "action": "added",
+      "kind": "text",
+      "sha256": "8ff0dd84b798ebe1ee8aa10d1591fd7bbfb6b7d2dc6d2bbf88904737489d1a1b",
+      "size": 531,
+      "normalized_sha256": "8ff0dd84b798ebe1ee8aa10d1591fd7bbfb6b7d2dc6d2bbf88904737489d1a1b",
+      "normalized_size": 531
+    }
+  ]
+}

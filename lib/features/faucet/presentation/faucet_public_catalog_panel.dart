@@ -108,17 +108,17 @@ class _FaucetPublicCatalogPanelState
     }
   }
 
-  String _campaignAmount(FaucetCatalogCampaign campaign) {
+  Widget _campaignAmount(FaucetCatalogCampaign campaign) {
     for (final token in _tokens ?? const <FaucetCatalogToken>[]) {
       if (token.id == campaign.tokenId) {
-        return faucetAmountLabel(
-          campaign.amountWei,
-          token.decimals,
-          token.symbol,
+        return FaucetAmountText(
+          raw: campaign.amountWei,
+          decimals: token.decimals,
+          symbol: token.symbol,
         );
       }
     }
-    return '${campaign.amountWei} base units';
+    return Text('${campaign.amountWei} base units');
   }
 
   @override
@@ -212,9 +212,14 @@ class _FaucetPublicCatalogPanelState
               for (final c in _campaigns!)
                 ListTile(
                   title: Text(c.name),
-                  subtitle: Text(
-                    '${c.id} • ${c.publicEligibleNow ? 'Eligible (indicative)' : faucetEligibilityLabel(c.reason)}'
-                    ' • ${_campaignAmount(c)}',
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${c.id} • ${c.publicEligibleNow ? 'Eligible (indicative)' : faucetEligibilityLabel(c.reason)}',
+                      ),
+                      _campaignAmount(c),
+                    ],
                   ),
                   trailing: OutlinedButton(
                     onPressed:

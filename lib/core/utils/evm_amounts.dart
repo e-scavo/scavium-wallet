@@ -1,8 +1,8 @@
 class EvmAmounts {
   static bool isPositiveDecimal(String value) {
     final normalized = value.trim().replaceAll(',', '.');
-    final parsed = double.tryParse(normalized);
-    return parsed != null && parsed > 0;
+    return RegExp(r'^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$').hasMatch(normalized) &&
+        RegExp(r'[1-9]').hasMatch(normalized);
   }
 
   static bool hasTooManyDecimals(String value, int decimals) {

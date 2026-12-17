@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/core/security/native_file_dialog_guard.dart';
@@ -195,17 +196,31 @@ class _ContractDeployScreenState extends ConsumerState<ContractDeployScreen> {
           (context) => AlertDialog(
             title: const Text('Deploy ERC-20 contract on SCAVIUM Testnet?'),
             content: SingleChildScrollView(
-              child: SelectableText(
-                'From: ${quote.sender}\nChain ID: ${quote.chainId}\n'
-                'Nonce: ${quote.nonce}\n'
-                'Predicted CREATE address: ${ContractCreateAddress.fromSenderAndNonce(quote.sender, quote.nonce)}\n'
-                'Gas limit: ${quote.gasLimit}\n'
-                'Maximum network fee: ${EvmFormat.formatUnits(quote.maximumFeeWei, 18, maxFractionDigits: 18)} SCV\n'
-                'Maximum network fee (wei): ${quote.maximumFeeWei}\n'
-                'Creation payload SHA256: ${quote.payloadSha256}\n\n'
-                'This is a REAL on-chain transaction with non-refundable fees. '
-                'The artifact origin was NOT independently proven by the Wallet. '
-                'No Faucet registration or curation will occur automatically.',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SelectableText(
+                    'From: ${quote.sender}\nChain ID: ${quote.chainId}\n'
+                    'Nonce: ${quote.nonce}\n'
+                    'Predicted CREATE address: ${ContractCreateAddress.fromSenderAndNonce(quote.sender, quote.nonce)}\n'
+                    'Gas limit: ${quote.gasLimit}',
+                  ),
+                  ExactAssetAmount(
+                    prefix: 'Maximum network fee: ',
+                    units: quote.maximumFeeWei,
+                    decimals: 18,
+                    symbol: 'SCV',
+                    selectable: true,
+                  ),
+                  SelectableText(
+                    'Maximum network fee (wei): ${quote.maximumFeeWei}\n'
+                    'Creation payload SHA256: ${quote.payloadSha256}\n\n'
+                    'This is a REAL on-chain transaction with non-refundable fees. '
+                    'The artifact origin was NOT independently proven by the Wallet. '
+                    'No Faucet registration or curation will occur automatically.',
+                  ),
+                ],
               ),
             ),
             actions: [

@@ -2,6 +2,7 @@ import 'faucet_asset_import.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
 import 'web_captcha_bridge.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +18,6 @@ import 'package:scavium_wallet/core/config/app_config.dart';
 import 'package:scavium_wallet/features/faucet/application/faucet_repository.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_claim_review.dart';
-import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_policy_6564.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
@@ -378,17 +378,29 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
             (context) => AlertDialog(
               title: const Text('Review Faucet claim'),
               content: SingleChildScrollView(
-                child: SelectableText(
-                  'Asset: ${review.token.displayName}\n'
-                  'Amount: ${FaucetCampaignFunding.formatUnits(BigInt.parse(review.token.amountWei), review.token.decimals)} ${review.token.symbol}\n'
-                  'Chain ID: ${review.chainId}\n'
-                  'Recipient: ${review.address}\n'
-                  'Contract: ${review.token.address ?? "Native"}\n'
-                  'Campaign: ${review.campaignId.isEmpty ? "None" : review.campaignId}\n'
-                  'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\n'
-                  'Admission: ${admission == FaucetClaimAdmissionMode.walletProof ? "Signed wallet proof (no CAPTCHA)" : "Traditional admission"}\n'
-                  'Faucet independently checks campaign compatibility, eligibility and funding. '
-                  'Do not repeat a claim if its outcome is uncertain.',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SelectableText('Asset: ${review.token.displayName}'),
+                    ExactAssetAmount(
+                      prefix: 'Amount: ',
+                      units: BigInt.parse(review.token.amountWei),
+                      decimals: review.token.decimals,
+                      symbol: review.token.symbol,
+                      selectable: true,
+                    ),
+                    SelectableText(
+                      'Chain ID: ${review.chainId}\n'
+                      'Recipient: ${review.address}\n'
+                      'Contract: ${review.token.address ?? "Native"}\n'
+                      'Campaign: ${review.campaignId.isEmpty ? "None" : review.campaignId}\n'
+                      'Mode: ${selection == legacyNativeClaimSelection ? "Verified native default (legacy)" : "Explicit token ID"}\n'
+                      'Admission: ${admission == FaucetClaimAdmissionMode.walletProof ? "Signed wallet proof (no CAPTCHA)" : "Traditional admission"}\n'
+                      'Faucet independently checks campaign compatibility, eligibility and funding. '
+                      'Do not repeat a claim if its outcome is uncertain.',
+                    ),
+                  ],
                 ),
               ),
               actions: [
@@ -823,10 +835,10 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   if (savedAck['amount_wei'] is String)
                     _InfoRow(
                       label: 'Amount',
-                      value: faucetAmountLabel(
-                        savedAck['amount_wei'] as String,
-                        savedAssetClaim?.scope?.decimals,
-                        savedAssetClaim?.scope?.symbol,
+                      amount: FaucetAmountText(
+                        raw: savedAck['amount_wei'] as String,
+                        decimals: savedAssetClaim?.scope?.decimals,
+                        symbol: savedAssetClaim?.scope?.symbol,
                       ),
                     ),
                   if (savedAck['tx_hash'] != null)
@@ -889,10 +901,10 @@ class _FaucetScreenState extends ConsumerState<FaucetScreen> {
                   if (result.amountWei.isNotEmpty)
                     _InfoRow(
                       label: 'Amount',
-                      value: faucetAmountLabel(
-                        result.amountWei,
-                        result.tokenDecimals,
-                        result.tokenSymbol,
+                      amount: FaucetAmountText(
+                        raw: result.amountWei,
+                        decimals: result.tokenDecimals,
+                        symbol: result.tokenSymbol,
                       ),
                     ),
                   if (result.txHash != null)
@@ -1294,19 +1306,19 @@ class _SelectedTokenDetails extends StatelessWidget {
         if (token.amountWei.isNotEmpty)
           _InfoRow(
             label: 'Amount',
-            value: faucetAmountLabel(
-              token.amountWei,
-              token.decimals,
-              token.symbol,
+            amount: FaucetAmountText(
+              raw: token.amountWei,
+              decimals: token.decimals,
+              symbol: token.symbol,
             ),
           ),
         if (token.dailyBudgetWei != null)
           _InfoRow(
             label: 'Daily budget',
-            value: faucetAmountLabel(
-              token.dailyBudgetWei!,
-              token.decimals,
-              token.symbol,
+            amount: FaucetAmountText(
+              raw: token.dailyBudgetWei!,
+              decimals: token.decimals,
+              symbol: token.symbol,
             ),
           ),
         FaucetAssetImport(
@@ -1360,9 +1372,11 @@ class _TokenCatalogError extends StatelessWidget {
 
 class _InfoRow extends StatelessWidget {
   final String label;
-  final String value;
+  final String? value;
+  final Widget? amount;
 
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({required this.label, this.value, this.amount})
+    : assert((value == null) != (amount == null));
 
   @override
   Widget build(BuildContext context) {
@@ -1382,7 +1396,9 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: SelectableText(value, style: theme.textTheme.bodySmall),
+            child:
+                amount ??
+                SelectableText(value!, style: theme.textTheme.bodySmall),
           ),
         ],
       ),
