@@ -1,5 +1,7 @@
 import 'dart:js_interop';
 
+import 'web_captcha_focus_state.dart';
+
 @JS('scaviumCaptcha.open')
 external JSPromise<JSString> _open(JSString siteKey);
 
@@ -31,5 +33,21 @@ bool webCaptchaOwnsFocus() {
     return _ownsFocus().toDart;
   } catch (_) {
     return false;
+  }
+}
+
+@JS('scaviumCaptcha.focusState')
+external JSNumber _focusState();
+
+WebCaptchaFocusState webCaptchaFocusState() {
+  try {
+    return switch (_focusState().toDartDouble) {
+      1 => WebCaptchaFocusState.pending,
+      2 => WebCaptchaFocusState.owned,
+      3 => WebCaptchaFocusState.returning,
+      _ => WebCaptchaFocusState.none,
+    };
+  } catch (_) {
+    return WebCaptchaFocusState.none;
   }
 }

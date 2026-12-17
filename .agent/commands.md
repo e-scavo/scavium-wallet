@@ -432,3 +432,12 @@ See dedicated Web acceptance runbook for isolated CAPTCHA host and release build
 - node tool/test_web_captcha_bridge_26_2.cjs
 - node tool/test_web_captcha_bridge_26_2_1.cjs
 - Deploy ONLY the isolated deploy/captcha-bridge/bridge.js after hash verification. No Flutter build, Nginx reload or Faucet changes.
+
+## Phase 10 impl26.2.3
+- python tool/verify_delivery_manifest.py docs/phase10_impl26_2_3_delivery_manifest.json
+- python tool/verify_phase10_impl26_contract.py
+- fvm flutter analyze
+- fvm flutter test test/web_captcha_focus_26_2_3_test.dart test/web_acceptance_26_2_test.dart test/lock_return_and_focus_test.dart test/native_file_dialog_lifecycle_test.dart test/features/faucet/faucet_claim_admission_test.dart
+- node tool/test_web_captcha_bridge_26_2.cjs
+- node tool/test_web_captcha_bridge_26_2_1.cjs
+- Build and deploy full Wallet Web bundle only with previous FAUCET defines; child bridge unchanged. No live claim until operator review.

@@ -7,16 +7,18 @@ const solver = 'https://captcha.wallet.testnet.scavium.network';
 
 function sandboxHost(origin = wallet) {
   const handlers = new Map(), docHandlers = new Map();
-  let iframe, timeout, posted, removed = 0, overlay;
+  let iframe, posted, removed = 0, overlay, now=0, nextTimer=0;
+  const timers=new Map(), focusEvents=[];
   const source = {postMessage: (data, origin) => { posted = {data, origin}; }};
   const document = {
     hidden: false,
     activeElement: null,
     hasFocus:()=>true,
     createElement(tag) {
-      const element = {style:{}, children:[], setAttribute(){},
+      const element = {style:{}, children:[], isConnected:true, setAttribute(){},
         append(...nodes){ this.children.push(...nodes); },
-        remove(){ removed++; },
+        remove(){ removed++; focusEvents.push("remove-"+tag); },
+        focus(){ document.activeElement=this; focusEvents.push("focus-"+tag); },
         addEventListener(type, cb){ this[type] = cb; }
       };
       if (tag === 'iframe') { iframe = element; element.contentWindow = source; }
@@ -31,21 +33,27 @@ function sandboxHost(origin = wallet) {
     removeEventListener:(type)=>handlers.delete(type),
   };
   vm.runInNewContext(fs.readFileSync('web/captcha_bridge.js','utf8'), {
-    window, document, location:{origin}, crypto, setTimeout:cb=>(timeout=cb,1), clearTimeout(){}
+    window, document, location:{origin}, crypto, performance:{now:()=>now},
+    setTimeout:(cb,ms)=>{const id=++nextTimer;timers.set(id,{cb,ms});return id;},
+    clearTimeout:id=>timers.delete(id)
   });
   return {api:window.scaviumCaptcha, source,
     message:(origin, src, data)=>handlers.get('message')?.({origin,source:src,data}),
     posted:()=>posted, iframe:()=>iframe, overlay:()=>overlay,
     focus:()=>{document.activeElement=iframe;}, blur:()=>{document.hasFocus=()=>false;},
-    removed:()=>removed, expire:()=>timeout(), hide:()=>{document.hidden=true;docHandlers.get('visibilitychange')?.();}};
+    removed:()=>removed, expire:()=>[...timers.values()].find(t=>t.ms===120000)?.cb(),
+    advance:ms=>{now+=ms;}, userAction:()=>docHandlers.get("pointerdown")?.(), focusEvents, otherFocus:()=>{document.activeElement={};},
+    restoreForeground:()=>{document.hasFocus=()=>true;}, hide:()=>{document.hidden=true;docHandlers.get('visibilitychange')?.();}};
 }
 async function hostTests() {
   let h=sandboxHost();
   let p=h.api.open('0xpublic-key');
   assert.equal(h.iframe().src,solver+'/index.html');
-  assert.equal(h.api.ownsFocus(),false);
+  assert.equal(h.api.ownsFocus(),true);
+  h.otherFocus(); assert.equal(h.api.focusState(),1);
   h.focus(); assert.equal(h.api.ownsFocus(),true);
-  h.blur(); assert.equal(h.api.ownsFocus(),false);
+  h.blur(); assert.equal(h.api.ownsFocus(),false); assert.equal(h.api.focusState(),1);
+  h.restoreForeground();
   h.message('https://evil.invalid',h.source,{type:'scavium-captcha-ready'});
   h.message(solver,{}, {type:'scavium-captcha-ready'});
   assert.equal(h.posted(),undefined);
@@ -59,11 +67,36 @@ async function hostTests() {
   assert.equal(h.removed(),0);
   h.message(solver,h.source,{type:'scavium-captcha-token',nonce:data.nonce,token:'valid-mock'});
   assert.equal(await p,'valid-mock'); assert.equal(h.removed(),1); assert.equal(h.api.ownsFocus(),false);
+  assert.equal(h.api.focusState(),3);
+  assert.deepEqual(h.focusEvents.slice(-2),['focus-button','remove-div']);
+  h.advance(1000); assert.equal(h.api.focusState(),0);
   h=sandboxHost(); p=h.api.open('key'); h.api.cancel(); assert.equal(await p,'');
   h=sandboxHost(); p=h.api.open('key'); h.expire(); assert.equal(await p,'');
   h=sandboxHost(); p=h.api.open('key'); h.hide(); assert.equal(await p,'');
   h=sandboxHost(); assert.equal(await h.api.open('https://evil.invalid'),'');
   assert.equal(await sandboxHost('https://evil.invalid').api.open('key'),'');
+  // No token while genuine foreign-window focus is lost.
+  h=sandboxHost(); p=h.api.open('key'); h.message(solver,h.source,{type:'scavium-captcha-ready'});
+  h.blur(); h.message(solver,h.source,{type:'scavium-captcha-token',nonce:h.posted().data.nonce,token:'mock'});
+  assert.equal(await p,''); assert.equal(h.api.focusState(),0);
+  // Hide cancels immediately and clears any return lease, even after settlement.
+  h=sandboxHost(); p=h.api.open('key'); h.message(solver,h.source,{type:'scavium-captcha-ready'});
+  h.message(solver,h.source,{type:'scavium-captcha-token',nonce:h.posted().data.nonce,token:'mock'});
+  assert.equal(await p,'mock'); assert.equal(h.api.focusState(),3);
+  h.hide(); assert.equal(h.api.focusState(),0);
+  h=sandboxHost(); p=h.api.open('key'); h.message(solver,h.source,{type:'scavium-captcha-ready'});
+  h.message(solver,h.source,{type:'scavium-captcha-token',nonce:h.posted().data.nonce,token:'mock'});
+  assert.equal(await p,'mock'); assert.equal(h.api.focusState(),3);
+  h.userAction(); assert.equal(h.api.focusState(),0);
+  h=sandboxHost(); p=h.api.open('key'); h.api.cancel(); assert.equal(await p,''); assert.equal(h.api.focusState(),0);
+  h=sandboxHost(); h.blur(); assert.equal(await h.api.open('key'),''); assert.equal(h.api.focusState(),0);
+  h=sandboxHost(); p=h.api.open('key'); h.advance(120000);
+  assert.equal(h.api.focusState(),0);
+  h.message(solver,h.source,{type:'scavium-captcha-ready'});
+  h.message(solver,h.source,{type:'scavium-captcha-token',nonce:h.posted().data.nonce,token:'mock'});
+  assert.equal(await p,'');
+  h=sandboxHost(); p=h.api.open('key'); h.iframe().isConnected=false;
+  assert.equal(h.api.focusState(),0); h.api.cancel(); assert.equal(await p,'');
 }
 function childTests() {
   let receive, script, options, sent=[];

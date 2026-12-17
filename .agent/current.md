@@ -281,3 +281,6 @@ Wallet 26.2 build/deployment and isolated HTTPS origin accepted operationally by
 
 ## Phase 10 impl26.2.2 — Turnstile readiness remediation
 Operator 26.2.1 browser diagnostics reproduced provider-ready-failed twice after script loaded. Correct vendor readiness handshake using documented named onload callback. No new economic acceptance or network policy changes. See .agent/step10.26.2.2.md and docs/phase10_impl26_2_2_captcha_readiness.md.
+
+## Phase 10 impl26.2.3 — CAPTCHA focus return
+Provider initialization reaches rendered on isolated 26.2.2; ordinary interaction still results in Wallet lock/cancellation. Correct bounded local focus handoff in parent and Flutter lifecycle guard only. Exact browser ordering and live completion remain pending. No Faucet changes. See .agent/step10.26.2.3.md and docs/phase10_impl26_2_3_captcha_focus.md.

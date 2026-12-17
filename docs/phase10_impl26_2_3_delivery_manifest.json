@@ -1,0 +1,116 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.2.3",
+  "base_sha256": "44314b0507c3270113fc489cc58c4238a8a0384ad094f3016cb4ef4cc4708d01",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "9063d7c71c2bf15c166a74cac940c5fb935f44cee01a6ffc7985d0811d06f3c8",
+      "size": 28765,
+      "normalized_sha256": "3dbc8d993fb752fa553e4ee0700e9f0e404eb0019b484081bcb8dbe81bcf44f0",
+      "normalized_size": 28345
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "886082fd0653553cbcbaab8fdd45ac7827ed504fefeaca920ee0c5d09250a338",
+      "size": 26444,
+      "normalized_sha256": "5e5037e69499340e1fa3f76574cbabc0172567606df80521f3de994b0b0c0f71",
+      "normalized_size": 26167
+    },
+    {
+      "path": ".agent/step10.26.2.3.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "1fab72fc74bd585d4ff1aefc52d3277949ce805ec85426afe9c100c5cd0b233c",
+      "size": 515,
+      "normalized_sha256": "1fab72fc74bd585d4ff1aefc52d3277949ce805ec85426afe9c100c5cd0b233c",
+      "normalized_size": 515
+    },
+    {
+      "path": "docs/phase10_impl26_2_3_captcha_focus.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "3295788695b4ec9362de8245b2e3b01339ea4cd6cf471c77c247c464999edd94",
+      "size": 3849,
+      "normalized_sha256": "3295788695b4ec9362de8245b2e3b01339ea4cd6cf471c77c247c464999edd94",
+      "normalized_size": 3849
+    },
+    {
+      "path": "lib/core/security/app_lifecycle_guard.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "b344d3840f05ad64c2180f6e1711e49b2b0face674df6fe9fdd202b12ce48345",
+      "size": 5099,
+      "normalized_sha256": "b344d3840f05ad64c2180f6e1711e49b2b0face674df6fe9fdd202b12ce48345",
+      "normalized_size": 5099
+    },
+    {
+      "path": "lib/features/faucet/presentation/web_captcha_bridge.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "7a4a70df6749143dd4255f256d5163b0fbd81a6130c706e3ab480e22041bf329",
+      "size": 142,
+      "normalized_sha256": "7a4a70df6749143dd4255f256d5163b0fbd81a6130c706e3ab480e22041bf329",
+      "normalized_size": 142
+    },
+    {
+      "path": "lib/features/faucet/presentation/web_captcha_bridge_stub.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "b9cf6072d1e99cfe53216347c83b9bdd4801b2526ec50d7dcfa3b3d5c4ef43ce",
+      "size": 241,
+      "normalized_sha256": "b9cf6072d1e99cfe53216347c83b9bdd4801b2526ec50d7dcfa3b3d5c4ef43ce",
+      "normalized_size": 241
+    },
+    {
+      "path": "lib/features/faucet/presentation/web_captcha_bridge_web.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "0cd74cee3a82bae38b4db895143a19816331978342edc7351c49c3d14e03dc95",
+      "size": 1132,
+      "normalized_sha256": "0cd74cee3a82bae38b4db895143a19816331978342edc7351c49c3d14e03dc95",
+      "normalized_size": 1132
+    },
+    {
+      "path": "lib/features/faucet/presentation/web_captcha_focus_state.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "8221ffb785a57fa4e380572d579e8a77e03f79eaa8dcb1d036c676394fd985ee",
+      "size": 137,
+      "normalized_sha256": "8221ffb785a57fa4e380572d579e8a77e03f79eaa8dcb1d036c676394fd985ee",
+      "normalized_size": 137
+    },
+    {
+      "path": "test/web_captcha_focus_26_2_3_test.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "321243d7f50f95769c4ce7ebd4c6e956a6d19c3c2f00f96c97f559f1991b3a8a",
+      "size": 4611,
+      "normalized_sha256": "321243d7f50f95769c4ce7ebd4c6e956a6d19c3c2f00f96c97f559f1991b3a8a",
+      "normalized_size": 4611
+    },
+    {
+      "path": "tool/test_web_captcha_bridge_26_2.cjs",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "30d4cc547a489372634a0a00287e8391e18a9338e749f7e821b31ed2c5ce41a5",
+      "size": 7479,
+      "normalized_sha256": "30d4cc547a489372634a0a00287e8391e18a9338e749f7e821b31ed2c5ce41a5",
+      "normalized_size": 7479
+    },
+    {
+      "path": "web/captcha_bridge.js",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "56db3ff045f6a5b9ec38366133b77e12833fb947b3079a6dd1fb306dd659fc57",
+      "size": 6341,
+      "normalized_sha256": "56db3ff045f6a5b9ec38366133b77e12833fb947b3079a6dd1fb306dd659fc57",
+      "normalized_size": 6341
+    }
+  ]
+}

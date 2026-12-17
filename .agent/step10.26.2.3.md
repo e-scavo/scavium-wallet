@@ -1,0 +1,2 @@
+# Phase 10 impl26.2.3
+Correct the isolated CAPTCHA focus handoff without relaxing lock on hidden/paused/detached, bypassing CAPTCHA, changing economics or running live mutations. Use bounded scope-specific focus states and return focus while iframe still exists. Keep child 26.2.2 unchanged. Verify focal Dart and parent/child JS regressions, frozen normative fixtures and exact delivery manifest; rebuild full Wallet Web and perform operator acceptance before claims. See docs/phase10_impl26_2_3_captcha_focus.md.
