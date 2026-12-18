@@ -53,7 +53,24 @@ class ReleaseTest(unittest.TestCase):
                 self.assertEqual((d / 'flutter_bootstrap.js').read_text(), bootstrap([JS]))
                 self.assertEqual(release, prepare(d))
                 self.assertEqual((d / 'main.dart.js').read_bytes(), main)
-                self.assertEqual((d / 'wallet-release.txt').read_text().strip(), release)
+                self.assertEqual((d / 'wallet-release.txt').read_bytes(), (release + '\n').encode('ascii'))
+
+    def test_marker_exact_lf_and_reprepare_repairs_legacy_crlf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            self.fixture(d, [JS])
+            release = prepare(d)
+            marker = d / 'wallet-release.txt'
+            expected = (release + '\n').encode('ascii')
+            self.assertEqual(len(expected), 65)
+            self.assertEqual(marker.read_bytes(), expected)
+            marker.write_bytes((release + '\r\n').encode('ascii'))
+            snapshot = {p.name: p.read_bytes() for p in d.iterdir()
+                        if p.is_file() and p != marker}
+            self.assertEqual(prepare(d), release)
+            self.assertEqual(marker.read_bytes(), expected)
+            self.assertEqual(snapshot, {p.name: p.read_bytes() for p in d.iterdir()
+                                        if p.is_file() and p != marker})
 
     def test_js_only_bytes_preserved(self):
         source = bootstrap([JS]).replace('\n', '\r\n')

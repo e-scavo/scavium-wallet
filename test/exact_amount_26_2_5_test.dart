@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scavium_wallet/core/utils/evm_amounts.dart';
+import 'package:scavium_wallet/app/theme/app_theme.dart';
 import 'package:scavium_wallet/core/utils/evm_format.dart';
 import 'package:scavium_wallet/features/blockchain/domain/native_send_preview.dart';
 import 'package:scavium_wallet/features/blockchain/presentation/widgets/native_send_confirm_dialog.dart';
@@ -19,7 +20,7 @@ void main() {
     ));
     expect(ExactAssetAmount.parts(BigInt.zero, 18), (
       significant: '0',
-      zeroes: '.000000000000000000',
+      zeroes: '',
     ));
     expect(ExactAssetAmount.parts(BigInt.from(100200), 6), (
       significant: '0.1002',
@@ -28,6 +29,17 @@ void main() {
     expect(ExactAssetAmount.parts(BigInt.from(42), 0), (
       significant: '42',
       zeroes: '',
+    ));
+    expect(
+      ExactAssetAmount.parts(
+        BigInt.parse('9007199254740993000000000000000000'),
+        18,
+      ),
+      (significant: '9007199254740993', zeroes: ''),
+    );
+    expect(ExactAssetAmount.parts(BigInt.parse('123456078900000000'), 18), (
+      significant: '0.1234560789',
+      zeroes: '00000000',
     ));
     expect(ExactAssetAmount.parts(BigInt.one, 255).significant.length, 257);
   });
@@ -77,7 +89,10 @@ void main() {
         var confirmed = false;
         await tester.pumpWidget(
           MaterialApp(
-            theme: ThemeData(brightness: brightness),
+            theme:
+                brightness == Brightness.dark
+                    ? AppTheme.darkTheme
+                    : AppTheme.lightTheme,
             home: Scaffold(
               body: NativeSendConfirmDialog(
                 preview: NativeSendPreview(
@@ -115,15 +130,65 @@ void main() {
         final span = widgets.first.textSpan as TextSpan;
         final muted = span.children![1] as TextSpan;
         expect(muted.text, '00000000');
+        final scheme =
+            Theme.of(
+              tester.element(find.byType(ExactAssetAmount).first),
+            ).colorScheme;
         expect(
           muted.style!.color,
-          Theme.of(
-            tester.element(find.byType(ExactAssetAmount).first),
-          ).colorScheme.onSurfaceVariant,
+          Color.lerp(scheme.onSurface, scheme.surface, 0.40),
         );
+        expect(muted.style!.color, isNot(scheme.onSurface));
+        expect(muted.style!.color, isNot(scheme.surface));
+        expect((span.children![0] as TextSpan).style?.color, isNull);
         expect(tester.takeException(), isNull);
         expect(confirmed, isFalse);
       },
     );
   }
+  testWidgets('native confirmation Cancel closes review without sending', (
+    tester,
+  ) async {
+    var confirmed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Builder(
+            builder:
+                (context) => TextButton(
+                  child: const Text('Review transfer'),
+                  onPressed:
+                      () => showDialog<void>(
+                        context: context,
+                        builder:
+                            (_) => NativeSendConfirmDialog(
+                              preview: NativeSendPreview(
+                                toAddress:
+                                    '0x1111111111111111111111111111111111111111',
+                                amountText: '1',
+                                amountWei: BigInt.from(10).pow(18),
+                                gasLimit: BigInt.from(21000),
+                                gasPriceWei: BigInt.from(1000),
+                                estimatedFeeWei: BigInt.from(21000000),
+                                totalCostWei:
+                                    BigInt.from(10).pow(18) +
+                                    BigInt.from(21000000),
+                              ),
+                              onConfirm: () => confirmed = true,
+                            ),
+                      ),
+                ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Review transfer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Amount: 1 SCV', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm transaction'), findsNothing);
+    expect(confirmed, isFalse);
+  });
 }

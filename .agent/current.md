@@ -293,3 +293,7 @@ Operator Web 26.2.3 acceptance: real Turnstile success without DevTools, expecte
 
 ## Phase 10 impl26.2.5.1
 Operator reported 26.2.5 manifest 29/29, contract PASS, analyzer clean, 110 focused tests passed / 1 skipped, Python PASS, Web build succeeded; Node absent on Windows. Post-build preparation rejected SDK's empty Wasm dry-run descriptor. Fix only preparation and its regression tests, no application rebuild needed. Do not deploy the unprepared archive. See .agent/step10.26.2.5.1.md.
+
+## Phase 10 impl26.2.6 — RC3 owner isolation, exact amounts and portable Web deployment
+
+Source of truth: complete operator Wallet 26.2.5.1 ZIP (SHA256 99c6ffaa102918e06190c29a6ac40607793e5bbba53e0dea83b43a4c562a4a72), Faucet 6574 unchanged (SHA256 69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58). Owner contract 6572 r2 frozen. Operator deployment 26.2.5.1 and Web account persistence are historical PASS. 26.2.6 verifies the actual signing credential/address and context across awaits, rejects mismatched owner/campaign/managed chain from signed reads, hides owner resources while locked, completes exact whole/zero presentation and repairs LF release markers/diagnostic preflight. Offline focused VM/widget and deployment sandbox tests pass; actual owner Web, native review cancellation, Linux Desktop and Android acceptance remain operator gates. No live economic operation, no data reset, no Faucet deployment. See .agent/step10.26.2.6.md and docs/phase10_impl26_2_6_rc3_acceptance.md.

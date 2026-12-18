@@ -482,3 +482,75 @@ tar -czf scavium-wallet-impl26.2.5.1-testnet-web.tar.gz -C build/web .
 Get-FileHash scavium-wallet-impl26.2.5.1-testnet-web.tar.gz -Algorithm SHA256
 ```
 Check exit code after each command, do not archive on preparation failure. Do not deploy the earlier unprepared TAR. Node tests internally PASS, optional on Windows if Node absent. No Flutter rebuild or Faucet changes required if retaining the successful 26.2.5 build. Server header preflight from 26.2.5 still required.
+
+## Phase 10 impl26.2.6 — RC3 focal validation (Windows PowerShell)
+
+Run from repository root after applying the incremental on 26.2.5.1. Stop after any nonzero exit; no whole-project test suite or real transaction. Use existing pinned FVM installation (Flutter 3.41.5 / Dart 3.11.3), no dependency upgrades.
+
+~~~powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_2_6_delivery_manifest.json
+python docs/faucet6572_contract/verify_contract_6572_fixtures.py
+python tool/test_web_release_26_2_5.py
+fvm flutter --version
+fvm flutter analyze --no-pub
+$focal = @(
+  'test/features/faucet/faucet_owner_read_scope_26_2_6_test.dart',
+  'test/features/faucet/faucet_wallet_proof_service_test.dart',
+  'test/features/faucet/faucet_owner_catalog_6569_test.dart',
+  'test/features/faucet/faucet_owner_integration_test.dart',
+  'test/features/faucet/faucet_owner_responsive_test.dart',
+  'test/features/faucet/faucet_campaign_diagnostic_test.dart',
+  'test/features/faucet/faucet_intent_service_6572_test.dart',
+  'test/features/faucet/faucet_intent_6572_test.dart',
+  'test/features/faucet/faucet_intent_ui_6572_test.dart',
+  'test/features/faucet/faucet_claim_admission_test.dart',
+  'test/features/faucet/faucet_claim_review_test.dart',
+  'test/features/faucet/faucet_repository_test.dart',
+  'test/features/faucet/faucet_registration_reverify_6571_test.dart',
+  'test/features/faucet/owner_erc20_preflight_test.dart',
+  'test/features/faucet/faucet_campaign_funding_test.dart',
+  'test/features/faucet/campaign_funding_panel_test.dart',
+  'test/exact_amount_26_2_5_test.dart',
+  'test/send_token_review_26_2_5_test.dart',
+  'test/features/faucet/faucet_asset_import_26_2_4_test.dart',
+  'test/assets_exact_balance_6572_test.dart',
+  'test/web_acceptance_26_2_test.dart',
+  'test/web_captcha_focus_26_2_3_test.dart'
+)
+fvm flutter test --no-pub --reporter expanded @focal
+$security = @(
+  'test/features/faucet/faucet_funding_transfer_test.dart',
+  'test/features/faucet/faucet_funding_recovery_test.dart',
+  'test/features/faucet/faucet_funding_reconciliation_test.dart',
+  'test/features/faucet/campaign_funding_deposit_gate_test.dart',
+  'test/features/faucet/faucet_claim_recovery_test.dart'
+)
+fvm flutter test --no-pub --reporter expanded @security
+~~~
+
+Browser-mock test on a local full Web SDK with Chrome installed (not live Testnet acceptance):
+~~~powershell
+fvm flutter test --no-pub --platform chrome --reporter expanded test/features/faucet/faucet_owner_read_scope_26_2_6_test.dart
+~~~
+Linux offline/mock deployment integration, optional on Windows; use a Linux machine or WSL with Python, bash and coreutils:
+~~~bash
+python3 -m unittest discover -s tool -p 'test_web_deploy_26_2_6.py' -v
+bash -n deploy/wallet-web/deploy_testnet_26_2_5.sh
+~~~
+Node (optional if unavailable):
+~~~powershell
+node tool/test_web_bootstrap_26_2_5.cjs
+node tool/test_web_captcha_bridge_26_2.cjs
+node tool/test_web_captcha_bridge_26_2_1.cjs
+~~~
+No need to retest the earlier deployed release solely for LF. When ready to accept new Dart behavior, build 26.2.6 once and prepare it:
+~~~powershell
+fvm flutter build web --release --pwa-strategy=none --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+python tool/prepare_web_release_26_2_5.py build/web
+$marker = [System.IO.File]::ReadAllBytes((Resolve-Path 'build/web/wallet-release.txt'))
+if ($marker.Length -ne 65 -or $marker[64] -ne 10 -or [System.Text.Encoding]::ASCII.GetString($marker) -cnotmatch '\A[a-f0-9]{64}\n\z') { throw 'Invalid release marker; do not archive' }
+Get-Content build/web/wallet-release.txt
+tar -czf scavium-wallet-impl26.2.6-testnet-web.tar.gz -C build/web .
+Get-FileHash scavium-wallet-impl26.2.6-testnet-web.tar.gz -Algorithm SHA256
+~~~
+Check each command exit, especially build, preparation and tar. Upload the updated existing deployment script only in an authorized Wallet Web window; it emits a 26.2.6 release identifier; pass the actual tar hash and marker value as before. No Faucet changes, no Nginx changes if preflight passes, no storage cleanup. Follow the privacy-safe acceptance matrix in docs/phase10_impl26_2_6_rc3_acceptance.md.

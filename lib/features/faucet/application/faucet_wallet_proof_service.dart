@@ -16,14 +16,19 @@ abstract class FaucetWalletMessageSigner {
 
 class RepositoryFaucetWalletMessageSigner implements FaucetWalletMessageSigner {
   final WalletRepository walletRepository;
+  final void Function() Function()? captureContext;
 
-  const RepositoryFaucetWalletMessageSigner({required this.walletRepository});
+  const RepositoryFaucetWalletMessageSigner({
+    required this.walletRepository,
+    this.captureContext,
+  });
 
   @override
   Future<String> signExactMessage({
     required String walletAddress,
     required String message,
   }) async {
+    final assertCurrent = captureContext?.call();
     final requestedAddress = walletAddress.trim();
     final profile = await walletRepository.loadWalletProfile();
     if (profile == null) {
@@ -37,7 +42,20 @@ class RepositoryFaucetWalletMessageSigner implements FaucetWalletMessageSigner {
       );
     }
 
+    assertCurrent?.call();
     final credentials = await walletRepository.credentialsForActiveAccount();
+    // credentialsForActiveAccount reloads the profile asynchronously. A switch
+    // between those reads must never sign the original challenge with another
+    // account (or a mismatched stored credential).
+    final current = await walletRepository.loadWalletProfile();
+    if (!_sameAddress(credentials.address.hex, requestedAddress) ||
+        current == null ||
+        !_sameAddress(current.activeAccount.address, requestedAddress)) {
+      throw const FaucetInvalidSignatureError(
+        'Active signing account changed during Faucet proof',
+      );
+    }
+    assertCurrent?.call();
     final signature = credentials.signPersonalMessageToUint8List(
       Uint8List.fromList(utf8.encode(message)),
     );
@@ -49,10 +67,16 @@ class RepositoryFaucetWalletMessageSigner implements FaucetWalletMessageSigner {
 class FaucetWalletProofService {
   final FaucetClient client;
   final FaucetWalletMessageSigner signer;
+  final void Function() Function()? captureContext;
 
-  const FaucetWalletProofService({required this.client, required this.signer});
+  const FaucetWalletProofService({
+    required this.client,
+    required this.signer,
+    this.captureContext,
+  });
 
   Future<FaucetWalletProof> createProof(String walletAddress) async {
+    final assertCurrent = captureContext?.call();
     final requestedAddress = walletAddress.trim();
     if (requestedAddress.isEmpty) {
       throw const FaucetInvalidChallengeError(
@@ -64,6 +88,7 @@ class FaucetWalletProofService {
       FaucetChallengeRequest(walletAddress: requestedAddress),
     );
 
+    assertCurrent?.call();
     if (!_sameAddress(challenge.walletAddress, requestedAddress)) {
       throw const FaucetInvalidChallengeError(
         'Faucet challenge address does not match the requested wallet',
@@ -81,6 +106,7 @@ class FaucetWalletProofService {
       message: challenge.message,
     );
 
+    assertCurrent?.call();
     if (!challenge.expiresAt.isAfter(DateTime.now().toUtc())) {
       throw const FaucetExpiredChallengeError(
         'Faucet challenge expired during signing',

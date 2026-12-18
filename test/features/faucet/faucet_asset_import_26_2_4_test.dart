@@ -296,7 +296,7 @@ void main() {
       expect(find.textContaining('Cooldown active'), findsOneWidget);
       expect(
         find.textContaining(
-          '1.000000000000000000 FIX (1000000000000000000 base units)',
+          '1 FIX (1000000000000000000 base units)',
           findRichText: true,
         ),
         findsOneWidget,

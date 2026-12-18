@@ -11,9 +11,15 @@ import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
 import 'package:scavium_wallet/features/faucet/data/faucet_owner_mutation_journal.dart';
 import 'package:scavium_wallet/features/faucet/presentation/faucet_owner_screen.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 
 import 'faucet_policy_6564_integration_test.dart' show TestWalletController;
 import 'faucet_campaign_funding_test.dart' as fixture;
+
+class _Unlocked extends AppLockStateController {
+  @override
+  bool build() => false;
+}
 
 class _MemoryStorage extends SecureStorageService {
   final _values = <String, String>{};
@@ -81,6 +87,7 @@ void main() {
       ProviderScope(
         overrides: [
           walletControllerProvider.overrideWith(TestWalletController.new),
+          appLockStateControllerProvider.overrideWith(_Unlocked.new),
           faucetOwnerCatalogRepositoryProvider.overrideWithValue(repo),
           faucetOwnerTabIndexProvider.overrideWith((ref) => 3),
         ],
@@ -129,6 +136,17 @@ void main() {
         expect(controller.index, index);
       }
     }
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(FaucetOwnerScreen)),
+    );
+    scope.read(appLockStateControllerProvider.notifier).lock();
+    await tester.pumpAndSettle();
+    expect(find.text('Unlock and select a wallet account.'), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.byType(TabBarView), findsNothing);
+    scope.read(appLockStateControllerProvider.notifier).unlock();
+    await tester.pumpAndSettle();
+    expect(find.byType(TabBar), findsOneWidget);
     expect(requests, 0);
   });
 
@@ -168,6 +186,7 @@ void main() {
       ProviderScope(
         overrides: [
           walletControllerProvider.overrideWith(TestWalletController.new),
+          appLockStateControllerProvider.overrideWith(_Unlocked.new),
           faucetOwnerCatalogRepositoryProvider.overrideWithValue(repo),
         ],
         child: const MaterialApp(home: FaucetOwnerScreen()),

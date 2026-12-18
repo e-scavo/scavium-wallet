@@ -10,6 +10,8 @@ import 'package:scavium_wallet/features/faucet/data/faucet_client.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_errors.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/wallet/data/wallet_repository_impl.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
+import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 
 final faucetHttpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();
@@ -27,11 +29,40 @@ final faucetClientProvider = Provider<FaucetClient>((ref) {
 final faucetWalletProofServiceProvider = Provider<FaucetWalletProofService>((
   ref,
 ) {
+  // The proof may cross multiple awaits (challenge, profile and key reads).
+  // Never continue a pending intent after a lock/unlock or account transition,
+  // even when the same account has become active again.
+  var revision = 0;
+  ref.listen(appLockStateControllerProvider, (previous, next) {
+    if (previous != next) revision++;
+  });
+  ref.listen(walletControllerProvider, (previous, next) {
+    if (previous?.valueOrNull?.activeAccount.address !=
+        next.valueOrNull?.activeAccount.address) {
+      revision++;
+    }
+  });
+  void Function() captureContext() {
+    final initial = revision;
+    void assertCurrent() {
+      if (initial != revision || ref.read(appLockStateControllerProvider)) {
+        throw const FaucetInvalidSignatureError(
+          'Wallet locked or active account changed during Faucet proof',
+        );
+      }
+    }
+
+    assertCurrent();
+    return assertCurrent;
+  }
+
   return FaucetWalletProofService(
     client: ref.read(faucetClientProvider),
     signer: RepositoryFaucetWalletMessageSigner(
       walletRepository: ref.read(walletRepositoryProvider),
+      captureContext: captureContext,
     ),
+    captureContext: captureContext,
   );
 });
 

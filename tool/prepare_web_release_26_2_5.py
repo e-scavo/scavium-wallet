@@ -80,7 +80,7 @@ def prepare(directory: pathlib.Path) -> str:
         bootstrap_path.write_bytes(normalized_bootstrap)
     index_path.write_bytes(index.encode('utf-8'))
     (directory / 'flutter_service_worker.js').write_bytes(RETIRE.read_bytes())
-    (directory / 'wallet-release.txt').write_text(release + '\n', encoding='ascii')
+    (directory / 'wallet-release.txt').write_bytes((release + '\n').encode('ascii'))
     return release
 
 

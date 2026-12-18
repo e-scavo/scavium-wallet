@@ -1,0 +1,163 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.2.6",
+  "base_sha256": "99c6ffaa102918e06190c29a6ac40607793e5bbba53e0dea83b43a4c562a4a72",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "d0f33a06769739a1219c05f3e5e4f45af4147eb16048f52d21e52a9ebafa40f0",
+      "size": 36961,
+      "normalized_sha256": "d0f33a06769739a1219c05f3e5e4f45af4147eb16048f52d21e52a9ebafa40f0",
+      "normalized_size": 36961
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "ca2cfd29121c09fcc9bf2e78d8014ebfd3cf354919dcf25c990b1cd1d6cf558e",
+      "size": 29164,
+      "normalized_sha256": "ca2cfd29121c09fcc9bf2e78d8014ebfd3cf354919dcf25c990b1cd1d6cf558e",
+      "normalized_size": 29164
+    },
+    {
+      "path": ".agent/step10.26.2.6.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "99ec2356a73c8d1291a808e19348c7a57f0d8d90770d87fceb778167c4b488ae",
+      "size": 1565,
+      "normalized_sha256": "99ec2356a73c8d1291a808e19348c7a57f0d8d90770d87fceb778167c4b488ae",
+      "normalized_size": 1565
+    },
+    {
+      "path": "deploy/wallet-web/deploy_testnet_26_2_5.sh",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "0c1c95ecbca5306cea9fa9afaf5e25466dc6a1ddbb61ae7f35fb14814085a04b",
+      "size": 6733,
+      "normalized_sha256": "0c1c95ecbca5306cea9fa9afaf5e25466dc6a1ddbb61ae7f35fb14814085a04b",
+      "normalized_size": 6733
+    },
+    {
+      "path": "docs/phase10_impl26_2_6_rc3_acceptance.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "0b0a23b9b61d9d89d28a9d1895d5fd1d5610bf96181e7b926e907ef74c280f20",
+      "size": 10409,
+      "normalized_sha256": "0b0a23b9b61d9d89d28a9d1895d5fd1d5610bf96181e7b926e907ef74c280f20",
+      "normalized_size": 10409
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_repository.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "89f2f5f4f9a7d043f1a08a53321b4546d423c007d2e3da082f05cec4c9555de0",
+      "size": 11700,
+      "normalized_sha256": "89f2f5f4f9a7d043f1a08a53321b4546d423c007d2e3da082f05cec4c9555de0",
+      "normalized_size": 11700
+    },
+    {
+      "path": "lib/features/faucet/application/faucet_wallet_proof_service.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "fd9d7ecb2fd9695fbbcba6c5874c36427ffa697f3da552ffd4aaede436dee053",
+      "size": 4085,
+      "normalized_sha256": "fd9d7ecb2fd9695fbbcba6c5874c36427ffa697f3da552ffd4aaede436dee053",
+      "normalized_size": 4085
+    },
+    {
+      "path": "lib/features/faucet/data/faucet_client.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "26c227e8216cfe7ead14f180fedd589f432f62e853eb6095c898270fe8add563",
+      "size": 43006,
+      "normalized_sha256": "26c227e8216cfe7ead14f180fedd589f432f62e853eb6095c898270fe8add563",
+      "normalized_size": 43006
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_owner_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "91db6942126c2a86f8cbb166abf82c6832a32124df82411cb651f26c5ca3d230",
+      "size": 64203,
+      "normalized_sha256": "91db6942126c2a86f8cbb166abf82c6832a32124df82411cb651f26c5ca3d230",
+      "normalized_size": 64203
+    },
+    {
+      "path": "lib/shared/widgets/exact_asset_amount.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "2ad4810a5b2b3c26783258f15e30bf4fe1852ed5b3dd4921b6742f8a75f41932",
+      "size": 2274,
+      "normalized_sha256": "2ad4810a5b2b3c26783258f15e30bf4fe1852ed5b3dd4921b6742f8a75f41932",
+      "normalized_size": 2274
+    },
+    {
+      "path": "test/exact_amount_26_2_5_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "af4c4b9661d102500bc5d0d7d0f94d7da375e8e6f2945baf3198f77c10aed4a7",
+      "size": 6962,
+      "normalized_sha256": "af4c4b9661d102500bc5d0d7d0f94d7da375e8e6f2945baf3198f77c10aed4a7",
+      "normalized_size": 6962
+    },
+    {
+      "path": "test/features/faucet/faucet_asset_import_26_2_4_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "623a8809a5e378be84301e5ec3f049718b63a5d9e1cbc0b009cbda9f529caf9b",
+      "size": 20928,
+      "normalized_sha256": "623a8809a5e378be84301e5ec3f049718b63a5d9e1cbc0b009cbda9f529caf9b",
+      "normalized_size": 20928
+    },
+    {
+      "path": "test/features/faucet/faucet_owner_read_scope_26_2_6_test.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "eeb4cdcef1efc35299c5cfa1f13757f9ce676a60d8d98e52018f0e3be4e11886",
+      "size": 16749,
+      "normalized_sha256": "eeb4cdcef1efc35299c5cfa1f13757f9ce676a60d8d98e52018f0e3be4e11886",
+      "normalized_size": 16749
+    },
+    {
+      "path": "test/features/faucet/faucet_owner_responsive_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "0f8a8ba31b662869557cc1115adcbe5b8ab7976b1a419868254559e25ef59554",
+      "size": 7251,
+      "normalized_sha256": "0f8a8ba31b662869557cc1115adcbe5b8ab7976b1a419868254559e25ef59554",
+      "normalized_size": 7251
+    },
+    {
+      "path": "tool/prepare_web_release_26_2_5.py",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "47572dd0ec6faca87d2c85328045a995e4ff5ecff95c1473551838700a73cb7b",
+      "size": 4597,
+      "normalized_sha256": "47572dd0ec6faca87d2c85328045a995e4ff5ecff95c1473551838700a73cb7b",
+      "normalized_size": 4597
+    },
+    {
+      "path": "tool/test_web_deploy_26_2_6.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "a3ff02d95c715dff37764203aefc368dbc55bfb2f5b4b962f86557eea7430e45",
+      "size": 6698,
+      "normalized_sha256": "a3ff02d95c715dff37764203aefc368dbc55bfb2f5b4b962f86557eea7430e45",
+      "normalized_size": 6698
+    },
+    {
+      "path": "tool/test_web_release_26_2_5.py",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "5477efa806d1a2a5716094b5aee01d607165702c1d7288d2e394c1a107d81f0a",
+      "size": 5216,
+      "normalized_sha256": "5477efa806d1a2a5716094b5aee01d607165702c1d7288d2e394c1a107d81f0a",
+      "normalized_size": 5216
+    }
+  ]
+}

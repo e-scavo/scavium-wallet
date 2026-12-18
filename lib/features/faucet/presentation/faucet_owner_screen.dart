@@ -102,8 +102,9 @@ class _FaucetOwnerScreenState extends ConsumerState<FaucetOwnerScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(walletControllerProvider);
+    final locked = ref.watch(appLockStateControllerProvider);
     final address =
-        profile.isLoading || profile.hasError
+        locked || profile.isLoading || profile.hasError
             ? null
             : profile.asData?.value?.activeAccount.address;
     return ScaviumScaffold(
@@ -959,17 +960,18 @@ class _OwnerCampaignPanelState extends ConsumerState<_OwnerCampaignPanel> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      _requireCurrent6572();
       final rows = await ref
           .read(faucetOwnerRepositoryProvider)
           .listCampaigns(widget.address, limit: _limit, offset: offset);
-      if (!mounted) return;
+      _requireCurrent6572();
       final advertised =
           rows.any((c) => c.ownerLifecycle?.managed == true) &&
           await ref
               .read(faucetOwnerRepositoryProvider)
               .client
               .ownerContract6572();
-      if (!mounted) return;
+      _requireCurrent6572();
       setState(() {
         _managedAdvertised = advertised;
         _campaigns = rows;

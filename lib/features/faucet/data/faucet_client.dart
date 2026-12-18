@@ -1,5 +1,6 @@
 import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'dart:async';
+import 'package:scavium_wallet/core/config/app_config.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_claim_admission.dart';
@@ -448,7 +449,18 @@ class FaucetClient {
     '/api/v1/wallet/tokens',
     'tokens',
     proof,
-    FaucetCatalogToken.fromJson,
+    (raw) {
+      final token = FaucetCatalogToken.fromJson(raw);
+      final lifecycle = token.ownerLifecycle;
+      if (lifecycle?.managed == true) {
+        lifecycle!.requireScope(
+          proof.walletAddress,
+          AppConfig.current.chainId,
+          token.id,
+        );
+      }
+      return token;
+    },
     limit: limit,
     offset: offset,
   );
@@ -517,7 +529,15 @@ class FaucetClient {
       '/api/v1/wallet/campaigns/$campaignId/claims',
       'claims',
       proof,
-      FaucetOwnerClaimEntry.fromJson,
+      (raw) {
+        final claim = FaucetOwnerClaimEntry.fromJson(raw);
+        if (claim.campaignId != campaignId) {
+          throw const FaucetInvalidResponseError(
+            'Owner claim response belongs to a different campaign',
+          );
+        }
+        return claim;
+      },
       limit: limit,
       offset: offset,
     );
@@ -631,7 +651,26 @@ class FaucetClient {
         if (row is! Map) {
           throw const FaucetInvalidResponseError('Invalid owner campaign row');
         }
-        return FaucetOwnerCampaign.fromJson(Map<String, dynamic>.from(row));
+        final campaign = FaucetOwnerCampaign.fromJson(
+          Map<String, dynamic>.from(row),
+        );
+        if (!validOwnerAddress(campaign.ownerAddress) ||
+            campaign.ownerAddress.toLowerCase() !=
+                proof.walletAddress.toLowerCase()) {
+          throw const FaucetInvalidResponseError(
+            'Owner campaign response belongs to a different account',
+          );
+        }
+        final lifecycle = campaign.ownerLifecycle;
+        if (lifecycle?.managed == true) {
+          lifecycle!.requireScope(
+            proof.walletAddress,
+            AppConfig.current.chainId,
+            campaign.tokenId,
+            campaignId: campaign.id,
+          );
+        }
+        return campaign;
       }),
     );
   }
