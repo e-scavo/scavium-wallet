@@ -13,6 +13,7 @@ import 'package:scavium_wallet/features/contracts/presentation/contract_deploy_s
 import 'package:scavium_wallet/features/faucet/domain/faucet_models.dart';
 import 'package:scavium_wallet/features/faucet/domain/tracked_erc20_contract.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_card.dart';
 
 /// Private-to-this-installation watchlist for the selected account and chain.
@@ -42,6 +43,32 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
   String? _operationNote;
   List<FaucetCatalogToken>? _ownedPublications;
   Erc20ContractInspection? _candidate;
+  Erc20ContractInspection? _publicationInspection;
+  String? _publicationId;
+  (int, int)? _publicationRevision;
+  int _scopeEpoch = 0;
+
+  bool _currentScope((int, int) revision) {
+    if (!mounted || ref.read(appLockStateControllerProvider)) return false;
+    final profile = ref.read(walletControllerProvider);
+    return (_lockRevision == revision) &&
+        !profile.isLoading &&
+        !profile.hasError &&
+        profile.asData?.value?.activeAccount.address.toLowerCase() ==
+            widget.address.toLowerCase();
+  }
+
+  (int, int) get _lockRevision => (
+    ref.read(appLockStateControllerProvider.notifier).lockRevision,
+    _scopeEpoch,
+  );
+
+  void _clearPublicationInspection() {
+    _publicationInspection = null;
+    _publicationId = null;
+    _publicationRevision = null;
+  }
+
   List<TrackedErc20Contract> _records = const [];
   List<FaucetToken>? _activeCatalog;
 
@@ -66,7 +93,7 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool keepOwnerPublications = false}) async {
     if (!mounted) {
       return;
     }
@@ -82,7 +109,8 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
         _activeCatalog =
             null; // Never keep a stale catalog match after changes.
         _error = null;
-        _ownedPublications = null;
+        if (!keepOwnerPublications) _ownedPublications = null;
+        _clearPublicationInspection();
       });
     } catch (_) {
       if (mounted) {
@@ -305,256 +333,452 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
   }
 
   Future<void> _checkOwnedPublications() async {
-    if (_busy) return;
+    if (_busy || !_currentScope(_lockRevision)) return;
+    final revision = _lockRevision;
     setState(() {
       _busy = true;
       _ownedPublications = null;
+      _operationNote = null;
+      _clearPublicationInspection();
     });
     try {
       final repo = ref.read(faucetOwnerCatalogRepositoryProvider);
       final all = <FaucetCatalogToken>[];
+      final ids = <String>{};
       for (var offset = 0; offset <= 10000; offset += 20) {
-        if (!mounted ||
-            ref
-                    .read(walletControllerProvider)
-                    .valueOrNull
-                    ?.activeAccount
-                    .address
-                    .toLowerCase() !=
-                widget.address.toLowerCase()) {
-          return;
-        }
+        if (!_currentScope(revision)) return;
         final page = await repo.myTokens(widget.address, offset: offset);
+        if (!_currentScope(revision)) return;
+        if (page.length > 20 || page.any((token) => !ids.add(token.id))) {
+          throw StateError('Inconsistent owner pagination');
+        }
         all.addAll(page);
         if (page.length < 20) break;
         if (offset == 10000) throw StateError('Pagination incomplete');
       }
-      if (mounted &&
-          ref
-                  .read(walletControllerProvider)
-                  .valueOrNull
-                  ?.activeAccount
-                  .address
-                  .toLowerCase() ==
-              widget.address.toLowerCase()) {
+      if (_currentScope(revision)) {
         setState(() => _ownedPublications = all);
       }
     } catch (_) {
-      _notify('Unable to verify owner publications. No resource was changed.');
+      if (_currentScope(revision)) {
+        _notify(
+          'Unable to verify owner publications. No resource was changed.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      ScaviumCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+  bool _trackedHere(FaucetCatalogToken token) => _records.any(
+    (record) =>
+        record.contractAddress.toLowerCase() == token.address.toLowerCase(),
+  );
+
+  bool _matchesPublication(
+    FaucetCatalogToken token,
+    Erc20ContractInspection inspection,
+  ) =>
+      inspection.chainId == AppConfig.current.chainId &&
+      inspection.isFreshAt(DateTime.now().toUtc()) &&
+      inspection.matchesMetadata(
+        contract: token.address,
+        tokenName: token.name,
+        tokenSymbol: token.symbol,
+        tokenDecimals: token.decimals,
+      );
+
+  Future<void> _inspectPublication(FaucetCatalogToken token) async {
+    final revision = _lockRevision;
+    if (_busy ||
+        _error != null ||
+        _trackedHere(token) ||
+        !_currentScope(revision)) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _operationNote = null;
+      _clearPublicationInspection();
+    });
+    try {
+      final inspection = await ref
+          .read(scaviumRpcServiceProvider)
+          .inspectErc20Contract(token.address);
+      if (!_currentScope(revision)) return;
+      if (!_matchesPublication(token, inspection)) {
+        _notify(
+          'On-chain metadata differs from the Faucet record or is stale. No contract saved. Inspect manually if needed.',
+        );
+        return;
+      }
+      setState(() {
+        _publicationInspection = inspection;
+        _publicationId = token.id;
+        _publicationRevision = revision;
+      });
+    } catch (_) {
+      if (_currentScope(revision)) {
+        _notify(
+          'Unable to inspect this published contract. Nothing was saved.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _savePublication(FaucetCatalogToken token) async {
+    final inspection = _publicationInspection;
+    final revision = _publicationRevision;
+    if (_busy ||
+        _error != null ||
+        inspection == null ||
+        revision == null ||
+        _publicationId != token.id ||
+        !_currentScope(revision)) {
+      return;
+    }
+    if (!_matchesPublication(token, inspection)) {
+      setState(_clearPublicationInspection);
+      _notify('Inspection expired or changed. Inspect again before saving.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(trackedContractRepositoryProvider);
+      final saved = await repo.saveIfAbsent(
+        inspection: inspection,
+        account: widget.address,
+      );
+      final persisted = await repo.listFor(account: widget.address);
+      if (!_currentScope(revision)) return;
+      if (!persisted.any(
+        (record) =>
+            record.contractAddress.toLowerCase() ==
+                token.address.toLowerCase() &&
+            (!saved || record.metadataMatches(inspection)),
+      )) {
+        throw StateError('Saved contract could not be verified');
+      }
+      await _load(keepOwnerPublications: true);
+      if (_currentScope(revision)) {
+        _notify(
+          saved
+              ? 'Verified contract saved locally. No Faucet resource changed.'
+              : 'Contract already tracked here. Existing observation preserved.',
+        );
+      }
+    } catch (_) {
+      if (_currentScope(revision)) {
+        _notify('Local save not confirmed. No Faucet resource changed.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _ownerPublicationList(BuildContext context) {
+    final tokens =
+        _ownedPublications?.where((token) => token.type == 'erc20').toList();
+    if (tokens == null) return const SizedBox.shrink();
+    return ScaviumCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'My Faucet ERC-20 records (${tokens.length})',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const Text(
+            'Signed Faucet results, independent of this device’s local watchlist. Publication and distribution are separate; an on-chain inspection does not prove authority.',
+          ),
+          if (tokens.isEmpty)
+            const Text('No ERC-20 records returned for this owner.'),
+          for (final token in tokens) ...[
+            const Divider(),
+            Text('${token.name} (${token.symbol}) • ${token.id}'),
+            SelectableText(token.address),
             Text(
-              'Tracked ERC-20 contracts',
-              style: Theme.of(context).textTheme.titleLarge,
+              'Published: ${token.published} • ${token.curationStatus} • Distribution: ${token.distributionEnabled}',
             ),
-            const SizedBox(height: 8),
             Text(
-              'Read-only local list for the selected account on chain ${AppConfig.current.chainId}. '
-              'You may watch any contract: tracking, owner() and importing assets do not '
-              'prove ownership, register a token or authorize Faucet campaigns.',
+              _error != null
+                  ? 'Local watchlist unavailable'
+                  : _trackedHere(token)
+                  ? 'Tracked on this device'
+                  : 'Not tracked on this device',
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed:
-                  _busy
-                      ? null
-                      : () async {
-                        await Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder:
-                                (_) => ContractDeployScreen(
-                                  account: widget.address,
-                                  onRegisterContract: widget.onRegisterContract,
-                                ),
-                          ),
-                        );
-                        if (mounted) await _load();
-                      },
-              icon: const Icon(Icons.add_circle_outline),
-              label: const Text('Create and deploy an ERC-20 token'),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _addressController,
-              enabled: !_busy,
-              maxLength: 42,
-              decoration: const InputDecoration(
-                labelText: 'Deployed ERC-20 address',
-                border: OutlineInputBorder(),
+            if (!_trackedHere(token) && _error == null)
+              OutlinedButton(
+                onPressed: _busy ? null : () => _inspectPublication(token),
+                child: const Text('Inspect published contract'),
               ),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton(
-                  onPressed: _busy ? null : _inspect,
-                  child: Text(_busy ? 'Checking…' : 'Inspect on-chain'),
+            if (_publicationId == token.id &&
+                _publicationInspection != null &&
+                !_trackedHere(token)) ...[
+              Text(
+                'On-chain review: ${_publicationInspection!.name} (${_publicationInspection!.symbol}) • ${_publicationInspection!.decimals} decimals • Block ${_publicationInspection!.blockNumber}',
+              ),
+              Text(
+                faucetOwnerHint(
+                  _publicationInspection!.declaredOwner,
+                  widget.address,
                 ),
-                if (_candidate != null)
-                  FilledButton(
-                    onPressed: _busy ? null : _saveCandidate,
-                    child: const Text('Save to my contracts'),
-                  ),
-              ],
-            ),
-            if (_candidate != null) ...[
-              const SizedBox(height: 12),
-              SelectableText(
-                '${_candidate!.name} (${_candidate!.symbol}) · ${_candidate!.decimals} decimals\n'
-                'Block ${_candidate!.blockNumber} · Code SHA-256: ${_candidate!.codeSha256 ?? 'unavailable'}\n'
-                '${faucetOwnerHint(_candidate!.declaredOwner, widget.address)}',
+              ),
+              FilledButton(
+                onPressed: _busy ? null : () => _savePublication(token),
+                child: const Text('Save verified contract locally'),
               ),
             ],
           ],
-        ),
-      ),
-      const SizedBox(height: 12),
-      if (_operationNote != null) ...[
-        Text(_operationNote!),
-        const SizedBox(height: 8),
-      ],
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Saved contracts (${_records.length})',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          TextButton(
-            onPressed: _busy ? null : _checkCatalog,
-            child: const Text('Check public catalog'),
-          ),
         ],
       ),
-      OutlinedButton(
-        onPressed: _busy ? null : _checkOwnedPublications,
-        child: const Text('Check my Faucet publications'),
-      ),
-      if (_loading)
-        const Center(child: CircularProgressIndicator())
-      else if (_error != null)
-        Text(_error!)
-      else if (_records.isEmpty)
-        const Text(
-          'No ERC-20 contracts tracked for this account on this network.',
-        )
-      else
-        ..._records.map((record) {
-          final catalogToken = record.matchingActiveCatalogToken(
-            _activeCatalog ?? const <FaucetToken>[],
-          );
-          final owned =
-              (_ownedPublications ?? const <FaucetCatalogToken>[])
-                  .where(
-                    (t) =>
-                        t.type == 'erc20' &&
-                        t.address.toLowerCase() ==
-                            record.contractAddress.toLowerCase() &&
-                        t.decimals == record.decimals,
-                  )
-                  .toList();
-          final publication = owned.length == 1 ? owned.single : null;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: ScaviumCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${record.name} (${record.symbol})',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
+    );
+  }
 
-                  Text(
-                    '${record.decimals} decimals · inspected ${record.inspectedAtUtc.toIso8601String()}',
-                  ),
-                  Text(faucetOwnerHint(record.declaredOwner, widget.address)),
-                  if (record.codeSha256 != null)
-                    SelectableText(
-                      'Runtime code SHA-256: ${record.codeSha256}',
-                    ),
-                  if (_activeCatalog != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      catalogToken == null
-                          ? 'Not in active public claim catalog (provisional listings are separate).'
-                          : 'Active Faucet claim token: ${catalogToken.id}. Not proof of curatorship.',
-                    ),
-                  ],
-                  if (publication != null)
-                    Text(
-                      'Owner token: ${publication.id} • ${publication.curationStatus} • Distribution: ${publication.distributionEnabled}',
-                    ),
-                  FaucetAssetImport(
-                    key: ValueKey('tracked-import-${record.contractAddress}'),
-                    account: widget.address,
-                    contract: record.contractAddress,
-                    type: 'erc20',
-                    symbol: record.symbol,
-                    decimals: record.decimals,
-                    expectedName: record.name,
-                    expectedCodeSha256: record.codeSha256,
-                    enabled: !_busy,
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton(
-                        onPressed:
-                            _busy ? null : () => _refreshContract(record),
-                        child: const Text('Re-inspect'),
-                      ),
-                      if (publication == null && catalogToken == null)
-                        OutlinedButton(
-                          onPressed:
-                              _busy
-                                  ? null
-                                  : () => widget.onRegisterContract(
-                                    record.contractAddress,
+  @override
+  Widget build(BuildContext context) {
+    final locked = ref.watch(appLockStateControllerProvider);
+    final profile = ref.watch(walletControllerProvider);
+    ref.listen(appLockStateControllerProvider, (previous, next) {
+      if (previous != next) {
+        _scopeEpoch++;
+        _ownedPublications = null;
+        _clearPublicationInspection();
+        _operationNote = null;
+      }
+    });
+    ref.listen(walletControllerProvider, (previous, next) {
+      if (next.isLoading ||
+          next.hasError ||
+          previous?.asData?.value?.activeAccount.address !=
+              next.asData?.value?.activeAccount.address) {
+        _scopeEpoch++;
+        _ownedPublications = null;
+        _clearPublicationInspection();
+        _operationNote = null;
+      }
+    });
+    if (locked ||
+        profile.isLoading ||
+        profile.hasError ||
+        profile.asData?.value?.activeAccount.address.toLowerCase() !=
+            widget.address.toLowerCase()) {
+      return const Center(child: Text('Unlock and select a wallet account.'));
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        ScaviumCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tracked ERC-20 contracts',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Saved contracts are local to this device/browser and account on chain ${AppConfig.current.chainId}. '
+                'You may watch any contract: tracking, owner() and importing assets do not '
+                'prove ownership, register a token or authorize Faucet campaigns.',
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed:
+                    _busy
+                        ? null
+                        : () async {
+                          await Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder:
+                                  (_) => ContractDeployScreen(
+                                    account: widget.address,
+                                    onRegisterContract:
+                                        widget.onRegisterContract,
                                   ),
-                          child: const Text('Register with Faucet'),
-                        ),
-                      if (catalogToken != null ||
-                          publication?.ownerLifecycle?.can(
-                                'can_create_draft',
-                              ) ==
-                              true)
-                        OutlinedButton(
-                          onPressed:
-                              _busy
-                                  ? null
-                                  : () => widget.onCampaignForToken(
-                                    publication?.id ?? catalogToken!.id,
-                                  ),
-                          child: const Text('Prepare campaign'),
-                        ),
-                      TextButton(
-                        onPressed: _busy ? null : () => _remove(record),
-                        child: const Text('Remove tracking'),
-                      ),
-                    ],
+                            ),
+                          );
+                          if (mounted) await _load();
+                        },
+                icon: const Icon(Icons.add_circle_outline),
+                label: const Text('Create and deploy an ERC-20 token'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _addressController,
+                enabled: !_busy,
+                maxLength: 42,
+                decoration: const InputDecoration(
+                  labelText: 'Deployed ERC-20 address',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: _busy ? null : _inspect,
+                    child: Text(_busy ? 'Checking…' : 'Inspect on-chain'),
                   ),
+                  if (_candidate != null)
+                    FilledButton(
+                      onPressed: _busy ? null : _saveCandidate,
+                      child: const Text('Save to my contracts'),
+                    ),
                 ],
               ),
+              if (_candidate != null) ...[
+                const SizedBox(height: 12),
+                SelectableText(
+                  '${_candidate!.name} (${_candidate!.symbol}) · ${_candidate!.decimals} decimals\n'
+                  'Block ${_candidate!.blockNumber} · Code SHA-256: ${_candidate!.codeSha256 ?? 'unavailable'}\n'
+                  '${faucetOwnerHint(_candidate!.declaredOwner, widget.address)}',
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_operationNote != null) ...[
+          Text(_operationNote!),
+          const SizedBox(height: 8),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Saved contracts (${_records.length})',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-          );
-        }),
-    ],
-  );
+            TextButton(
+              onPressed: _busy ? null : _checkCatalog,
+              child: const Text('Check public catalog'),
+            ),
+          ],
+        ),
+        OutlinedButton(
+          onPressed: _busy ? null : _checkOwnedPublications,
+          child: const Text('Check my Faucet publications'),
+        ),
+        _ownerPublicationList(context),
+        const SizedBox(height: 8),
+        if (_loading)
+          const Center(child: CircularProgressIndicator())
+        else if (_error != null)
+          Text(_error!)
+        else if (_records.isEmpty)
+          const Text(
+            'No ERC-20 contracts saved on this device for this account and network. Check my Faucet publications to find registered tokens; private watchlists are not synchronized.',
+          )
+        else
+          ..._records.map((record) {
+            final catalogToken = record.matchingActiveCatalogToken(
+              _activeCatalog ?? const <FaucetToken>[],
+            );
+            final owned =
+                (_ownedPublications ?? const <FaucetCatalogToken>[])
+                    .where(
+                      (t) =>
+                          t.type == 'erc20' &&
+                          t.address.toLowerCase() ==
+                              record.contractAddress.toLowerCase() &&
+                          t.decimals == record.decimals,
+                    )
+                    .toList();
+            final publication = owned.length == 1 ? owned.single : null;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ScaviumCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${record.name} (${record.symbol})',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+
+                    Text(
+                      '${record.decimals} decimals · inspected ${record.inspectedAtUtc.toIso8601String()}',
+                    ),
+                    Text(faucetOwnerHint(record.declaredOwner, widget.address)),
+                    if (record.codeSha256 != null)
+                      SelectableText(
+                        'Runtime code SHA-256: ${record.codeSha256}',
+                      ),
+                    if (_activeCatalog != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        catalogToken == null
+                            ? 'Not in active public claim catalog (provisional listings are separate).'
+                            : 'Active Faucet claim token: ${catalogToken.id}. Not proof of curatorship.',
+                      ),
+                    ],
+                    if (publication != null)
+                      Text(
+                        'Owner token: ${publication.id} • ${publication.curationStatus} • Distribution: ${publication.distributionEnabled}',
+                      ),
+                    FaucetAssetImport(
+                      key: ValueKey('tracked-import-${record.contractAddress}'),
+                      account: widget.address,
+                      contract: record.contractAddress,
+                      type: 'erc20',
+                      symbol: record.symbol,
+                      decimals: record.decimals,
+                      expectedName: record.name,
+                      expectedCodeSha256: record.codeSha256,
+                      enabled: !_busy,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton(
+                          onPressed:
+                              _busy ? null : () => _refreshContract(record),
+                          child: const Text('Re-inspect'),
+                        ),
+                        if (publication == null && catalogToken == null)
+                          OutlinedButton(
+                            onPressed:
+                                _busy
+                                    ? null
+                                    : () => widget.onRegisterContract(
+                                      record.contractAddress,
+                                    ),
+                            child: const Text('Register with Faucet'),
+                          ),
+                        if (catalogToken != null ||
+                            publication?.ownerLifecycle?.can(
+                                  'can_create_draft',
+                                ) ==
+                                true)
+                          OutlinedButton(
+                            onPressed:
+                                _busy
+                                    ? null
+                                    : () => widget.onCampaignForToken(
+                                      publication?.id ?? catalogToken!.id,
+                                    ),
+                            child: const Text('Prepare campaign'),
+                          ),
+                        TextButton(
+                          onPressed: _busy ? null : () => _remove(record),
+                          child: const Text('Remove tracking'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
 }

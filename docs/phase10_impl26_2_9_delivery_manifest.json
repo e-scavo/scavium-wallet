@@ -1,0 +1,73 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.2.9",
+  "base_sha256": "4ceea0ff204f05608def6915da574563cac66e16dce4c5fe1d14b3ccc752caab",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "49dd27ef293a692ce8cc89e404a56c7cf9bb192d354e82688a552adebaf7a49e",
+      "size": 46493,
+      "normalized_sha256": "49dd27ef293a692ce8cc89e404a56c7cf9bb192d354e82688a552adebaf7a49e",
+      "normalized_size": 46493
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "e2e8b6ec525ec0e4ff90d3d60dd6cacbac75975ac0f822959b3ce7b84feeac10",
+      "size": 31686,
+      "normalized_sha256": "e2e8b6ec525ec0e4ff90d3d60dd6cacbac75975ac0f822959b3ce7b84feeac10",
+      "normalized_size": 31686
+    },
+    {
+      "path": ".agent/step10.26.2.9.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "33b4c920685bb14a9864775e80c4929563be28a414116d1723c9c4b3607c3fbf",
+      "size": 773,
+      "normalized_sha256": "33b4c920685bb14a9864775e80c4929563be28a414116d1723c9c4b3607c3fbf",
+      "normalized_size": 773
+    },
+    {
+      "path": "deploy/wallet-web/deploy_testnet_26_2_5.sh",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "340a0bef772511bdb6d7f1f3316eb45f9de48ed841ebde5bd1dc1b5caeaf2e53",
+      "size": 6733,
+      "normalized_sha256": "340a0bef772511bdb6d7f1f3316eb45f9de48ed841ebde5bd1dc1b5caeaf2e53",
+      "normalized_size": 6733
+    },
+    {
+      "path": "docs/phase10_impl26_2_9_rc3_contract_discovery.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "02506822446fbb08956a3ae0b6cac9967d271dd7ec110fcda5757d0377fb9bcd",
+      "size": 5144,
+      "normalized_sha256": "02506822446fbb08956a3ae0b6cac9967d271dd7ec110fcda5757d0377fb9bcd",
+      "normalized_size": 5144
+    },
+    {
+      "path": "lib/features/faucet/presentation/tracked_contracts_panel.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "a66ad1a39010786138fa970f94e8d3938eba7cf64970abebbfce07a4c2ead53b",
+      "size": 27545,
+      "normalized_sha256": "a66ad1a39010786138fa970f94e8d3938eba7cf64970abebbfce07a4c2ead53b",
+      "normalized_size": 27545
+    },
+    {
+      "path": "test/features/faucet/tracked_contract_discovery_26_2_9_test.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "0fc6505a8723484d95188eb5fabf6a04cdb67170059b000620e58f710e8622ce",
+      "size": 11008,
+      "normalized_sha256": "0fc6505a8723484d95188eb5fabf6a04cdb67170059b000620e58f710e8622ce",
+      "normalized_size": 11008
+    }
+  ]
+}
