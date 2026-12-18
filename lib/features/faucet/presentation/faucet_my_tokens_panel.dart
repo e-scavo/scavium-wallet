@@ -37,6 +37,7 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
   int _tokensOffset = 0, _registrationsOffset = 0;
   bool _busy = false;
   bool _managedAdvertised = false;
+  bool _registrationJournalVerified = false;
   String? _note;
   FaucetCampaignDiagnostic? _managedDiagnostic;
   static const _page = 20;
@@ -95,6 +96,8 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
     setState(() {
       _busy = true;
       _note = null;
+      _registrationJournalVerified = false;
+      _registrations = null;
     });
     try {
       _requireCurrent();
@@ -102,24 +105,34 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
           .read(faucetOwnerCatalogRepositoryProvider)
           .myRegistrations(widget.owner, offset: offset);
       _requireCurrent();
-      final saved = await ref
-          .read(faucetRegistrationReverifyServiceProvider)
-          .saved(widget.owner);
-      _requireCurrent();
-      if (mounted) {
+      setState(() {
+        _registrations = rows;
+        _registrationsOffset = offset;
+      });
+      try {
+        final saved = await ref
+            .read(faucetRegistrationReverifyServiceProvider)
+            .saved(widget.owner);
+        _requireCurrent();
         setState(() {
-          _registrations = rows;
-          _registrationsOffset = offset;
           _unresolvedReverify = saved;
+          _registrationJournalVerified = true;
         });
-      }
-    } catch (_) {
-      if (mounted) {
+      } catch (_) {
+        _requireCurrent();
         setState(
           () =>
               _note =
-                  'Owner registration list unavailable. No resource was changed.',
+                  'Registrations loaded; local re-verification journal unavailable. Reverify blocked.',
         );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _registrations = null;
+          _registrationJournalVerified = false;
+          _note = ownerRegistrationReadDiagnostic(error);
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -177,7 +190,7 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
 
   /// Human-only, exactly one POST to the persisted internal registration ID.
   Future<void> _reverify(FaucetOwnerRegistrationEntry selected) async {
-    if (_busy || !selected.canReverify) return;
+    if (_busy || !_registrationJournalVerified || !selected.canReverify) return;
     _requireCurrent();
     final confirm = await showDialog<bool>(
       context: context,
@@ -739,6 +752,7 @@ class _FaucetMyTokensPanelState extends ConsumerState<FaucetMyTokensPanel> {
                     OutlinedButton(
                       onPressed:
                           _busy ||
+                                  !_registrationJournalVerified ||
                                   !registration.canReverify ||
                                   _unresolvedReverify != null
                               ? null

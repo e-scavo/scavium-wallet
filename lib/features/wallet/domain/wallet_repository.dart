@@ -35,6 +35,12 @@ abstract class WalletRepository {
   Future<String?> readPrivateKey();
   Future<Map<String, String>> readImportedPrivateKeys();
 
+  Future<bool> canRecoverMissingPin();
+  Future<void> restoreBackupWithLocalPin(
+    WalletBackupPayload payload, {
+    required String pin,
+    required bool recoverMissingPin,
+  });
   Future<void> savePin(String pin);
   Future<bool> validatePin(String pin);
 

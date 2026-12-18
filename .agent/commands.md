@@ -554,3 +554,44 @@ tar -czf scavium-wallet-impl26.2.6-testnet-web.tar.gz -C build/web .
 Get-FileHash scavium-wallet-impl26.2.6-testnet-web.tar.gz -Algorithm SHA256
 ~~~
 Check each command exit, especially build, preparation and tar. Upload the updated existing deployment script only in an authorized Wallet Web window; it emits a 26.2.6 release identifier; pass the actual tar hash and marker value as before. No Faucet changes, no Nginx changes if preflight passes, no storage cleanup. Follow the privacy-safe acceptance matrix in docs/phase10_impl26_2_6_rc3_acceptance.md.
+
+## Phase 10 impl26.2.7 — Windows validation and historical Web deploy
+
+Apply incremental to 26.2.6. Execute from repo root in PowerShell; stop on first failure. Same pinned FVM, same host, same deploy/helper script paths. No new Faucet deployment, no browser cleanup.
+
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_2_7_delivery_manifest.json
+if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+python docs/faucet6572_contract/verify_contract_6572_fixtures.py
+if ($LASTEXITCODE -ne 0) { throw "Contract fixtures failed" }
+python tool/test_web_release_26_2_5.py
+if ($LASTEXITCODE -ne 0) { throw "Release tests failed" }
+fvm flutter analyze --no-pub
+if ($LASTEXITCODE -ne 0) { throw "Analyze failed" }
+fvm flutter test --no-pub --reporter expanded test/wallet_restore_pin_26_2_7_test.dart test/native_preview_26_2_7_test.dart
+if ($LASTEXITCODE -ne 0) { throw "Focal tests failed" }
+fvm flutter build web --release --pwa-strategy=none --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+python tool/prepare_web_release_26_2_5.py build/web
+if ($LASTEXITCODE -ne 0) { throw "Prepare failed" }
+$archive = 'scavium-wallet-impl26.2.7-testnet-web.tar.gz'
+tar -czf $archive -C build/web .
+if ($LASTEXITCODE -ne 0) { throw "TAR failed" }
+$sha = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+$release = (Get-Content build/web/wallet-release.txt -Raw).Trim()
+$jsSha = (Get-FileHash build/web/main.dart.js -Algorithm SHA256).Hash.ToLowerInvariant()
+scp $archive deploy/wallet-web/deploy_testnet_26_2_5.sh usuario@wallet.testnet.scavium.network:/home/usuario/
+if ($LASTEXITCODE -ne 0) { throw "Transfer failed" }
+ssh -t usuario@wallet.testnet.scavium.network "sudo bash /home/usuario/deploy_testnet_26_2_5.sh /home/usuario/$archive $sha $release"
+if ($LASTEXITCODE -ne 0) { throw "Deployment failed" }
+$actual = curl.exe -fsS https://wallet.testnet.scavium.network/wallet-release.txt
+if ($LASTEXITCODE -ne 0 -or $actual -ne $release) { throw "Release mismatch" }
+curl.exe -fsS "https://wallet.testnet.scavium.network/main.dart.js?release=$release" -o "$env:TEMP\scavium-wallet-main-26.2.7.js"
+if ($LASTEXITCODE -ne 0) { throw "JS download failed" }
+$served = (Get-FileHash "$env:TEMP\scavium-wallet-main-26.2.7.js" -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($served -ne $jsSha) { throw "JS mismatch" }
+Write-Host "RELEASE: $release; main.dart.js SHA256: $served"
+curl.exe -I https://wallet.testnet.scavium.network/wallet-release.txt
+```
+
+If deploy succeeds, normal tab reload only. In isolated Chrome profile holding restored A without PIN: Verify backup and set PIN; original backup and password, new PIN and confirmation, then normal unlock. Verify A address; load tokens, registrations, managed journal, campaigns. Preserve B and Desktop. Do not send funds or reverify. If registrations fail, return only controlled display diagnosis. Never share backup, credentials, signed URL or PIN.

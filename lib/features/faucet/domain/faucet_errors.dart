@@ -224,3 +224,31 @@ String faucetUserMessage(Object error) {
   }
   return 'The Faucet request failed. Try again manually.';
 }
+
+// Only controlled categories and numeric HTTP statuses. Never raw messages,
+// URLs, queries, proof/challenge values, response bodies or local secrets.
+String ownerRegistrationReadDiagnostic(Object error) {
+  final String reason;
+  if (error is FaucetInvalidResponseError) {
+    reason = switch (error.message) {
+      'Invalid owner registration' => 'invalid registration identity/status',
+      'Invalid owner registration economics' =>
+        'invalid registration economics',
+      'Missing Faucet catalog records' => 'missing registration records',
+      'Invalid Faucet catalog record' => 'invalid registration record shape',
+      _ => 'invalid registration response',
+    };
+  } else if (error is FaucetTimeoutError) {
+    reason = 'timeout';
+  } else if (error is FaucetNetworkError) {
+    reason = 'network failure';
+  } else if (error is FaucetException &&
+      error.statusCode != null &&
+      error.statusCode! >= 100 &&
+      error.statusCode! <= 599) {
+    reason = 'HTTP ${error.statusCode}';
+  } else {
+    reason = 'local context or authentication unavailable';
+  }
+  return 'Owner registration list unavailable ($reason). No resource was changed.';
+}

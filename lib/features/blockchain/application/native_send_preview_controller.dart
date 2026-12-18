@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scavium_wallet/core/errors/app_exception.dart';
 import 'package:scavium_wallet/core/utils/evm_format.dart';
 import 'package:scavium_wallet/features/blockchain/data/scavium_rpc_service.dart';
 import 'package:scavium_wallet/features/blockchain/domain/native_send_preview.dart';
@@ -18,6 +19,7 @@ class NativeSendPreviewController extends AsyncNotifier<NativeSendPreview?> {
   Future<void> buildPreview({
     required String toAddress,
     required String amountText,
+    required BigInt availableBalanceWei,
   }) async {
     state = const AsyncLoading();
 
@@ -30,12 +32,22 @@ class NativeSendPreviewController extends AsyncNotifier<NativeSendPreview?> {
       }
 
       final gasPriceWei = await rpc.getCurrentGasPriceWei();
+      if (gasPriceWei.isNegative) throw const AppException('Invalid gas price');
+      if (amountWei + BigInt.from(21000) * gasPriceWei > availableBalanceWei) {
+        throw const AppException('Saldo insuficiente para monto + comisión');
+      }
       final gasLimit = await rpc.estimateGasForNativeTransfer(
         to: EthereumAddress.fromHex(toAddress),
         value: EtherAmount.inWei(amountWei),
       );
 
+      if (gasLimit <= BigInt.zero) {
+        throw const AppException('Invalid gas estimate');
+      }
       final feeWei = gasLimit * gasPriceWei;
+      if (amountWei + feeWei > availableBalanceWei) {
+        throw const AppException('Saldo insuficiente para monto + comisión');
+      }
       final totalWei = amountWei + feeWei;
 
       return NativeSendPreview(

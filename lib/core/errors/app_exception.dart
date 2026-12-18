@@ -42,3 +42,23 @@ bool _containsSensitiveMaterial(String value) {
 
   return false;
 }
+
+/// RPC responses are untrusted; never echo a node stack trace or raw payload.
+String safeRpcTransferMessage(Object? error, {required bool preview}) {
+  final raw = error.toString().toLowerCase();
+  if (raw.contains('insufficient funds') ||
+      (raw.contains('cannot remove') && raw.contains('balance is only')) ||
+      raw.contains('saldo insuficiente') ||
+      raw.contains('fondos insuficientes')) {
+    return 'Saldo insuficiente para monto + comisión';
+  }
+  if (raw.contains('timeout') || raw.contains('tiempo de espera')) {
+    return 'Tiempo de espera agotado al comunicarse con el nodo RPC.';
+  }
+  return preview
+      ? 'No se pudo estimar la transferencia. Actualizá el saldo e intentá nuevamente.'
+      : 'No se pudo confirmar el envío. Revisá el historial antes de reintentar.';
+}
+
+String nativePreviewErrorMessage(Object? error) =>
+    safeRpcTransferMessage(error, preview: true);

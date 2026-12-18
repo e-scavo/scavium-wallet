@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/core/errors/app_exception.dart';
 import 'package:scavium_wallet/core/security/screenshot_guard.dart';
 import 'package:scavium_wallet/core/utils/evm_address.dart';
 import 'package:scavium_wallet/core/utils/evm_amounts.dart';
@@ -129,14 +130,17 @@ class _SendScreenState extends ConsumerState<SendScreen> {
       nativeSendPreviewControllerProvider.notifier,
     );
 
-    await previewNotifier.buildPreview(toAddress: to, amountText: amountText);
-
-    if (!mounted) return;
+    await previewNotifier.buildPreview(
+      toAddress: to,
+      amountText: amountText,
+      availableBalanceWei: balance,
+    );
+    if (!sameContext()) return;
 
     final previewState = ref.read(nativeSendPreviewControllerProvider);
 
     if (previewState.hasError) {
-      setState(() => _error = previewState.error.toString());
+      setState(() => _error = nativePreviewErrorMessage(previewState.error));
       return;
     }
 
@@ -158,6 +162,7 @@ class _SendScreenState extends ConsumerState<SendScreen> {
       return;
     }
 
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (context) {
@@ -183,7 +188,9 @@ class _SendScreenState extends ConsumerState<SendScreen> {
     final state = ref.read(sendTransactionControllerProvider);
 
     if (state.hasError) {
-      setState(() => _error = state.error.toString());
+      setState(
+        () => _error = safeRpcTransferMessage(state.error, preview: false),
+      );
       return;
     }
 

@@ -11,11 +11,13 @@ import 'package:scavium_wallet/app/theme/tokens/scavo_tokens.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
 import 'package:scavium_wallet/core/security/native_file_dialog_guard.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_backup_controller.dart';
+import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/shared/widgets/feedback/app_snackbar.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
 
 class RestoreBackupScreen extends ConsumerStatefulWidget {
-  const RestoreBackupScreen({super.key});
+  final bool recoverMissingPin;
+  const RestoreBackupScreen({super.key, this.recoverMissingPin = false});
 
   @override
   ConsumerState<RestoreBackupScreen> createState() =>
@@ -24,6 +26,8 @@ class RestoreBackupScreen extends ConsumerStatefulWidget {
 
 class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
   final _passwordController = TextEditingController();
+  final _pinController = TextEditingController();
+  final _confirmPinController = TextEditingController();
 
   bool _loading = false;
   String? _error;
@@ -33,6 +37,8 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
   @override
   void dispose() {
     _passwordController.dispose();
+    _pinController.dispose();
+    _confirmPinController.dispose();
     super.dispose();
   }
 
@@ -100,6 +106,13 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
       return;
     }
 
+    final pin = _pinController.text;
+    final confirmPin = _confirmPinController.text;
+    if (!RegExp(r'^\d{4,32}$').hasMatch(pin) || pin != confirmPin) {
+      setState(() => _error = 'Enter and confirm a new PIN of 4–32 digits.');
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -111,16 +124,34 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
       await controller.restoreEncryptedBackup(
         rawBackup: _rawBackup!,
         password: password,
+        pin: pin,
+        confirmPin: confirmPin,
+        recoverMissingPin: widget.recoverMissingPin,
       );
 
       if (!mounted) return;
 
-      AppSnackbar.showInfo(context, 'Wallet restored successfully');
-
+      _passwordController.clear();
+      _pinController.clear();
+      _confirmPinController.clear();
+      if (widget.recoverMissingPin) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      await ref.read(walletControllerProvider.notifier).refresh();
+      if (!mounted) return;
+      AppSnackbar.showInfo(
+        context,
+        'Wallet restored. Unlock with your new PIN.',
+      );
       context.go(RouteNames.home);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _error = safeBackupRestoreErrorMessage(e);
+        _error =
+            widget.recoverMissingPin
+                ? 'PIN setup failed. Use the original matching backup and password. Existing wallet kept locked.'
+                : safeBackupRestoreErrorMessage(e);
       });
     } finally {
       if (mounted) {
@@ -137,7 +168,11 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
 
     return ScaviumScaffold(
       maxContentWidth: 680,
-      appBar: AppBar(title: const Text('Restore Backup')),
+      appBar: AppBar(
+        title: Text(
+          widget.recoverMissingPin ? 'Set missing local PIN' : 'Restore Backup',
+        ),
+      ),
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -180,6 +215,28 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
             obscureText: true,
             decoration: const InputDecoration(labelText: 'Backup password'),
           ),
+          const SizedBox(height: 16),
+          const Text(
+            'The backup password and local PIN are different. Create a PIN for this device.',
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _pinController,
+            enabled: !_loading,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'New local PIN'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _confirmPinController,
+            enabled: !_loading,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Confirm new local PIN',
+            ),
+          ),
           const SizedBox(height: 20),
           if (_error != null) ...[
             Text(_error!, style: TextStyle(color: colorScheme.error)),
@@ -194,7 +251,11 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                    : const Text('Restore wallet'),
+                    : Text(
+                      widget.recoverMissingPin
+                          ? 'Verify backup and set PIN'
+                          : 'Restore wallet',
+                    ),
           ),
         ],
       ),

@@ -111,13 +111,23 @@ class WalletBackupController {
   Future<void> restoreEncryptedBackup({
     required String rawBackup,
     required String password,
+    required String pin,
+    required String confirmPin,
+    bool recoverMissingPin = false,
   }) async {
+    if (!RegExp(r'^\d{4,32}$').hasMatch(pin) || pin != confirmPin) {
+      throw const FormatException('PIN must contain 4–32 digits and match');
+    }
     final payload = await decodeAndDecryptBackup(
       rawBackup: rawBackup,
       password: password,
     );
 
-    await walletRepository.restoreWalletBackup(payload);
+    await walletRepository.restoreBackupWithLocalPin(
+      payload,
+      pin: pin,
+      recoverMissingPin: recoverMissingPin,
+    );
   }
 
   String buildDefaultBackupFileName({

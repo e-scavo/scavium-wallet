@@ -1,0 +1,172 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.2.7",
+  "base_sha256": "7d82b68787f68e066f56067073d9a587b6c70d5a01a0570c5b8ee1aef3858cc1",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "b6274df28143a4fb8e371b584d6429f4e76adb7db505a2788ea4274eccd64a40",
+      "size": 40057,
+      "normalized_sha256": "b6274df28143a4fb8e371b584d6429f4e76adb7db505a2788ea4274eccd64a40",
+      "normalized_size": 40057
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "c4e182131ecc438120878200b29b11e8bec471aa8ff8a46bdf0f8ead70658059",
+      "size": 29957,
+      "normalized_sha256": "c4e182131ecc438120878200b29b11e8bec471aa8ff8a46bdf0f8ead70658059",
+      "normalized_size": 29957
+    },
+    {
+      "path": ".agent/step10.26.2.7.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "726455d8d1fcad57d4e085fb45d9e0920a63c45151bcffb0e4461405cc667ed2",
+      "size": 1296,
+      "normalized_sha256": "726455d8d1fcad57d4e085fb45d9e0920a63c45151bcffb0e4461405cc667ed2",
+      "normalized_size": 1296
+    },
+    {
+      "path": "deploy/wallet-web/deploy_testnet_26_2_5.sh",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "fe02fbdbccefbcb5d7ca643a69c6589f25a69bbbf2d461a8d5c0bd6920826a98",
+      "size": 6733,
+      "normalized_sha256": "fe02fbdbccefbcb5d7ca643a69c6589f25a69bbbf2d461a8d5c0bd6920826a98",
+      "normalized_size": 6733
+    },
+    {
+      "path": "docs/phase10_impl26_2_7_rc3_recovery.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "cfe029be8aaedce2922ac508499cc3e98ff53b8a906f16efb1c8ecb023d26ac8",
+      "size": 5715,
+      "normalized_sha256": "cfe029be8aaedce2922ac508499cc3e98ff53b8a906f16efb1c8ecb023d26ac8",
+      "normalized_size": 5715
+    },
+    {
+      "path": "lib/core/errors/app_exception.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "66d55193250f0d6fe9e01cbc84d3e46fce07d3431751b30b8fe36c1aa1efb076",
+      "size": 2041,
+      "normalized_sha256": "66d55193250f0d6fe9e01cbc84d3e46fce07d3431751b30b8fe36c1aa1efb076",
+      "normalized_size": 2041
+    },
+    {
+      "path": "lib/features/assets/presentation/send_token_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "37a29424e0c1e255519e580b21d6ae20e8bff120e9b662dc8bb007576eccc89b",
+      "size": 10251,
+      "normalized_sha256": "37a29424e0c1e255519e580b21d6ae20e8bff120e9b662dc8bb007576eccc89b",
+      "normalized_size": 10251
+    },
+    {
+      "path": "lib/features/blockchain/application/native_send_preview_controller.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "aa10358891f35a3c7dddfbf4f75f5ceafb0e269094e12a7db1040f5bcdd5d909",
+      "size": 2291,
+      "normalized_sha256": "aa10358891f35a3c7dddfbf4f75f5ceafb0e269094e12a7db1040f5bcdd5d909",
+      "normalized_size": 2291
+    },
+    {
+      "path": "lib/features/blockchain/presentation/send_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "2891d7d9cc79d81ae25239129bdacc50f370babb1f4d266464130ff360c9c6be",
+      "size": 8939,
+      "normalized_sha256": "2891d7d9cc79d81ae25239129bdacc50f370babb1f4d266464130ff360c9c6be",
+      "normalized_size": 8939
+    },
+    {
+      "path": "lib/features/faucet/domain/faucet_errors.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "d3d74a846d5a148f3ad0b1c8fb543f2ccd348c34dbd843d17d1474fed95cd3fc",
+      "size": 6718,
+      "normalized_sha256": "d3d74a846d5a148f3ad0b1c8fb543f2ccd348c34dbd843d17d1474fed95cd3fc",
+      "normalized_size": 6718
+    },
+    {
+      "path": "lib/features/faucet/presentation/faucet_my_tokens_panel.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "81bd834729a4204819b3223c83896ccda65b4162d23e8494287ca26989b9025d",
+      "size": 30381,
+      "normalized_sha256": "81bd834729a4204819b3223c83896ccda65b4162d23e8494287ca26989b9025d",
+      "normalized_size": 30381
+    },
+    {
+      "path": "lib/features/lock/presentation/lock_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "60f8d95aa6c25dbaa4a014e0933522eff5ae818743017853e9602820fd1b5756",
+      "size": 6190,
+      "normalized_sha256": "60f8d95aa6c25dbaa4a014e0933522eff5ae818743017853e9602820fd1b5756",
+      "normalized_size": 6190
+    },
+    {
+      "path": "lib/features/wallet/application/wallet_backup_controller.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "fa6f9e34fc7202e68decc312873bac53f8070d220b4a6344467815dc0082bc3b",
+      "size": 4636,
+      "normalized_sha256": "fa6f9e34fc7202e68decc312873bac53f8070d220b4a6344467815dc0082bc3b",
+      "normalized_size": 4636
+    },
+    {
+      "path": "lib/features/wallet/data/wallet_repository_impl.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "39afd2a29d55b0f5dc482823ccbddda8a0d78cce4255a1cf3eecca9b742faf1b",
+      "size": 36921,
+      "normalized_sha256": "39afd2a29d55b0f5dc482823ccbddda8a0d78cce4255a1cf3eecca9b742faf1b",
+      "normalized_size": 36921
+    },
+    {
+      "path": "lib/features/wallet/domain/wallet_repository.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "c101892d0268013b597a464d8bffbba49109e87e59219179704b0ed143b0e822",
+      "size": 1657,
+      "normalized_sha256": "c101892d0268013b597a464d8bffbba49109e87e59219179704b0ed143b0e822",
+      "normalized_size": 1657
+    },
+    {
+      "path": "lib/features/wallet/presentation/restore_backup_screen.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "3cf3d64741b2c061c995a95b23ee2af5dc9de00644827d8bbd63f67589edb74a",
+      "size": 8128,
+      "normalized_sha256": "3cf3d64741b2c061c995a95b23ee2af5dc9de00644827d8bbd63f67589edb74a",
+      "normalized_size": 8128
+    },
+    {
+      "path": "test/native_preview_26_2_7_test.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "c7a35478eae741c92d159269bd494caa94175c6f7bbcde1fa1a1a2b3074c2e20",
+      "size": 3225,
+      "normalized_sha256": "c7a35478eae741c92d159269bd494caa94175c6f7bbcde1fa1a1a2b3074c2e20",
+      "normalized_size": 3225
+    },
+    {
+      "path": "test/wallet_restore_pin_26_2_7_test.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "a92bcd7d5cfea081c4dfdec49c5b2ab552afa3a9f8a857330b66e53300eb631d",
+      "size": 10175,
+      "normalized_sha256": "a92bcd7d5cfea081c4dfdec49c5b2ab552afa3a9f8a857330b66e53300eb631d",
+      "normalized_size": 10175
+    }
+  ]
+}

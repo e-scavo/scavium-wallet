@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scavium_wallet/core/config/app_config.dart';
+import 'package:scavium_wallet/core/errors/app_exception.dart';
 import 'package:scavium_wallet/core/security/screenshot_guard.dart';
 import 'package:scavium_wallet/core/utils/evm_address.dart';
 import 'package:scavium_wallet/core/utils/evm_amounts.dart';
@@ -216,7 +217,9 @@ class _SendTokenScreenState extends ConsumerState<SendTokenScreen> {
     if (!mounted) return;
     final state = ref.read(sendTokenControllerProvider);
     if (state.hasError) {
-      setState(() => _error = state.error.toString());
+      setState(
+        () => _error = safeRpcTransferMessage(state.error, preview: false),
+      );
       return;
     }
 

@@ -225,7 +225,7 @@ class WalletRepositoryImpl implements WalletRepository {
 
   @override
   Future<WalletProfile> restoreWalletBackup(WalletBackupPayload payload) async {
-    payload.validate();
+    _validateBackupIdentity(payload);
 
     late final WalletProfile restoredProfile;
 
@@ -817,6 +817,160 @@ class WalletRepositoryImpl implements WalletRepository {
     return secureStorage.read(StorageKeys.walletPrivateKey);
   }
 
+  bool _backupRestoreBusy = false;
+
+  /// A missing PIN is not an authentication grant. Only previously
+  /// unconfigured installations qualify; an inconsistent configured lock
+  /// must remain locked.
+  @override
+  Future<bool> canRecoverMissingPin() async {
+    if (await localStorage.getBool(StorageKeys.lockEnabled)) return false;
+    if (await secureStorage.read(StorageKeys.appPin) != null) return false;
+    return await loadWalletProfile() != null;
+  }
+
+  /// Validate the complete backup identity before writing any wallet data.
+  void _validateBackupIdentity(WalletBackupPayload payload) {
+    payload.validate();
+    final wallet = payload.wallet;
+    final mnemonic = wallet.mnemonic;
+    final root =
+        mnemonic != null
+            ? _credentialsFromMnemonic(mnemonic)
+            : EthPrivateKey.fromHex(_normalizePrivateKey(wallet.privateKey!));
+    if (mnemonic != null &&
+        !bip39.validateMnemonic(_normalizeMnemonic(mnemonic))) {
+      throw const FormatException('Invalid backup identity');
+    }
+    bool matches(EthPrivateKey key, String address) =>
+        key.address.hex.toLowerCase() == address.toLowerCase();
+    if (payload.version == 1) {
+      if (!matches(root, wallet.address)) {
+        throw const FormatException('Invalid backup identity');
+      }
+      return;
+    }
+    final addresses = <String>{};
+    var includesRoot = false;
+    for (final account in payload.accounts) {
+      final key =
+          account.isImportedByPrivateKey
+              ? EthPrivateKey.fromHex(_normalizePrivateKey(account.privateKey!))
+              : mnemonic != null
+              ? _credentialsFromMnemonicAtIndex(mnemonic, account.accountIndex)
+              : throw const FormatException('Invalid derived backup account');
+      if (!matches(key, account.address) ||
+          !addresses.add(account.address.toLowerCase())) {
+        throw const FormatException('Invalid backup account identity');
+      }
+      includesRoot |= matches(root, account.address);
+    }
+    if (!includesRoot ||
+        payload.accounts
+                .singleWhere((a) => a.id == payload.activeAccountId)
+                .address
+                .toLowerCase() !=
+            wallet.address.toLowerCase()) {
+      throw const FormatException('Invalid backup root or active account');
+    }
+  }
+
+  Future<void> _requireMatchingLocalBackup(
+    WalletBackupPayload payload,
+    WalletProfile profile,
+  ) async {
+    final wallet = payload.wallet;
+    final localMnemonic = await readMnemonic();
+    final localKey = await readPrivateKey();
+    if (profile.type.name != wallet.type ||
+        (wallet.mnemonic != null
+            ? localMnemonic == null ||
+                _normalizeMnemonic(localMnemonic) !=
+                    _normalizeMnemonic(wallet.mnemonic!)
+            : localKey == null ||
+                _normalizePrivateKey(localKey).toLowerCase() !=
+                    _normalizePrivateKey(wallet.privateKey!).toLowerCase())) {
+      throw const FormatException('Backup does not match local wallet');
+    }
+    if (payload.version == 1) {
+      if (profile.accounts.length != 1 ||
+          profile.activeAccount.address.toLowerCase() !=
+              wallet.address.toLowerCase()) {
+        throw const FormatException('Backup does not match local wallet');
+      }
+      return;
+    }
+    final localKeys = await readImportedPrivateKeys();
+    if (profile.accounts.length != payload.accounts.length ||
+        profile.activeAccountId != payload.activeAccountId ||
+        profile.defaultAccountId != payload.defaultAccountId) {
+      throw const FormatException('Backup does not match local accounts');
+    }
+    for (final local in profile.accounts) {
+      final matches = payload.accounts.where((a) => a.id == local.id);
+      if (matches.length != 1) {
+        throw const FormatException('Backup account mismatch');
+      }
+      final account = matches.single;
+      if (account.address.toLowerCase() != local.address.toLowerCase() ||
+          account.accountIndex != local.accountIndex ||
+          account.isImportedByPrivateKey != local.isImportedByPrivateKey) {
+        throw const FormatException('Backup account mismatch');
+      }
+      if (local.isImportedByPrivateKey) {
+        final key = localKeys[local.id] ?? localKey;
+        if (key == null ||
+            _normalizePrivateKey(key).toLowerCase() !=
+                _normalizePrivateKey(account.privateKey!).toLowerCase()) {
+          throw const FormatException('Backup account mismatch');
+        }
+      }
+    }
+  }
+
+  @override
+  Future<void> restoreBackupWithLocalPin(
+    WalletBackupPayload payload, {
+    required String pin,
+    required bool recoverMissingPin,
+  }) async {
+    if (_backupRestoreBusy) {
+      throw StateError('Backup restore already in progress');
+    }
+    _backupRestoreBusy = true;
+    try {
+      if (!RegExp(r'^\d{4,32}$').hasMatch(pin)) {
+        throw const FormatException('Invalid local PIN');
+      }
+      _validateBackupIdentity(payload);
+      if (await localStorage.getBool(StorageKeys.lockEnabled) ||
+          await secureStorage.read(StorageKeys.appPin) != null) {
+        throw StateError('Existing PIN must not be replaced');
+      }
+      final existing = await loadWalletProfile();
+      if (recoverMissingPin) {
+        if (existing == null) throw StateError('No restored wallet');
+        await _requireMatchingLocalBackup(payload, existing);
+      } else {
+        if (existing != null) throw StateError('Wallet already exists');
+        await restoreWalletBackup(payload);
+        final restored = await loadWalletProfile();
+        if (restored == null) throw StateError('Restore verification failed');
+        await _requireMatchingLocalBackup(payload, restored);
+      }
+      // Never replace a PIN that appeared while decrypting/verifying.
+      if (await localStorage.getBool(StorageKeys.lockEnabled) ||
+          await secureStorage.read(StorageKeys.appPin) != null) {
+        throw StateError('Existing PIN must not be replaced');
+      }
+      await enableBiometric(false);
+      await savePin(pin);
+      if (!await validatePin(pin)) throw StateError('PIN verification failed');
+    } finally {
+      _backupRestoreBusy = false;
+    }
+  }
+
   @override
   Future<void> savePin(String pin) async {
     await secureStorage.writeAndVerify(StorageKeys.appPin, pin);
@@ -831,7 +985,7 @@ class WalletRepositoryImpl implements WalletRepository {
   @override
   Future<bool> validatePin(String pin) async {
     final currentPin = await secureStorage.read(StorageKeys.appPin);
-    return currentPin == pin;
+    return currentPin != null && currentPin.isNotEmpty && currentPin == pin;
   }
 
   @override
