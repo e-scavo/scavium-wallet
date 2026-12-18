@@ -62,6 +62,9 @@ class WalletRepositoryImpl implements WalletRepository {
     required String mnemonic,
     required String accountName,
   }) async {
+    if (await loadWalletProfile() != null) {
+      throw StateError('Wallet already exists');
+    }
     final normalized = _normalizeMnemonic(mnemonic);
 
     if (!bip39.validateMnemonic(normalized)) {
@@ -142,6 +145,9 @@ class WalletRepositoryImpl implements WalletRepository {
     required String privateKey,
     required String accountName,
   }) async {
+    if (await loadWalletProfile() != null) {
+      throw StateError('Wallet already exists');
+    }
     final normalized = _normalizePrivateKey(privateKey);
 
     if (!_isValidPrivateKey(normalized)) {
@@ -319,6 +325,23 @@ class WalletRepositoryImpl implements WalletRepository {
           accountName != null) {
         // Missing encrypted data is not permission to enter onboarding.
         throw const WalletStorageUnavailableException();
+      }
+      if (await localStorage.getBool(StorageKeys.lockEnabled)) {
+        throw const WalletStorageUnavailableException();
+      }
+      for (final key in [
+        StorageKeys.appPin,
+        StorageKeys.walletMnemonic,
+        StorageKeys.walletPrivateKey,
+        StorageKeys.walletAccountsJson,
+        StorageKeys.walletStorageVersion,
+        StorageKeys.walletActiveAccountId,
+        StorageKeys.walletDefaultAccountId,
+        StorageKeys.walletImportedPrivateKeysJson,
+      ]) {
+        if (await secureStorage.read(key) != null) {
+          throw const WalletStorageUnavailableException();
+        }
       }
       return null; // Only a genuinely empty installation is new.
     }
@@ -962,6 +985,12 @@ class WalletRepositoryImpl implements WalletRepository {
       if (await localStorage.getBool(StorageKeys.lockEnabled) ||
           await secureStorage.read(StorageKeys.appPin) != null) {
         throw StateError('Existing PIN must not be replaced');
+      }
+      // Restore/recovery is not onboarding; both markers must be durable.
+      await _setWalletCreated(true);
+      await localStorage.setBool(StorageKeys.onboardingCompleted, true);
+      if (!await localStorage.getBool(StorageKeys.onboardingCompleted)) {
+        throw const WalletStorageUnavailableException();
       }
       await enableBiometric(false);
       await savePin(pin);

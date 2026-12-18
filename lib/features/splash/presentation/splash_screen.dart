@@ -2,22 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:scavium_wallet/app/router/route_names.dart';
-import 'package:scavium_wallet/core/constants/storage_keys.dart';
-import 'package:scavium_wallet/core/services/local_storage_service.dart';
-import 'package:scavium_wallet/core/services/secure_storage_service.dart';
-import 'package:scavium_wallet/features/wallet/data/wallet_repository_impl.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scavium_wallet/app/router/wallet_route_guard.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_logo.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   bool _storageUnavailable = false;
   bool _checking = false;
 
@@ -34,33 +32,19 @@ class _SplashScreenState extends State<SplashScreen> {
       _storageUnavailable = false;
     });
     try {
-      final storage = LocalStorageService();
-      final onboardingCompleted = await storage.getBool(
-        StorageKeys.onboardingCompleted,
-      );
-      final repo = WalletRepositoryImpl(
-        secureStorage: SecureStorageService(),
-        localStorage: storage,
-      );
-      final profile = await repo.loadWalletProfile();
-      if (profile != null &&
-          !(await storage.getBool(StorageKeys.walletCreated))) {
-        // A verified profile wins over a lost non-sensitive preference flag.
-        await storage.setBool(StorageKeys.walletCreated, true);
-      }
+      final destination =
+          await ref.read(walletRouteGuardProvider).startupDestination();
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       if (!mounted) return;
-      if (!onboardingCompleted) {
-        context.go(RouteNames.onboarding);
-      } else if (profile == null) {
-        context.go(RouteNames.walletEntry);
-      } else {
-        context.go(RouteNames.home);
-      }
+      ref.read(appLockStateControllerProvider.notifier).lock();
+      context.go(destination);
     } catch (_) {
       // Fail closed on transient DPAPI errors or inconsistent wallet records.
       // Never display the create-wallet route on an unverified storage read.
-      if (mounted) setState(() => _storageUnavailable = true);
+      if (mounted) {
+        ref.read(appLockStateControllerProvider.notifier).lock();
+        setState(() => _storageUnavailable = true);
+      }
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -85,9 +69,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 const SizedBox(height: 12),
                 const Text(
                   'Your saved wallet could not be verified. Do not reset or '
-                  'create a new wallet here. Preserve your Windows application '
-                  'data and recovery phrase or encrypted backup. '
-                  'Restart under the original Windows user account if needed.',
+                  'create a new wallet here. Preserve this browser profile or device '
+                  'data and your recovery phrase or encrypted backup. '
+                  'Try again from the original profile or device.',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),

@@ -1,0 +1,6 @@
+# Phase 10 impl26.2.8
+Base: complete operator applied Wallet 26.2.7 ZIP, SHA256 5753a2f3a7175e5f4822ab4fec78c1bb1f89923b392df4c9fd0f1749b0d21e3b. Faucet 6574, contract 6572 r2 unchanged.
+- Verify profile using the same injected repository and storage in routing, splash and authentication; verified profile wins over stale flags. Treat orphaned recovery information or configured lock as unavailable, not empty. Reject setup over existing wallet at repository write boundary.
+- After valid local PIN or biometric, require verified profile and refreshed account before unlocking. Lifecycle lock during async authentication invalidates the response. Recovery is not automatic unlock.
+- Use real GoRouter redirect and refresh notifier, real Splash/Lock/Restore widgets with inert Home and offline data; actual encrypted backup with mocked file picker; verify stale flags, recovery, lock, wrong/correct PIN, reload, distinct A/B, and corrupt storage. No live network or secret data.
+- Keep existing deployment workflow and script path. See final consolidated block in .agent/commands.md. Do not clear browser data, create another wallet over A, or repeat transfers/claims. A's already configured PIN must be used after normal reload. Owner registration read remains pending live diagnostic.

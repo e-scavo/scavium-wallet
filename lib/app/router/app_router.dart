@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scavium_wallet/app/router/wallet_route_guard.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
-import 'package:scavium_wallet/app/router/lock_return_destination.dart';
 import 'package:scavium_wallet/app/shell/app_shell.dart';
-import 'package:scavium_wallet/core/constants/storage_keys.dart';
-import 'package:scavium_wallet/core/services/local_storage_service.dart';
 import 'package:scavium_wallet/features/assets/domain/asset_item.dart';
 import 'package:scavium_wallet/features/assets/domain/token_info.dart';
 import 'package:scavium_wallet/features/assets/domain/tx_history_entry.dart';
@@ -142,47 +140,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const RpcDiagnosticsScreen(),
       ),
     ],
-    redirect: (context, state) async {
-      final storage = LocalStorageService();
-      final onboardingCompleted = await storage.getBool(
-        StorageKeys.onboardingCompleted,
-      );
-      final walletCreated = await storage.getBool(StorageKeys.walletCreated);
-      final current = state.matchedLocation;
-
-      final isLocked = ref.read(appLockStateControllerProvider);
-
-      final isPublicRoute =
-          current == RouteNames.splash ||
-          current == RouteNames.onboarding ||
-          current == RouteNames.welcome ||
-          current == RouteNames.walletEntry ||
-          current == RouteNames.createWallet ||
-          current == RouteNames.importWallet ||
-          current == RouteNames.backupMnemonic ||
-          current == RouteNames.confirmMnemonic;
-
-      if (!onboardingCompleted && !isPublicRoute) {
-        return RouteNames.onboarding;
-      }
-
-      if (onboardingCompleted && !walletCreated && current == RouteNames.home) {
-        return RouteNames.walletEntry;
-      }
-
-      if (walletCreated &&
-          isLocked &&
-          current != RouteNames.lock &&
-          current != RouteNames.splash) {
-        ref.read(lockReturnDestinationProvider).remember(current);
-        return RouteNames.lock;
-      }
-
-      if (walletCreated && !isLocked && current == RouteNames.lock) {
-        return ref.read(lockReturnDestinationProvider).take();
-      }
-
-      return null;
-    },
+    redirect:
+        (context, state) =>
+            ref.read(walletRouteGuardProvider).redirect(state.matchedLocation),
   );
 });

@@ -11,6 +11,7 @@ import 'package:scavium_wallet/app/theme/tokens/scavo_tokens.dart';
 import 'package:scavium_wallet/app/router/route_names.dart';
 import 'package:scavium_wallet/core/security/native_file_dialog_guard.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_backup_controller.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
 import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/shared/widgets/feedback/app_snackbar.dart';
 import 'package:scavium_wallet/shared/widgets/scavium_scaffold.dart';
@@ -138,6 +139,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
         Navigator.of(context).pop(true);
         return;
       }
+      ref.read(appLockStateControllerProvider.notifier).lock();
       await ref.read(walletControllerProvider.notifier).refresh();
       if (!mounted) return;
       AppSnackbar.showInfo(

@@ -73,43 +73,58 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _unlock() async {
-    if (_unlocking || _missingPin || _recovering) return;
+    if (_unlocking || _bioLoading || _missingPin || _recovering) return;
     setState(() {
       _error = null;
       _unlocking = true;
     });
+    final lock = ref.read(appLockStateControllerProvider.notifier);
+    final revision = lock.lockRevision;
     bool ok = false;
+    bool storageError = false;
     try {
       ok = await ref
           .read(lockControllerProvider.notifier)
           .validatePin(_controller.text);
     } catch (_) {
       // Fail closed on storage errors.
+      storageError = true;
     } finally {
       if (mounted) setState(() => _unlocking = false);
     }
 
     if (!mounted) return;
 
+    if (ok && lock.lockRevision != revision) return;
     if (ok) {
-      ref.read(appLockStateControllerProvider.notifier).unlock();
+      lock.unlock();
       // GoRouter's lock redirect restores only an allowlisted safe route.
       // Never resume an in-progress signing or deployment confirmation.
     } else {
       setState(() {
-        _error = 'PIN inválido';
+        _error =
+            storageError
+                ? 'Wallet storage unavailable. Keep your backup and try again.'
+                : 'PIN inválido';
       });
     }
   }
 
   Future<void> _unlockBiometric() async {
+    if (_unlocking || _bioLoading || _missingPin || _recovering) return;
     setState(() {
       _error = null;
       _bioLoading = true;
     });
 
-    final ok =
-        await ref.read(lockControllerProvider.notifier).tryBiometricUnlock();
+    final lock = ref.read(appLockStateControllerProvider.notifier);
+    final revision = lock.lockRevision;
+    bool ok = false;
+    try {
+      ok = await ref.read(lockControllerProvider.notifier).tryBiometricUnlock();
+    } catch (_) {
+      // Never unlock on an unavailable profile.
+    }
 
     if (!mounted) return;
 
@@ -117,8 +132,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       _bioLoading = false;
     });
 
+    if (ok && lock.lockRevision != revision) return;
     if (ok) {
-      ref.read(appLockStateControllerProvider.notifier).unlock();
+      lock.unlock();
       // GoRouter's lock redirect restores only an allowlisted safe route.
       // Never resume an in-progress signing or deployment confirmation.
     } else {

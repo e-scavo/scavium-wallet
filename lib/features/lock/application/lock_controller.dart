@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scavium_wallet/app/router/wallet_route_guard.dart';
+import 'package:scavium_wallet/core/services/wallet_storage_exception.dart';
+import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
 import 'package:scavium_wallet/core/services/biometric_auth_service.dart';
 import 'package:scavium_wallet/core/providers/service_providers.dart';
 import 'package:scavium_wallet/features/wallet/data/wallet_repository_impl.dart';
@@ -17,7 +20,19 @@ class LockController extends AsyncNotifier<bool> {
 
   Future<bool> validatePin(String pin) async {
     final repo = ref.read(walletRepositoryProvider);
-    return repo.validatePin(pin);
+    if (!await repo.validatePin(pin)) return false;
+    await _verifyUnlockedProfile();
+    return true;
+  }
+
+  Future<void> _verifyUnlockedProfile() async {
+    if (await ref.read(walletRouteGuardProvider).verifyProfile() == null) {
+      throw const WalletStorageUnavailableException();
+    }
+    await ref.read(walletControllerProvider.notifier).refresh();
+    if (ref.read(walletControllerProvider).requireValue == null) {
+      throw const WalletStorageUnavailableException();
+    }
   }
 
   Future<bool> tryBiometricUnlock() async {
@@ -27,6 +42,8 @@ class LockController extends AsyncNotifier<bool> {
     if (!enabled) return false;
 
     final bio = ref.read(biometricAuthProvider);
-    return bio.authenticate();
+    if (!await bio.authenticate()) return false;
+    await _verifyUnlockedProfile();
+    return true;
   }
 }
