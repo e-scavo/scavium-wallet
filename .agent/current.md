@@ -316,3 +316,7 @@ Base 26.2.9 SHA256 921c16fc7fe178616a312d2900ba36aa97d1f88c7f84e333cb71d8c589699
 ## Phase 10 impl26.3.1 — RC4 acceptance checkpoint
 
 Complete operator 26.3 ZIP SHA256 4e2c010bd2de224079561f430f1d2b0805b1472b9ba1f27421d94eb32ee07c12. Real Web deploy/JS hashes verified by operator, Desktop copy and MAX review, Web A journal and catalog evidenced. Integral VM regression 486 PASS (1 Web-only skip), analysis clean. No app code or deployed artifact changes. Read-only dual RPC verifier for controlled TESTNET transfer pair. Remaining: Web B boundary, actual receipts, browser-only skip and Linux/Android runtime, formal RC4 acceptance. iOS deferred. See docs/phase10_impl26_3_1_rc4_acceptance.md.
+
+## Phase 10 impl26.3.2 — RC4 acceptance consolidation
+
+Authoritative 26.3.1 ZIP SHA256 5edc2bedac58820ab3c4400a481e14bc552f8f77654d16e676eb68c47523ad53; 6/6 exact, 12 receipt verifier mock tests PASS, fixtures PASS. Web operator confirms native/ERC20 MAX, exact gas/fee, full-balance rejection and real sends; Linux full runtime operator PASS, screenshots show onboarding/unlock/Home/Send. Actual receipt verifier transcript remains missing. Android release/device smoke and targeted Chrome test remain pending; iOS deferred. Documentation-only cut; no Web/Linux redeployment or repeat transfers. See docs/phase10_impl26_3_2_rc4_acceptance.md.

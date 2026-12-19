@@ -767,3 +767,41 @@ Android release build (existing configured SDK and controlled signing credential
 fvm flutter build apk --release --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
 ```
 Do not distribute unsigned artifacts or disclose signing files. Install/run complete Linux bundle and APK on appropriate real platforms; see acceptance matrix. No transactions on additional platforms required in this pass.
+
+## Phase 10 impl26.3.2 — remaining RC4 acceptance; no redeploy or new sends
+
+Apply incremental over complete 26.3.1. From repo root (Windows PowerShell):
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_3_2_delivery_manifest.json
+if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+```
+If already run, return the existing receipt verifier output. Otherwise retrieve the two existing Testnet hashes from Activity/Explorer (do not repeat transfers):
+```powershell
+& {
+  $nativeHash = Read-Host "Existing Desktop A to B SCV transaction hash"
+  $tokenHash = Read-Host "Existing Web B to A SCTEST1 transaction hash"
+  python tool/verify_rc4_transfers_26_3_1.py --native $nativeHash --erc20 $tokenHash
+  if ($LASTEXITCODE -ne 0) { throw "Receipt verification not PASS: do not resend" }
+}
+```
+If actual amounts or directions differ from the prescribed pair report existing details without sending more. Send only public hashes/output, never credentials.
+
+Chrome targeted test (Linux or Windows with full pinned SDK and Chrome):
+```bash
+fvm flutter test --no-pub --platform chrome --reporter expanded test/web_acceptance_26_2_test.dart
+```
+No need to rerun VM suite or build/deploy Web, or redo Linux runtime merely for screenshots.
+
+Android (use existing configured SDK and controlled release signing):
+```powershell
+& {
+  fvm flutter doctor -v
+  if ($LASTEXITCODE -ne 0) { throw "Doctor failed" }
+  fvm flutter build apk --release --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+  if ($LASTEXITCODE -ne 0) { throw "APK build failed" }
+  Get-FileHash build/app/outputs/flutter-apk/app-release.apk -Algorithm SHA256
+  adb devices
+  if ($LASTEXITCODE -ne 0) { throw "ADB unavailable" }
+}
+```
+Doctor output may report missing optional platforms; Android SDK/toolchain must be ready before attempting build. Existing Linux doctor reports missing SDK 36 and licenses. On the controlled Android device install/update using the same signing identity; stop if signature mismatch, do not uninstall or erase data. Check launch, existing wallet unlock or new dedicated test profile, correct chain, Home/Assets, MAX review/cancel if funded, local journal and lock/reopen. No additional transfer/claim/owner mutation. Return build output and operator PASS/FAIL/BLOCKED (no sensitive details, no screenshots required). Report if Android needs explicit deferral rather than weakening storage/signing. iOS deferred.

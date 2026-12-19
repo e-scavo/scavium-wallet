@@ -1,0 +1,46 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.3.2",
+  "base_sha256": "5edc2bedac58820ab3c4400a481e14bc552f8f77654d16e676eb68c47523ad53",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24a4e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "bb0a5d4585cde00df4712554ce1e1cf64acb5032f6c75c6d33835cfa27a69dad",
+      "size": 55766,
+      "normalized_sha256": "b484402b04e42aa3092a95d87459f272217791b441bed91205ce3f2e6f981a21",
+      "normalized_size": 54959
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "3cdfb845757843a8a55cea40b11d6a8bf44cd0daf43fd46c86629e6111f79925",
+      "size": 33886,
+      "normalized_sha256": "7ec1a91782ca374085555322de8e9fe231322350535846e018e53c4043acb338",
+      "normalized_size": 33564
+    },
+    {
+      "path": ".agent/step10.26.3.2.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "4ea1f8bda44775c889be2976c8daf69c1371eef3f92f7de05ffc8b7223869b46",
+      "size": 609,
+      "normalized_sha256": "4ea1f8bda44775c889be2976c8daf69c1371eef3f92f7de05ffc8b7223869b46",
+      "normalized_size": 609
+    },
+    {
+      "path": "docs/phase10_impl26_3_2_rc4_acceptance.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "03050cc5fd673cffcc5c8148e8d4e27fd80bd946dbfcfc916fbc93b0bd79327a",
+      "size": 5168,
+      "normalized_sha256": "03050cc5fd673cffcc5c8148e8d4e27fd80bd946dbfcfc916fbc93b0bd79327a",
+      "normalized_size": 5168
+    }
+  ]
+}
