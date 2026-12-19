@@ -44,7 +44,18 @@ def expected(version):
     return result
 
 
-def read_report(path, version, platform, label):
+def report_projection(version, platform, label, binary):
+    return {'tool': 'scavium_wallet_build', 'platform': platform,
+            'version': {'name': version.split('+')[0], 'build_number': int(version.split('+')[1]), 'full': version},
+            'artifact': label, 'build_report_status': 'complete',
+            'size_bytes': binary.stat().st_size, 'sha256': sha(binary)}
+
+
+def binary_name(names, platform):
+    return next(n for n, spec in names.items() if spec[1] == platform and not spec[2])
+
+
+def read_report(path, version, platform, label, binary):
     data = json.loads(path.read_text(encoding='utf-8'))
     number = int(version.split('+')[1])
     require(isinstance(data, dict) and data.get('tool') == 'scavium_wallet_build'
@@ -58,8 +69,12 @@ def read_report(path, version, platform, label):
     require(len(published) == 1 and published[0].get('label') == label,
             'Build report published artifact mismatch')
     # Publish only a fixed sanitized projection, never arbitrary report fields/paths.
-    return {'tool': 'scavium_wallet_build', 'platform': platform,
-            'version': data['version'], 'artifact': label, 'build_report_status': 'complete'}
+    projection = report_projection(version, platform, label, binary)
+    require(type(published[0].get('size_bytes')) is int and
+            published[0]['size_bytes'] == projection['size_bytes'] and
+            published[0].get('sha256') == projection['sha256'],
+            'Build report digest or size mismatch')
+    return projection
 
 
 def write_json(path, data):
@@ -68,7 +83,7 @@ def write_json(path, data):
 
 def manifest_for(version, entries):
     return {'name': 'SCAVIUM Wallet', 'version': version,
-            'draft': True, 'network_scope': 'TESTNET', 'schema': 1,
+            'draft': True, 'network_scope': 'TESTNET', 'schema': 2,
             'published_platforms': list(SPECS),
             'local_supported_only_platforms': ['web', 'windows', 'linux'],
             'checksum_file': SUMS, 'assets': entries,
@@ -93,7 +108,7 @@ def assemble(source, output, version):
             src = source / directory / name
             require(regular(src), 'Missing, empty or unsafe input artifact')
             if report:
-                write_json(stage / name, read_report(src, version, platform, label))
+                write_json(stage / name, read_report(src, version, platform, label, stage / binary_name(names, platform)))
             else:
                 shutil.copyfile(src, stage / name)
         entries = [{'name': n, 'size': (stage / n).stat().st_size, 'sha256': sha(stage / n)}
@@ -121,9 +136,8 @@ def verify(directory, version):
     for name, (_, platform, report, label) in names.items():
         if report:
             data = json.loads((directory / name).read_text(encoding='utf-8'))
-            require(data == {'tool': 'scavium_wallet_build', 'platform': platform,
-                             'version': {'name': version.split('+')[0], 'build_number': int(version.split('+')[1]), 'full': version},
-                             'artifact': label, 'build_report_status': 'complete'}, 'Sanitized report mismatch')
+            require(data == report_projection(version, platform, label, directory / binary_name(names, platform)),
+                    'Sanitized report mismatch')
 
 
 def main():

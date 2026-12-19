@@ -613,3 +613,7 @@ This is not a new release publication feature. It is an identity/version consist
 ## Phase 10 impl26.4 release readiness (TESTNET)
 
 See [current acceptance and distribution scope](phase10_impl26_4_release_readiness.md). RC4 formally closed with explicit exceptions. GitHub candidate workflow now pins the accepted Flutter SDK and produces a flat verified manifest/checksum set before a tag-triggered draft; manual branch dispatch only retains build artifacts. MSIX signing overrides are private CLI arguments, not persisted in pubspec by the build tool. Use trusted signing environments; verify actual signature/trust independently. Linux existing release bundles can be packaged with the new local tool. No version/tag/public release, Mainnet or store submission authorized by 26.4.
+
+### Phase 10 impl26.4.1 — candidate report digest binding
+
+The flat candidate manifest is schema 2: APK/AAB/MSIX build reports contain the actual file's SHA256 and length before staging; assembly and verification require the staged file to match. The existing 26.4 GitHub workflow is unchanged. Old schema 1 candidates are historical and not accepted by the new verifier. Byte consistency is not signer authenticity. See docs/phase10_impl26_4_1_candidate_acceptance.md for the remaining operator acceptance acta and scope.

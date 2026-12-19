@@ -21,12 +21,15 @@ class ReleaseAssetsTest(unittest.TestCase):
         for name, (directory, platform, report, label) in self.names.items():
             path = self.input / directory / name
             if report:
+                binary = next(n for n, spec in self.names.items() if spec[1] == platform and not spec[2])
+                payload = b'fake artifact ' + binary.encode()
                 path.write_text(json.dumps({
                     'tool': 'scavium_wallet_build', 'platform': platform,
                     'version': {'name': '0.2.3', 'build_number': 2, 'full': VERSION},
                     'missing_artifacts': [], 'artifacts': [
                         {'label': label, 'exists': True, 'release_published': True,
-                         'path': 'private/path'}], 'untrusted_extra': 'synthetic secret'
+                         'path': 'private/path', 'size_bytes': len(payload),
+                         'sha256': hashlib.sha256(payload).hexdigest()}], 'untrusted_extra': 'synthetic secret'
                 }))
             else:
                 path.write_bytes(b'fake artifact ' + name.encode())
@@ -47,6 +50,30 @@ class ReleaseAssetsTest(unittest.TestCase):
         for path in self.output.glob('*report.json'):
             self.assertNotIn('synthetic secret', path.read_text())
             self.assertNotIn('private/path', path.read_text())
+
+    def test_reject_stale_binary_same_size(self):
+        path = next((self.input / 'android').glob('*.apk'))
+        data = path.read_bytes()
+        path.write_bytes(b'X' + data[1:])
+        with self.assertRaises(ValueError):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_reject_old_report_without_digest(self):
+        path = next((self.input / 'android').glob('*report.json'))
+        data = json.loads(path.read_text())
+        del data['artifacts'][0]['sha256']
+        path.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            self.build()
+
+    def test_reject_wrong_report_size(self):
+        path = next((self.input / 'android').glob('*report.json'))
+        data = json.loads(path.read_text())
+        data['artifacts'][0]['size_bytes'] += 1
+        path.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            self.build()
 
     def test_reject_wrong_version(self):
         with self.assertRaises(ValueError):
@@ -96,6 +123,23 @@ class ReleaseAssetsTest(unittest.TestCase):
     def test_reject_tampered_binary(self):
         self.build()
         next(self.output.glob('*.apk')).write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            verify(self.output, VERSION)
+
+    def test_reject_rehashed_outer_manifest_with_stale_report(self):
+        self.build()
+        path = next(self.output.glob('*.apk'))
+        path.write_bytes(b'changed')
+        manifest_path = self.output / MANIFEST
+        manifest = json.loads(manifest_path.read_text())
+        for entry in manifest['assets']:
+            if entry['name'] == path.name:
+                entry['size'] = path.stat().st_size
+                entry['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        manifest_path.write_text(json.dumps(manifest))
+        (self.output / SUMS).write_text(''.join(
+            f'{hashlib.sha256((self.output / n).read_bytes()).hexdigest()}  {n}\n'
+            for n in sorted([*self.names, MANIFEST])))
         with self.assertRaises(ValueError):
             verify(self.output, VERSION)
 

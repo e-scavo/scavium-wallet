@@ -1,0 +1,109 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.4.1",
+  "base_sha256": "759343770e7fe5d4f3831bf8c3891bab969311d1bac1dfb745bea5faec49a048",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "a336126c6c96fff3beb96aa088097492f92341e935e07bbb96a266d62545c017",
+      "size": 59640,
+      "normalized_sha256": "a336126c6c96fff3beb96aa088097492f92341e935e07bbb96a266d62545c017",
+      "normalized_size": 59640
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "e2bcd23f81ac6e827a4124a88756abe3be707bc358a3f26e5884d702ce6b1a18",
+      "size": 35754,
+      "normalized_sha256": "e2bcd23f81ac6e827a4124a88756abe3be707bc358a3f26e5884d702ce6b1a18",
+      "normalized_size": 35754
+    },
+    {
+      "path": ".agent/step10.26.4.1.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "000738191083137c4519947b2bec9b68d22a2d24c4f3a5e359f7abac6e56256a",
+      "size": 552,
+      "normalized_sha256": "000738191083137c4519947b2bec9b68d22a2d24c4f3a5e359f7abac6e56256a",
+      "normalized_size": 552
+    },
+    {
+      "path": "docs/phase10_impl26_4_1_candidate_acceptance.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "a3d8bac5611041e72c3c48a7d477a30c0cac31751e3fb4404f235f5e73b03a59",
+      "size": 5579,
+      "normalized_sha256": "a3d8bac5611041e72c3c48a7d477a30c0cac31751e3fb4404f235f5e73b03a59",
+      "normalized_size": 5579
+    },
+    {
+      "path": "docs/release.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "172bdaae0472d245dea2a9f1b5193dfd0de841bdf10388ea2205cd59c4ecad5c",
+      "size": 24566,
+      "normalized_sha256": "09354cb439c8a471176dc03de6fe3f18981f49ca45850ed8c1d8ed51896e6886",
+      "normalized_size": 23951
+    },
+    {
+      "path": "test/build_tool_version_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "b1026ac89c081b940766ef9fb75a3e2af2e34de14e0615ff93eb2870899c0a10",
+      "size": 5483,
+      "normalized_sha256": "46f4958dd720c65f1d6d851d45d52e6b7cd5e625c76c44e88a5c4b3485a5860d",
+      "normalized_size": 5304
+    },
+    {
+      "path": "tool/build.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "ab1032275603ee78e5e792fe184e801443b0c6c4ae2b4b50bca3efa9ba6cd6ce",
+      "size": 26185,
+      "normalized_sha256": "ab1032275603ee78e5e792fe184e801443b0c6c4ae2b4b50bca3efa9ba6cd6ce",
+      "normalized_size": 26185
+    },
+    {
+      "path": "tool/release_assets_26_4.py",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "87925b2f4de97d08a6b1bb3a5bcd172bf029b5789d66ceabdb4133a0a3750e7f",
+      "size": 7837,
+      "normalized_sha256": "87925b2f4de97d08a6b1bb3a5bcd172bf029b5789d66ceabdb4133a0a3750e7f",
+      "normalized_size": 7837
+    },
+    {
+      "path": "tool/test_release_assets_26_4.py",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "1e027a953d4db43b6cf7473e37b1c265a08050b602fc57989984882659779841",
+      "size": 6850,
+      "normalized_sha256": "1e027a953d4db43b6cf7473e37b1c265a08050b602fc57989984882659779841",
+      "normalized_size": 6850
+    },
+    {
+      "path": "tool/test_build_private_26_4.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "4d62846e196e56f8b7199c8a7c6acba61476504330c94652ffa778ca31cdeccd",
+      "size": 1343,
+      "normalized_sha256": "4d62846e196e56f8b7199c8a7c6acba61476504330c94652ffa778ca31cdeccd",
+      "normalized_size": 1343
+    },
+    {
+      "path": "tool/test_artifact_binding_26_4_1.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "9e6501449cd129c93cab3d0a8f1af26eeb780b4d672899436dc8e9987a776d23",
+      "size": 1917,
+      "normalized_sha256": "9e6501449cd129c93cab3d0a8f1af26eeb780b4d672899436dc8e9987a776d23",
+      "normalized_size": 1917
+    }
+  ]
+}

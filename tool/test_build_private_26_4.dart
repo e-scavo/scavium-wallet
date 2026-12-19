@@ -1,4 +1,4 @@
-/// Standalone Dart test, no Flutter/plugin/network or real signing required.
+// Standalone Dart test, no Flutter/plugin/network or real signing required.
 import 'dart:io';
 import 'build.dart' as build;
 
@@ -38,6 +38,6 @@ Future<void> main(List<String> args) async {
     if (!output.contains('synthetic signer')) {
       throw StateError('Missing safe diagnostic');
     }
-    print('PASS: private command $mode, no sensitive child output');
+    stdout.writeln('PASS: private command $mode, no sensitive child output');
   }
 }

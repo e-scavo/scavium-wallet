@@ -843,3 +843,26 @@ python3 tool/package_linux_26_4.py --bundle build/linux/x64/release/bundle --out
 sha256sum /tmp/scavium-wallet-0.2.3+2-linux-x64.tar.gz
 ```
 Do not overwrite existing artifact; choose another path if it exists. Extract and smoke only when convenient; keep existing secure storage. No requirement to rebuild if accepted bundle already exists. For Android/MSIX candidate acceptance, use existing signing credentials and manual GitHub workflow branch dispatch only after operator agrees; no tag/public release, no store publication. The workflow retains verified flat candidate artifact set; verify downloaded files with python tool/release_assets_26_4.py verify --directory <directory> --version 0.2.3+2, and independently verify actual signatures. No mandatory fresh Web deploy or RC4 transfer/test repetition.
+
+## Phase 10 impl26.4.1 — repair and candidate acceptance
+
+Apply 26.4.1 over the complete operator 26.4 ZIP. Validate the NEW manifest only; historical 26.4 remains immutable. Do not autoformat before manifest check. PowerShell:
+```powershell
+& {
+  python tool/verify_delivery_manifest.py docs/phase10_impl26_4_1_delivery_manifest.json
+  if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+  python tool/test_release_assets_26_4.py
+  if ($LASTEXITCODE -ne 0) { throw "Release tests failed" }
+  python tool/test_package_linux_26_4.py
+  if ($LASTEXITCODE -ne 0) { throw "Linux packaging tests failed" }
+  fvm dart tool/test_build_private_26_4.dart
+  if ($LASTEXITCODE -ne 0) { throw "Private command tests failed" }
+  fvm dart tool/test_artifact_binding_26_4_1.dart
+  if ($LASTEXITCODE -ne 0) { throw "Artifact binding tests failed" }
+  fvm flutter analyze --no-pub
+  if ($LASTEXITCODE -ne 0) { throw "Analyze failed" }
+  fvm flutter test --no-pub --reporter expanded test/build_tool_version_test.dart
+  if ($LASTEXITCODE -ne 0) { throw "Focused tests failed" }
+}
+```
+Only after local PASS and operator authorization, run existing GitHub Release workflow via manual dispatch from the intended branch, not a tag. Save the verified candidate artifact directory and verify using `python tool/release_assets_26_4.py verify --directory <directory> --version 0.2.3+2`. Old schema 1 reports are insufficient and must not be rehashed to masquerade as schema 2. Verify platform signatures and trust separately. See the candidate acta in docs/phase10_impl26_4_1_candidate_acceptance.md. Do not publish, create tags, or repeat RC4 transfers. 
