@@ -627,3 +627,6 @@ See docs/phase10_impl26_4_3_closure.md for operator evidence, candidate ZIP hash
 
 ## Phase 10 impl26.5 — Linux distribution follow-up
 Ubuntu 24.04 amd64 CI adds portable archive and DEB packaging; final candidate schema 3 includes 12 files across Android/Windows/Linux. Legacy schema 2 retained for historical candidates. See docs/phase10_impl26_5_linux_distribution.md for commands, evidence limits and controlled installation acceptance. No tag, version, signing or public distribution authorization.
+
+## Phase 10 impl26.5.1 — distribution acceptance
+See docs/phase10_impl26_5_1_distribution_closure.md for actual five-job run, verified downloaded schema-3 artifact and DEB/portable WSL launches. 26.5 accepted under TESTNET scope; native clean-host lifecycle and public distribution certification separate. No workflow, signing, version, tag or publication changes.

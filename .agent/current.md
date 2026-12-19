@@ -342,3 +342,6 @@ Operator run 50507545628, commit c935f8b7ca2a10807c31420ef9a4ca4c7a1afb8d: Andro
 
 ## Phase 10 impl26.5 — complementary Linux distribution
 Applied operator 26.4.3 ZIP SHA256 66911c07bc0fe8c0bc28ded810b76e57b20c8387195c8b72c8ef8d5aa10bd9f0; manifest 5 EXACT + 1 EOL. New Ubuntu 24.04 amd64 CI build, portable/DEB packer with validated extraction and per-file report hashes, schema 3 exact 12-file candidate; preserve prior schema 2 and Android/Windows signing jobs. Phase 10 remains closed with exceptions; new Linux CI/package acceptance pending. No new tag/version or publication. See docs/phase10_impl26_5_linux_distribution.md.
+
+## Phase 10 impl26.5.1 — complementary distribution CLOSED
+Operator 26.5 13/13 EXACT, 53/53 focused tests; manual CI run 50526299410 all five jobs PASS, candidate verified (12 files, 11 checksum entries), correct download ZIP SHA256 matches. Operator DEB install ok and portable extraction, both graphical Unlock screens in WSL; reported menu/sha checklist PASS. Mesa/EGL messages nonblocking for observed launch. 26.5 scoped acceptance 100%; Phase 10 remains closed with earlier exceptions. Native clean-host lifecycle and public signature/trust acceptance remain separate; no runtime/build/workflow change. See docs/phase10_impl26_5_1_distribution_closure.md.

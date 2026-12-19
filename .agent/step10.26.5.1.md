@@ -1,0 +1,2 @@
+# Phase 10 impl26.5.1 — distribution closure
+Record CI run 50526299410, operator local 53/53 tests, schema-3 candidate download/hash/integrity PASS and real DEB/portable launches in WSL. Preserve explicit limits (not a native clean-host test or new signature verification), earlier Phase 10 exceptions, and historical manifests. Documentary cut only. See docs/phase10_impl26_5_1_distribution_closure.md.

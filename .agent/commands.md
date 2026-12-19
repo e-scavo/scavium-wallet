@@ -912,3 +912,11 @@ python3 tool/test_package_linux_26_4.py
 python3 tool/test_linux_distribution_26_5.py
 ```
 Manual GitHub Release branch dispatch on main only after operator authorization. Download the same run's final candidate and verify using tool/release_assets_26_5.py (schema 3); older schema-2 candidate remains on 26.4 verifier. See docs/phase10_impl26_5_linux_distribution.md for clean Ubuntu smoke and expected results. No public release, no tag, no economic operation.
+
+## Phase 10 impl26.5.1 — documentary distribution closure
+Apply over verified 26.5, validate new manifest only:
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_5_1_delivery_manifest.json
+if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+```
+No rebuild, tag, publication or repeated wallet operations required. Preserve accepted candidate archive, manifest, sums and evidence. See docs/phase10_impl26_5_1_distribution_closure.md.

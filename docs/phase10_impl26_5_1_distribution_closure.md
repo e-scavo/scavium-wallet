@@ -1,0 +1,22 @@
+# Phase 10 impl26.5.1 — complementary distribution closure
+Date: 19 December 2026. Version 0.2.3+2, controlled SCAVIUM TESTNET only. Phase 10 remains closed with the previously accepted exceptions; complementary Linux distribution 26.5 is accepted within the tested scope.
+
+## Provenance
+Base: full operator 26.4.3 ZIP SHA256 66911c07bc0fe8c0bc28ded810b76e57b20c8387195c8b72c8ef8d5aa10bd9f0 plus 26.5 incremental SHA256 8043c4c9fcbeb0c6820953c5ada875cf97ae953ab0e2cb8af8d1410953bbdd67. Independent replay of these sources passed strict 26.5 manifest 13/13. Operator supplied matching 13/13 EXACT, and all 53 focused tests (16+11+7+2 Windows, 8+9 Linux). No fresh complete applied 26.5 source ZIP supplied; operator manifest and CI commit are evidence, not independent Git history verification.
+
+## Candidate evidence
+Operator supplied CI screenshot and final job log for manual Release workflow run 50526299410, commit 97b8538f549b2a8145d746c3a06fc08340f2e9d9. Five jobs passed: validate 59s, Android 7m23s, Windows 3m59s, Linux 2m45s, final assembly 23s. Manual run did not publish. Outer artifact ZIP digests from log:
+- Android ID 17325900058, 83481521 bytes, SHA256 beaa8c27f4594d147cfb3f644d0817ad96476ebbea56c3124c842c02651268e7.
+- Windows ID 17325107015, 15495272 bytes, SHA256 359485fc1f0b1a691274259dcfa0605ff39fe11e6dbca9b5fb4e5412a8dab1fb.
+- Linux ID 17325810199, 35593068 bytes, SHA256 267981ff8f517ac775f6864326a8081f314aaf73297d1c9ebfbcb3500bae68c7.
+- Consolidated ID 17325362088, 134570484 bytes, SHA256 aab16d0eb9cab88d8b3fd8f66dd52508bde32103752553592eb9bb7cca676885.
+Assembly/schema 3 verification PASS, all eleven checksum entries OK, twelve files retained. Operator first accidentally downloaded the 26.4.2 candidate (7c231bb6f7253e165a178054938d01d34b7e3ed047a3411468354a85c137d282); schema 3 correctly rejected it. Correct 26.5 candidate ZIP hash and local schema 3 verification subsequently PASS. Operator confirms SHA256SUMS checklist OK; exact per-binary hashes retained within candidate, not independently retrieved here. New Android and Windows candidate signature tests not repeated; older accepted signing evidence is distinct and not proof of new bytes' signatures.
+
+## Linux actual package acceptance
+Operator WSL/graphical Windows-host session (not independent native Ubuntu installation). DEB metadata verified: package scavium-wallet version 0.2.3+2 architecture amd64, 14944576 bytes, declared dependencies including libc6 >= 2.39, GTK/GLib t64, libsecret and gnome-keyring. apt install succeeded, no packages removed or upgraded, dpkg status install ok installed, hicolor-icon-theme and mailcap triggers processed. Command scavium-wallet opened existing wallet Unlock screen; underscore command not in PATH is expected because launcher name uses hyphen. Operator confirms menu/icon checklist OK; screenshot shows actual GUI, not menu.
+Portable: initial tar error was missing output directory; mkdir -p then extraction succeeded, actual extracted ./scavium_wallet opened Unlock screen. Both screenshots and operator confirmation establish launch (not a new full transaction/PIN/security suite). Both launches emitted libEGL/MESA/ZINK and cursor theme messages; actual GUI appeared, hence nonblocking for tested launch. Do not claim independent diagnosis of GPU driver, acceleration, or native Ubuntu clean-host compatibility. No wallet data reset or repeat economic operation required. Prior native Linux runtime acceptance remains historical.
+
+## Acceptance and boundaries
+Complementary 26.5 completed 100% within the agreed TESTNET evidence scope (operator-confirmed checksums, installation and two launches, CI matrix). Native clean Ubuntu 24.04 dependency/install and upgrade/removal lifecycle beyond this WSL smoke remain follow-up if required for broader distribution. No DEB signing or apt repository, Mainnet certification, public MSIX trust, fresh candidate signature validation, store publication, tag or version change. Node20 metadata warnings, setup-java v4 deprecation and Node24 dependency warnings remain maintenance, not suppressed; iOS, Chrome hang, independent dual-RPC transfer receipt verification and original RC4 exceptions remain recorded. No new runtime or workflow modifications. No implication for independent Faucet readiness.
+
+Screenshot evidence SHA256 (operator supplied): DEB image 661a028c68e5bbe6e41dc0cb77f269450e942b15da05d44d268f8e5861210296; portable image bf30f3ecaa9956fd68d50fc2a873396ff201dbe289b153a6df59a3c627dbb342. Images are evidence only, not included in repository delta.

@@ -278,3 +278,6 @@ Phase 10 CLOSED WITH EXCEPTIONS for controlled TESTNET: RC1–RC4 and release-re
 
 ## Phase 10 impl26.5 — complementary Linux distribution
 Phase 10 scoped closure remains intact. Linux CI/portable/DEB and mandatory candidate matrix implemented, actual workflow and Ubuntu clean installation acceptance outstanding. See [26.5 Linux distribution](phase10_impl26_5_linux_distribution.md).
+
+## Phase 10 impl26.5.1 — complementary distribution accepted (19 December 2026)
+CI, schema-3 candidate hash/integrity, DEB install and portable/installed WSL graphical launch accepted. Scoped 26.5 100%; Phase 10 remains closed with exceptions. See [26.5.1 distribution closure](phase10_impl26_5_1_distribution_closure.md). No public/Mainnet certification, native clean-host installation claim or new signature validation.
