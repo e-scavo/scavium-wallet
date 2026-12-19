@@ -1,0 +1,127 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.5",
+  "base_sha256": "66911c07bc0fe8c0bc28ded810b76e57b20c8387195c8b72c8ef8d5aa10bd9f0",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "2cd632ee77e9eb9b78e821debfaffbd43017a72845d0a16a14aa37fd1f1267e3",
+      "size": 62686,
+      "normalized_sha256": "2cd632ee77e9eb9b78e821debfaffbd43017a72845d0a16a14aa37fd1f1267e3",
+      "normalized_size": 62686
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "4d552418021f4cc35f761d1f42fb5d8ce92def30de98e2be8b22b682755e80d1",
+      "size": 38149,
+      "normalized_sha256": "4d552418021f4cc35f761d1f42fb5d8ce92def30de98e2be8b22b682755e80d1",
+      "normalized_size": 38149
+    },
+    {
+      "path": ".agent/step10.26.5.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "053a5ad5b2383d78ee8a493049614f42479c14bad229296e795a32bad458ec21",
+      "size": 567,
+      "normalized_sha256": "053a5ad5b2383d78ee8a493049614f42479c14bad229296e795a32bad458ec21",
+      "normalized_size": 567
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "907ca732cbe9219ebdfbe4ce2bf2ceb06fcde9d3d7fe484ab7f0dd914987aa7e",
+      "size": 12548,
+      "normalized_sha256": "907ca732cbe9219ebdfbe4ce2bf2ceb06fcde9d3d7fe484ab7f0dd914987aa7e",
+      "normalized_size": 12548
+    },
+    {
+      "path": "docs/phase10_impl26_5_linux_distribution.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "b4e15424fb5a04e1068978ae7bfdb2878a273ab86e16baf7c9daf854f16e7238",
+      "size": 5590,
+      "normalized_sha256": "b4e15424fb5a04e1068978ae7bfdb2878a273ab86e16baf7c9daf854f16e7238",
+      "normalized_size": 5590
+    },
+    {
+      "path": "docs/phase10_scavium_wallet.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "c2e04fc8c77f85889a3642436c78fa0bea5e09d7f963efe2d4f09c5c0f1af133",
+      "size": 15763,
+      "normalized_sha256": "c2e04fc8c77f85889a3642436c78fa0bea5e09d7f963efe2d4f09c5c0f1af133",
+      "normalized_size": 15763
+    },
+    {
+      "path": "docs/release.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "4fa28b0b814b7919a3025147010f71127dcc42b7d0c5145c11d252ffea90487a",
+      "size": 25497,
+      "normalized_sha256": "4fa28b0b814b7919a3025147010f71127dcc42b7d0c5145c11d252ffea90487a",
+      "normalized_size": 25497
+    },
+    {
+      "path": "tool/package_linux_26_5.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "74da41f5af056e9e1a5bd858c784f0ff6c7de9854dbe06d6f646f02414fa62ed",
+      "size": 6910,
+      "normalized_sha256": "74da41f5af056e9e1a5bd858c784f0ff6c7de9854dbe06d6f646f02414fa62ed",
+      "normalized_size": 6910
+    },
+    {
+      "path": "tool/release_assets_26_5.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "c6a66abf4500e74c8741faf7b34284dc390bf9ceb2bae213b051e3ba8ab901a8",
+      "size": 5451,
+      "normalized_sha256": "c6a66abf4500e74c8741faf7b34284dc390bf9ceb2bae213b051e3ba8ab901a8",
+      "normalized_size": 5451
+    },
+    {
+      "path": "tool/test_linux_distribution_26_5.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "5d8383c1f519c076aec7751cb37230614d7ae3f03e8e48c26073ba8bfb48027a",
+      "size": 5600,
+      "normalized_sha256": "5d8383c1f519c076aec7751cb37230614d7ae3f03e8e48c26073ba8bfb48027a",
+      "normalized_size": 5600
+    },
+    {
+      "path": "tool/test_release_assets_26_5.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "ee2aa261e99e71d431fe56696af6a7215603ee952a502310da8029ec9cd5ceb8",
+      "size": 4695,
+      "normalized_sha256": "ee2aa261e99e71d431fe56696af6a7215603ee952a502310da8029ec9cd5ceb8",
+      "normalized_size": 4695
+    },
+    {
+      "path": "tool/test_release_workflow_26_4_2.py",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "a9ab09af6ca2d8fff7726c18929d4349d53c9cbafcd7e215f77ddfef5626c538",
+      "size": 5017,
+      "normalized_sha256": "a9ab09af6ca2d8fff7726c18929d4349d53c9cbafcd7e215f77ddfef5626c538",
+      "normalized_size": 5017
+    },
+    {
+      "path": "tool/test_release_workflow_26_5.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "cf3575ee1525e383206b1806a35030b7ed788c5cebaec8156dbb19f31a57b8fa",
+      "size": 1772,
+      "normalized_sha256": "cf3575ee1525e383206b1806a35030b7ed788c5cebaec8156dbb19f31a57b8fa",
+      "normalized_size": 1772
+    }
+  ]
+}

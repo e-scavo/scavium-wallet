@@ -889,3 +889,26 @@ python tool/verify_delivery_manifest.py docs/phase10_impl26_4_3_delivery_manifes
 if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
 ```
 New manifest only. No rebuild, redeploy, tag, public release or repeated transfers required for this closure. Retain the candidate archive/manifest and evidence. See docs/phase10_impl26_4_3_closure.md. Public distribution trust remains a separate gate; no bypass of MSIX trust policy. Linux CI/DEB proposed as 26.5, not a blocker.
+
+## Phase 10 impl26.5 — Linux distribution follow-up
+Apply over operator 26.4.3. PowerShell from repo root:
+```powershell
+& {
+  python tool/verify_delivery_manifest.py docs/phase10_impl26_5_delivery_manifest.json
+  if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+  python tool/test_release_assets_26_4.py
+  if ($LASTEXITCODE -ne 0) { throw "Legacy tests failed" }
+  python tool/test_release_assets_26_5.py
+  if ($LASTEXITCODE -ne 0) { throw "Release matrix failed" }
+  python tool/test_release_workflow_26_4_2.py
+  if ($LASTEXITCODE -ne 0) { throw "Workflow regression failed" }
+  python tool/test_release_workflow_26_5.py
+  if ($LASTEXITCODE -ne 0) { throw "Linux workflow failed" }
+}
+```
+Ubuntu amd64 (Python >= 3.11, cc and dpkg-deb available):
+```bash
+python3 tool/test_package_linux_26_4.py
+python3 tool/test_linux_distribution_26_5.py
+```
+Manual GitHub Release branch dispatch on main only after operator authorization. Download the same run's final candidate and verify using tool/release_assets_26_5.py (schema 3); older schema-2 candidate remains on 26.4 verifier. See docs/phase10_impl26_5_linux_distribution.md for clean Ubuntu smoke and expected results. No public release, no tag, no economic operation.

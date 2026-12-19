@@ -1,0 +1,2 @@
+# Phase 10 impl26.5 — Linux distribution follow-up
+Base authoritative operator 26.4.3 ZIP; no runtime or signing changes. Add pinned Ubuntu 24.04 Linux build, validated portable and DEB artifacts and schema-3 flat candidate including all five binaries and sanitized reports. Preserve schema-2 verification, tag-only draft behavior and prior closure exceptions. Test dpkg-deb on real synthetic ELF inputs, negative cases, matrix and workflow; real CI and controlled desktop acceptance pending. See docs/phase10_impl26_5_linux_distribution.md. No tag or publication.

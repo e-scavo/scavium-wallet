@@ -624,3 +624,6 @@ Windows release job uses windows-2022 (VS2022) and requires VS17.x C++/CMake dis
 
 ## Phase 10 impl26.4.3 — controlled TESTNET closure
 See docs/phase10_impl26_4_3_closure.md for operator evidence, candidate ZIP hash, exact signature results and restrictions. Manual run 50507545628 passed Windows/Android builds and candidate integrity. Android signer matches expected keystore; MSIX has self-issued signer/timestamp but SignTool trust failure, accepted by operator attestation for TESTNET only. Public distribution is not approved by this closure. No tag/version/publication changes. Linux CI and DEB remain proposed 26.5 follow-up.
+
+## Phase 10 impl26.5 — Linux distribution follow-up
+Ubuntu 24.04 amd64 CI adds portable archive and DEB packaging; final candidate schema 3 includes 12 files across Android/Windows/Linux. Legacy schema 2 retained for historical candidates. See docs/phase10_impl26_5_linux_distribution.md for commands, evidence limits and controlled installation acceptance. No tag, version, signing or public distribution authorization.

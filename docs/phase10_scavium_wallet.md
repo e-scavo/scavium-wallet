@@ -275,3 +275,6 @@ Android APK/AAB CI build and upload accepted from operator run 50504510821; Wind
 
 ## Phase 10 impl26.4.3 — scoped closure (19 December 2026)
 Phase 10 CLOSED WITH EXCEPTIONS for controlled TESTNET: RC1–RC4 and release-readiness package accepted (5/5). Candidate CI/integrity and Android signing identity validated by operator; MSIX certificate accepted by attestation despite target-trust failure; Linux packaging and functional evidence accepted with headless smoke limitation. Current complete acta: [26.4.3 closure](phase10_impl26_4_3_closure.md). No public/Mainnet certification. Linux CI/DEB proposed nonblocking 26.5; earlier deferrals preserved.
+
+## Phase 10 impl26.5 — complementary Linux distribution
+Phase 10 scoped closure remains intact. Linux CI/portable/DEB and mandatory candidate matrix implemented, actual workflow and Ubuntu clean installation acceptance outstanding. See [26.5 Linux distribution](phase10_impl26_5_linux_distribution.md).

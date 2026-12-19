@@ -72,8 +72,8 @@ class WorkflowTest(unittest.TestCase):
 
     def test_candidate_gate_preserved(self):
         publish = self.jobs["publish_release"]
-        self.assertIn("needs:\n      - build_android\n      - build_windows_msix", publish)
-        for marker in ("tool/release_assets_26_4.py assemble", "tool/release_assets_26_4.py verify",
+        self.assertIn("needs:\n      - build_android\n      - build_windows_msix\n      - build_linux", publish)
+        for marker in ("tool/release_assets_26_5.py assemble", "tool/release_assets_26_5.py verify",
                        "sha256sum -c SHA256SUMS.txt", "name: scavium-wallet-verified-draft-candidate"):
             self.assertIn(marker, publish)
 
@@ -83,8 +83,10 @@ class WorkflowTest(unittest.TestCase):
             "actions/checkout@v4", "subosito/flutter-action@v2",
             "actions/checkout@v4", "actions/setup-java@v4", "subosito/flutter-action@v2",
             "actions/upload-artifact@v4", "actions/checkout@v4", "subosito/flutter-action@v2",
+            "actions/upload-artifact@v4", "actions/checkout@v4", "subosito/flutter-action@v2",
             "actions/upload-artifact@v4", "actions/checkout@v4", "actions/download-artifact@v4",
-            "actions/download-artifact@v4", "actions/upload-artifact@v4", "softprops/action-gh-release@v2",
+            "actions/download-artifact@v4", "actions/download-artifact@v4",
+            "actions/upload-artifact@v4", "softprops/action-gh-release@v2",
         ])
 
 
