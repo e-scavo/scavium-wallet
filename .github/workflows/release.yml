@@ -118,7 +118,7 @@ jobs:
 
   build_windows_msix:
     name: Build Windows MSIX release artifact
-    runs-on: windows-latest
+    runs-on: windows-2022
     needs: validate
 
     steps:
@@ -136,6 +136,23 @@ jobs:
 
       - name: Flutter pub get
         run: flutter pub get
+
+      - name: Verify Windows compiler generation
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path -LiteralPath $vswhere)) {
+            throw "vswhere not found on Windows runner"
+          }
+          $raw = & $vswhere -latest -prerelease -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -format json -utf8
+          if ($LASTEXITCODE -ne 0) {
+            throw "Visual Studio discovery failed"
+          }
+          $installation = $raw | Out-String | ConvertFrom-Json | Select-Object -First 1
+          if ($null -eq $installation -or $installation.installationVersion -notmatch '^17\.') {
+            throw "Expected Visual Studio 2022 (17.x) with the C++ toolchain"
+          }
+          Write-Host "Windows toolchain preflight: Visual Studio $($installation.installationVersion)"
 
       - name: Restore MSIX certificate
         shell: pwsh

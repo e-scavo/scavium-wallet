@@ -617,3 +617,7 @@ See [current acceptance and distribution scope](phase10_impl26_4_release_readine
 ### Phase 10 impl26.4.1 — candidate report digest binding
 
 The flat candidate manifest is schema 2: APK/AAB/MSIX build reports contain the actual file's SHA256 and length before staging; assembly and verification require the staged file to match. The existing 26.4 GitHub workflow is unchanged. Old schema 1 candidates are historical and not accepted by the new verifier. Byte consistency is not signer authenticity. See docs/phase10_impl26_4_1_candidate_acceptance.md for the remaining operator acceptance acta and scope.
+
+### Phase 10 impl26.4.2 — Windows CI compatibility
+
+Windows release job uses windows-2022 (VS2022) and requires VS17.x C++/CMake discovery before restoring the MSIX certificate. This addresses the observed VS18/MSVC14.52 experimental coroutine compiler failure; the real Windows build must still pass. Android/Windows signing, Flutter pin, artifact reports, tag/manual behavior and draft publication remain unchanged. Node20 action metadata warnings tracked for separate compatible migration; no downgrade or suppression. See docs/phase10_impl26_4_2_windows_ci.md.

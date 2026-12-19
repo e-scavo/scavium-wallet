@@ -268,3 +268,7 @@ Faucet TESTNET 6572.1 deployed; contract 6572 r2 unchanged. See `phase10_impl26_
 ## Phase 10 impl26.4 — RC4 closed / artifact readiness (19 December 2026)
 
 The operator explicitly closed RC4 with two deferred evidence obligations (browser-only automated test and independent dual RPC confirmation of real wallet transfers). Windows, Linux, Web and Android functional acceptance retained, iOS deferred. The current record and remaining distribution scope are in [26.4 release readiness](phase10_impl26_4_release_readiness.md), superseding older pending statements only where evidence exists. No new economic behavior or Mainnet certification.
+
+## Phase 10 impl26.4.2 — CI compatibility checkpoint (19 December 2026)
+
+Android APK/AAB CI build and upload accepted from operator run 50504510821; Windows C++ failure before MSIX is addressed by pinning windows-2022 and checking VS17.x. Full signed candidate acceptance still pending; see [26.4.2 Windows CI](phase10_impl26_4_2_windows_ci.md). RC4 stays closed with agreed exceptions; no runtime or contract changes.

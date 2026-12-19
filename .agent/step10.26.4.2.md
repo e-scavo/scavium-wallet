@@ -1,0 +1,3 @@
+# Phase 10 impl26.4.2 — Windows CI compatibility correction
+
+Use consolidated operator 26.4.1 ZIP only, main 6a03504. Record actual Android build and Windows compiler failure from supplied transcripts. Pin windows-2022; fail closed if VS17.x C++/CMake discovery is unavailable. Preserve existing actions, release triggers, signing, report binding, version, lockfile and runtime. Review Node20 metadata warnings, do not downgrade Node or suppress compiler errors. Validate offline workflow regressions and strict incremental replay; actual CI Windows and combined distribution evidence remain operator gates. No tag or release.

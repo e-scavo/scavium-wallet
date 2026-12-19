@@ -866,3 +866,18 @@ Apply 26.4.1 over the complete operator 26.4 ZIP. Validate the NEW manifest only
 }
 ```
 Only after local PASS and operator authorization, run existing GitHub Release workflow via manual dispatch from the intended branch, not a tag. Save the verified candidate artifact directory and verify using `python tool/release_assets_26_4.py verify --directory <directory> --version 0.2.3+2`. Old schema 1 reports are insufficient and must not be rehashed to masquerade as schema 2. Verify platform signatures and trust separately. See the candidate acta in docs/phase10_impl26_4_1_candidate_acceptance.md. Do not publish, create tags, or repeat RC4 transfers. 
+
+## Phase 10 impl26.4.2 — Windows CI stabilization
+
+Apply incremental over complete consolidated 26.4.1, main 6a03504. New manifest only; historical records remain unchanged. From repo root (PowerShell):
+```powershell
+& {
+  python tool/verify_delivery_manifest.py docs/phase10_impl26_4_2_delivery_manifest.json
+  if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+  python tool/test_release_workflow_26_4_2.py
+  if ($LASTEXITCODE -ne 0) { throw "Workflow regression failed" }
+  python tool/test_release_assets_26_4.py
+  if ($LASTEXITCODE -ne 0) { throw "Release asset regression failed" }
+}
+```
+After verifying changes, commit the incremental on main and push main only (no tag), then manually dispatch Release on main. Require successful Windows toolchain preflight (VS17.x), Android APK/AAB, Windows MSIX, final flat assembly and candidate upload. The tag-specific checks/publication must be skipped on branch dispatch. Use artifacts from the same new run; do not mix the previous Android artifact with the new Windows build. Follow 26.4.1 candidate SHA256/signature verification and Linux packaging acceptance. No repeat RC4 transfers or app build locally solely for this CI fix. See docs/phase10_impl26_4_2_windows_ci.md.
