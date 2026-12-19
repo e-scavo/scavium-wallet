@@ -320,3 +320,7 @@ Complete operator 26.3 ZIP SHA256 4e2c010bd2de224079561f430f1d2b0805b1472b9ba1f2
 ## Phase 10 impl26.3.2 — RC4 acceptance consolidation
 
 Authoritative 26.3.1 ZIP SHA256 5edc2bedac58820ab3c4400a481e14bc552f8f77654d16e676eb68c47523ad53; 6/6 exact, 12 receipt verifier mock tests PASS, fixtures PASS. Web operator confirms native/ERC20 MAX, exact gas/fee, full-balance rejection and real sends; Linux full runtime operator PASS, screenshots show onboarding/unlock/Home/Send. Actual receipt verifier transcript remains missing. Android release/device smoke and targeted Chrome test remain pending; iOS deferred. Documentation-only cut; no Web/Linux redeployment or repeat transfers. See docs/phase10_impl26_3_2_rc4_acceptance.md.
+
+## Phase 10 impl26.3.3 — RC4 functional closure checkpoint
+
+Authoritative 26.3.2 ZIP SHA256 9fd5896cc6205b50b7409cd95419e29340b7bb154163b25c23071a3a090f0386; manifest 4/4 (2 exact, 2 EOL). Operator final Android release APK 64.0 MB built successfully and installed/runtime accepted; Windows, Web, Linux previously accepted. Real native/ERC20 transfers confirmed functionally by operator. Chrome targeted test hung >30 minutes; no independent receipt verifier output. Functional RC4 complete; formal unconditional acceptance conditional on explicit deferral or residual evidence. No application, Gradle, deploy or Faucet changes. See docs/phase10_impl26_3_3_rc4_closure.md.

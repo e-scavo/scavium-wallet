@@ -805,3 +805,17 @@ Android (use existing configured SDK and controlled release signing):
 }
 ```
 Doctor output may report missing optional platforms; Android SDK/toolchain must be ready before attempting build. Existing Linux doctor reports missing SDK 36 and licenses. On the controlled Android device install/update using the same signing identity; stop if signature mismatch, do not uninstall or erase data. Check launch, existing wallet unlock or new dedicated test profile, correct chain, Home/Assets, MAX review/cancel if funded, local journal and lock/reopen. No additional transfer/claim/owner mutation. Return build output and operator PASS/FAIL/BLOCKED (no sensitive details, no screenshots required). Report if Android needs explicit deferral rather than weakening storage/signing. iOS deferred.
+
+## Phase 10 impl26.3.3 — RC4 functional closure; no rebuild/redeploy
+
+Apply documentation-only delta on full 26.3.2. Validate:
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_3_3_delivery_manifest.json
+if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+```
+
+No repeated economic operations, platform smoke or full suite required. Android release and device accepted. Chrome regression blocked, not PASS; do not rerun without bounded supervision. For optional later diagnosis, run only the browser-specific test:
+```powershell
+fvm flutter test --no-pub --platform chrome --reporter expanded --plain-name "browser screenshot guard never calls native platform" --timeout 1m test/web_acceptance_26_2_test.dart
+```
+The test timeout does not guarantee a compiler/browser startup timeout. If no useful progress after 3 minutes, cancel with Ctrl+C; record last console lines and phase if identifiable. Do not terminate unrelated Chrome processes or clear browser profiles. Not required for functional closure. For any later receipt audit use existing public hashes and unchanged verifier (26.3.1); never resend. Formal unconditional acceptance requires PASS or explicit operator acceptance of both residual evidence limitations. See closure note. No Mainnet acceptance.

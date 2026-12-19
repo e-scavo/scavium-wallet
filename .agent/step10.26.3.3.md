@@ -1,0 +1,2 @@
+# Phase 10 implementation 26.3.3 — RC4 functional closure checkpoint
+Use full operator 26.3.2 ZIP only. Record Android release build and device acceptance and real native/ERC20 functional confirmation. Chrome supplemental regression blocked (>30 minutes); independent receipt verification not supplied. No app, Gradle, deployment, backend or storage change. Preserve previous evidence; no new transfers or repeated platform testing. Formal unconditional RC4 closure needs explicit operator deferral of residual evidence or actual PASS. See docs/phase10_impl26_3_3_rc4_closure.md.
