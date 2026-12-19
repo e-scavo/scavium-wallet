@@ -311,3 +311,8 @@ Applied 26.2.8 ZIP SHA256 4ceea0ff204f05608def6915da574563cac66e16dce4c5fe1d14b3
 ## Phase 10 impl26.3 — RC4 exact transfer review
 
 Base 26.2.9 SHA256 921c16fc7fe178616a312d2900ba36aa97d1f88c7f84e333cb71d8c5896993e1. RC3 functional acceptance recorded from operator evidence; full-balance UX/negative and platform/integral gates carried into RC4. Shared exact native/ERC20 review and MAX, copy amounts, fresh revalidation before signing, single raw submission and uncertain hash, explicit local journal and signed catalog gating. No backend, PIN/backup or frozen 6572 r2 changes. Real RC4 approval remains pending. See .agent/step10.26.3.md and docs/phase10_impl26_3_rc4_transfer_review.md.
+
+
+## Phase 10 impl26.3.1 — RC4 acceptance checkpoint
+
+Complete operator 26.3 ZIP SHA256 4e2c010bd2de224079561f430f1d2b0805b1472b9ba1f27421d94eb32ee07c12. Real Web deploy/JS hashes verified by operator, Desktop copy and MAX review, Web A journal and catalog evidenced. Integral VM regression 486 PASS (1 Web-only skip), analysis clean. No app code or deployed artifact changes. Read-only dual RPC verifier for controlled TESTNET transfer pair. Remaining: Web B boundary, actual receipts, browser-only skip and Linux/Android runtime, formal RC4 acceptance. iOS deferred. See docs/phase10_impl26_3_1_rc4_acceptance.md.

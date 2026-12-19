@@ -729,3 +729,41 @@ Apply only to the complete 26.2.9 source. Run as one block from repository root;
 ```
 
 Reload A/B without resetting storage. A: load managed journal (local-only explanation), check publications before any registration; no mutation. B: copy full SCV balance, paste in Send SCV to A and review; must reject commission-inclusive insufficiency. MAX native and ERC-20: review then cancel, verify exact amounts, fee and total. No real send in this acceptance step. Actual broadcast acceptance is a separate RC4 gate. See docs/phase10_impl26_3_rc4_transfer_review.md.
+
+## Phase 10 impl26.3.1 — RC4 acceptance only; no redeploy
+Apply to complete 26.3. No app code or deployed artifact changes.
+
+```powershell
+& {
+    python tool/verify_delivery_manifest.py docs/phase10_impl26_3_1_delivery_manifest.json
+    if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+    python tool/test_rc4_transfers_26_3_1.py
+    if ($LASTEXITCODE -ne 0) { throw "Receipt verifier mock tests failed" }
+    fvm flutter analyze --no-pub
+    if ($LASTEXITCODE -ne 0) { throw "Analyze failed" }
+    fvm flutter test --no-pub --reporter expanded
+    if ($LASTEXITCODE -ne 0) { throw "Integral tests failed" }
+}
+```
+
+Perform the two small controlled TESTNET transfers in the acceptance doc. Do not send twice. After confirmations:
+```powershell
+& {
+    $nativeHash = Read-Host "Desktop A to B 0.0001 SCV transaction hash"
+    $tokenHash = Read-Host "Web B to A 0.123 SCTEST1 transaction hash"
+    python tool/verify_rc4_transfers_26_3_1.py --native $nativeHash --erc20 $tokenHash
+    if ($LASTEXITCODE -ne 0) { throw "Receipt verification not PASS: do not resend" }
+}
+```
+
+Browser-only test (complete Flutter Web SDK and Chrome): fvm flutter test --no-pub --platform chrome test/web_acceptance_26_2_test.dart
+
+Linux release build (in Linux environment, prerequisites installed and real keyring available):
+```bash
+fvm flutter build linux --release --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+```
+Android release build (existing configured SDK and controlled signing credentials):
+```powershell
+fvm flutter build apk --release --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+```
+Do not distribute unsigned artifacts or disclose signing files. Install/run complete Linux bundle and APK on appropriate real platforms; see acceptance matrix. No transactions on additional platforms required in this pass.

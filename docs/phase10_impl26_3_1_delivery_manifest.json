@@ -1,0 +1,64 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.3.1",
+  "base_sha256": "4e2c010bd2de224079561f430f1d2b0805b1472b9ba1f27421d94eb32ee07c12",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "a6c44da18975855a29ed90b381b0284adc8b1b2871e64136aad9a5895387b405",
+      "size": 53186,
+      "normalized_sha256": "f6d32245dc8b05924aa6ef8361dc1c5b65315ee27d15e631f45bac74b99e5f5d",
+      "normalized_size": 52417
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "3eadc6be1a3eb083b94b4389f0a4a52726905cd8c996b12864d5570ab10acc38",
+      "size": 33235,
+      "normalized_sha256": "a969d9fe450feba29bd880784d9b94f7cdcf245201d6d829d38d220c0bb9a0ab",
+      "normalized_size": 32917
+    },
+    {
+      "path": ".agent/step10.26.3.1.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "0aef03f8b7c1de2ea069f476022ace3d425c0c7e35fc9f2694aa3c5e656d1f75",
+      "size": 526,
+      "normalized_sha256": "0aef03f8b7c1de2ea069f476022ace3d425c0c7e35fc9f2694aa3c5e656d1f75",
+      "normalized_size": 526
+    },
+    {
+      "path": "docs/phase10_impl26_3_1_rc4_acceptance.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "a8ca3d4d064011df09edfb233ccd0810289e2648cfe519813fea762cd8e092d5",
+      "size": 5391,
+      "normalized_sha256": "a8ca3d4d064011df09edfb233ccd0810289e2648cfe519813fea762cd8e092d5",
+      "normalized_size": 5391
+    },
+    {
+      "path": "tool/test_rc4_transfers_26_3_1.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "10c159fcf0898008dec258856119cbd8438c4bd307279809949bbfedc295a438",
+      "size": 4188,
+      "normalized_sha256": "10c159fcf0898008dec258856119cbd8438c4bd307279809949bbfedc295a438",
+      "normalized_size": 4188
+    },
+    {
+      "path": "tool/verify_rc4_transfers_26_3_1.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "418a51889cdbf42cc8da6afbf95eb3641ee692af225bdb4805361cc3474d46a0",
+      "size": 7080,
+      "normalized_sha256": "418a51889cdbf42cc8da6afbf95eb3641ee692af225bdb4805361cc3474d46a0",
+      "normalized_size": 7080
+    }
+  ]
+}

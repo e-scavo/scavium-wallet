@@ -1,0 +1,2 @@
+# Phase 10 implementation 26.3.1 — RC4 acceptance
+Use only complete operator 26.3 ZIP. Preserve application and deployed 26.3 binary. Record operator evidence, full VM regression, read-only dual RPC receipt verification and remaining real platform gates. Never auto-send/replay, no migrations or Faucet restart. Test verifier offline; operator performs the controlled Testnet pair and supplies hashes only. See docs/phase10_impl26_3_1_rc4_acceptance.md and last .agent/commands.md. Do not declare RC4 final before evidence.
