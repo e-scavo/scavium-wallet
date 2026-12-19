@@ -1,0 +1,136 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.4",
+  "base_sha256": "0e73cd3c366995ac7f1c79b088177c1a8feae2f23ee5e26778b657d3285c3458",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24a4e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "9301711e5ad60a3db1626892f89587fb2028a853f62890c96dca722476bb2752",
+      "size": 58007,
+      "normalized_sha256": "9301711e5ad60a3db1626892f89587fb2028a853f62890c96dca722476bb2752",
+      "normalized_size": 58007
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "cfe5b814e58a878822ecccc78042bd7e9ae64e69dd44fd6ab32e8ddc743ee644",
+      "size": 34971,
+      "normalized_sha256": "cfe5b814e58a878822ecccc78042bd7e9ae64e69dd44fd6ab32e8ddc743ee644",
+      "normalized_size": 34971
+    },
+    {
+      "path": ".agent/step10.26.4.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "5d3d43fe212f7267afb4003df2e0fa20c95c8fd58a77987b415d8d1f31e103d4",
+      "size": 549,
+      "normalized_sha256": "5d3d43fe212f7267afb4003df2e0fa20c95c8fd58a77987b415d8d1f31e103d4",
+      "normalized_size": 549
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "b1f4d0a4e5247cc73aee9d9034e028ef14440b0aa1671b4fc7d9d5169f21ac24",
+      "size": 8955,
+      "normalized_sha256": "b1f4d0a4e5247cc73aee9d9034e028ef14440b0aa1671b4fc7d9d5169f21ac24",
+      "normalized_size": 8955
+    },
+    {
+      "path": "docs/phase10_impl26_4_release_readiness.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "ed0348bfa11980158be637c9e6af9736aeb907eee0851d735c3bbee3dfe248eb",
+      "size": 6510,
+      "normalized_sha256": "ed0348bfa11980158be637c9e6af9736aeb907eee0851d735c3bbee3dfe248eb",
+      "normalized_size": 6510
+    },
+    {
+      "path": "docs/phase10_scavium_wallet.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "6fdecadc27e5e71528d8ce8356a4fc8b9a4f9b78a234e3afc4bd8e2464494bd6",
+      "size": 14460,
+      "normalized_sha256": "6fdecadc27e5e71528d8ce8356a4fc8b9a4f9b78a234e3afc4bd8e2464494bd6",
+      "normalized_size": 14460
+    },
+    {
+      "path": "docs/release.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "c0f9631804456cdb13b173cf5970d09da4c15a052df64d0a93e67163c0d72b74",
+      "size": 24040,
+      "normalized_sha256": "0a2b510552010da1d289a27ca329d8ddfafbb7a9e7aa84acf27f338a7f900833",
+      "normalized_size": 23425
+    },
+    {
+      "path": "test/build_tool_version_test.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "7331d65f10bcf631a57ab4149b34f6afaaa78bde1a39f9e8cfb18652153ac161",
+      "size": 5310,
+      "normalized_sha256": "7331d65f10bcf631a57ab4149b34f6afaaa78bde1a39f9e8cfb18652153ac161",
+      "normalized_size": 5310
+    },
+    {
+      "path": "tool/build.dart",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "d714595b1f86ef35437a4f1a27baa798ee1e980e9396235c03c59b50df0759c7",
+      "size": 24653,
+      "normalized_sha256": "d714595b1f86ef35437a4f1a27baa798ee1e980e9396235c03c59b50df0759c7",
+      "normalized_size": 24653
+    },
+    {
+      "path": "tool/package_linux_26_4.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "1d4d30fd09536d54296dd98c884b6e67f5cb98908bcd518cc5a160a51b82a564",
+      "size": 5007,
+      "normalized_sha256": "1d4d30fd09536d54296dd98c884b6e67f5cb98908bcd518cc5a160a51b82a564",
+      "normalized_size": 5007
+    },
+    {
+      "path": "tool/release_assets_26_4.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "443d105af2f2f2aa80c2c22a2d041c990478a7d6bb4a8285b83488b0d893cab1",
+      "size": 7276,
+      "normalized_sha256": "443d105af2f2f2aa80c2c22a2d041c990478a7d6bb4a8285b83488b0d893cab1",
+      "normalized_size": 7276
+    },
+    {
+      "path": "tool/test_build_private_26_4.dart",
+      "action": "added",
+      "kind": "text",
+      "sha256": "2453e69224661913720ce368052ace0fe502543d508286df3d84f45855cbf52f",
+      "size": 1335,
+      "normalized_sha256": "2453e69224661913720ce368052ace0fe502543d508286df3d84f45855cbf52f",
+      "normalized_size": 1335
+    },
+    {
+      "path": "tool/test_package_linux_26_4.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "759dd323f1cab5d438b0aa88792244fa6e3389e8c37e9830a29ff7c859380cc5",
+      "size": 2793,
+      "normalized_sha256": "759dd323f1cab5d438b0aa88792244fa6e3389e8c37e9830a29ff7c859380cc5",
+      "normalized_size": 2793
+    },
+    {
+      "path": "tool/test_release_assets_26_4.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "1f7c8a76931950884f4eb790eb2b135f20961df2c0113ee401cdd6d38f7fff61",
+      "size": 4823,
+      "normalized_sha256": "1f7c8a76931950884f4eb790eb2b135f20961df2c0113ee401cdd6d38f7fff61",
+      "normalized_size": 4823
+    }
+  ]
+}

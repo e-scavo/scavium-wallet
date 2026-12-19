@@ -1,0 +1,2 @@
+# Phase 10 impl26.4 — RC4 closure and candidate release preparation
+Use operator's full 26.3.3 ZIP. Record RC4 closed with explicitly accepted deferrals; preserve prior docs and contract. Fix release integrity, pinned SDK, MSIX secret exposure and local Linux packaging. Do not change runtime Wallet, Faucet, economic policy, version or release keys; no public publication. Run focused local tests and require operator actual signed artifact and Linux packaging acceptance. See docs/phase10_impl26_4_release_readiness.md and final commands block.

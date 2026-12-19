@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -26,6 +26,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.41.5"
 
       - name: Setup Dart dependencies
         run: flutter pub get
@@ -57,6 +58,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.41.5"
 
       - name: Flutter pub get
         run: flutter pub get
@@ -90,7 +92,7 @@ jobs:
       - name: Rename Android artifacts
         shell: bash
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)/\1+\2/')
+          VERSION=$(grep '^version:' pubspec.yaml | tr -d '\r' | awk '{print $2}')
           mkdir -p release-artifacts
           cp build/app/outputs/bundle/release/app-release.aab "release-artifacts/scavium_wallet-${VERSION}-android-bundle.aab"
           cp build/app/outputs/flutter-apk/app-release.apk "release-artifacts/scavium_wallet-${VERSION}-android-apk.apk"
@@ -107,6 +109,12 @@ jobs:
         with:
           name: scavium-wallet-android-release-artifacts
           path: release-artifacts/*
+          if-no-files-found: error
+
+      - name: Remove restored Android signing files
+        if: always()
+        shell: bash
+        run: rm -f android/keystores/scavium-wallet-upload.jks android/key.properties
 
   build_windows_msix:
     name: Build Windows MSIX release artifact
@@ -121,6 +129,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.41.5"
 
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
@@ -132,10 +141,15 @@ jobs:
         shell: pwsh
         env:
           SCAVIUM_MSIX_CERT_B64: ${{ secrets.SCAVIUM_MSIX_CERT_B64 }}
+          SCAVIUM_MSIX_CERT_PASSWORD: ${{ secrets.SCAVIUM_MSIX_CERT_PASSWORD }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:SCAVIUM_MSIX_CERT_B64)) {
             Write-Error "Missing secret: SCAVIUM_MSIX_CERT_B64"
             exit 1
+          }
+
+          if ([string]::IsNullOrWhiteSpace($env:SCAVIUM_MSIX_CERT_PASSWORD)) {
+            throw "Missing secret: SCAVIUM_MSIX_CERT_PASSWORD"
           }
 
           New-Item -ItemType Directory -Force -Path .ci | Out-Null
@@ -185,9 +199,20 @@ jobs:
         with:
           name: scavium-wallet-windows-release-artifacts
           path: release-artifacts\*
+          if-no-files-found: error
+
+      - name: Remove restored MSIX certificate
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path .ci\scavium-release.pfx) {
+            Remove-Item -LiteralPath .ci\scavium-release.pfx -Force
+          }
 
   publish_release:
-    name: Publish GitHub Release
+    name: Prepare and verify draft release assets
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     needs:
       - build_android
@@ -209,40 +234,26 @@ jobs:
           name: scavium-wallet-windows-release-artifacts
           path: release-assets/windows
 
-      - name: Create release manifest
+      - name: Assemble and verify flat release assets
         shell: bash
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)/\1+\2/')
-          cat > release-assets/release-manifest.json <<EOF
-          {
-            "name": "SCAVIUM Wallet",
-            "version": "${VERSION}",
-            "draft": true,
-            "published_platforms": ["android-apk", "android-bundle", "windows-msix"],
-            "local_supported_only_platforms": ["web", "windows"],
-            "checksum_file": "SHA256SUMS.txt",
-            "checksum_boundary": "Checksums are generated over release-assets after Android, Windows, and release manifest files are collected.",
-            "sensitive_data_policy": "Release manifest excludes secrets, signing passwords, private keys, mnemonic data, wallet addresses, signatures, and backup payload data."
-          }
-          EOF
-          test -s release-assets/release-manifest.json
+          VERSION=$(grep '^version:' pubspec.yaml | tr -d '\r' | awk '{print $2}')
+          python3 tool/release_assets_26_4.py assemble --source release-assets --output release-flat --version "$VERSION"
+          python3 tool/release_assets_26_4.py verify --directory release-flat --version "$VERSION"
+          (cd release-flat && sha256sum -c SHA256SUMS.txt)
 
-      - name: Create SHA256 checksums
-        shell: bash
-        run: |
-          cd release-assets
-          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | while IFS= read -r -d '' file; do
-            sha256sum "$file" >> SHA256SUMS.txt
-          done
-          test -s SHA256SUMS.txt
+      - name: Retain verified candidate artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: scavium-wallet-verified-draft-candidate
+          path: release-flat/*
+          if-no-files-found: error
 
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release draft
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           draft: true
           generate_release_notes: true
-          files: |
-            release-assets/android/*
-            release-assets/windows/*
-            release-assets/release-manifest.json
-            release-assets/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          files: release-flat/*

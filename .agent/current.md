@@ -324,3 +324,7 @@ Authoritative 26.3.1 ZIP SHA256 5edc2bedac58820ab3c4400a481e14bc552f8f77654d16e6
 ## Phase 10 impl26.3.3 — RC4 functional closure checkpoint
 
 Authoritative 26.3.2 ZIP SHA256 9fd5896cc6205b50b7409cd95419e29340b7bb154163b25c23071a3a090f0386; manifest 4/4 (2 exact, 2 EOL). Operator final Android release APK 64.0 MB built successfully and installed/runtime accepted; Windows, Web, Linux previously accepted. Real native/ERC20 transfers confirmed functionally by operator. Chrome targeted test hung >30 minutes; no independent receipt verifier output. Functional RC4 complete; formal unconditional acceptance conditional on explicit deferral or residual evidence. No application, Gradle, deploy or Faucet changes. See docs/phase10_impl26_3_3_rc4_closure.md.
+
+## Phase 10 impl26.4 — RC4 formally closed with accepted exceptions
+
+Operator 26.3.3 SHA256 0e73cd3c366995ac7f1c79b088177c1a8feae2f23ee5e26778b657d3285c3458; 4/4 EXACT. Explicit deferral of browser-only blocked test and absent dual-RPC wallet receipt evidence accepted. RC4 CLOSED; iOS remains deferred. 26.4 release preparation implements pinned SDK, flat manifest/checksums, private MSIX build commands and local Linux packaging. No runtime, backend, chain or version change, no publication. Actual signed artifact acceptance and final distribution acta pending. See docs/phase10_impl26_4_release_readiness.md. Functional scope 100%; release-readiness gate count 4/5 = 80%, fifth partial; historical Faucet X.5 82% unchanged.

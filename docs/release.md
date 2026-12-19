@@ -609,3 +609,7 @@ Phase 9.2 is now documented as the closed implementation sequence that handled t
 - 9.2.close — Build Version & MSIX Synchronization Hardening Closure — closed.
 
 This is not a new release publication feature. It is an identity/version consistency hardening step over the existing release tooling baseline. Phase 9.1 does not change `tool/build.dart`, `.github/workflows/release.yml`, MSIX metadata, artifact naming, or publishing behavior; those boundaries remain for 9.2 implementation.
+
+## Phase 10 impl26.4 release readiness (TESTNET)
+
+See [current acceptance and distribution scope](phase10_impl26_4_release_readiness.md). RC4 formally closed with explicit exceptions. GitHub candidate workflow now pins the accepted Flutter SDK and produces a flat verified manifest/checksum set before a tag-triggered draft; manual branch dispatch only retains build artifacts. MSIX signing overrides are private CLI arguments, not persisted in pubspec by the build tool. Use trusted signing environments; verify actual signature/trust independently. Linux existing release bundles can be packaged with the new local tool. No version/tag/public release, Mainnet or store submission authorized by 26.4.

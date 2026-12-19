@@ -5,6 +5,37 @@ import 'package:flutter_test/flutter_test.dart';
 import '../tool/build.dart' as build_tool;
 
 void main() {
+  group('MSIX private CLI overrides', () {
+    test(
+      'preserves special characters as one argument and leaves YAML intact',
+      () {
+        final pubspec = _writePubspec(version: '1.2.3+4');
+        final before = pubspec.readAsBytesSync();
+        const secret = r'synthetic # $ " &! test';
+        expect(
+          build_tool.msixCreateArguments({
+            'SCAVIUM_MSIX_CERT_PATH': r'C:\test folder\cert.pfx',
+            'SCAVIUM_MSIX_CERT_PASSWORD': secret,
+            'SCAVIUM_MSIX_LOGO_PATH': 'a logo.png',
+          }),
+          [
+            'run',
+            'msix:create',
+            '--logo-path=a logo.png',
+            r'--certificate-path=C:\test folder\cert.pfx',
+            '--certificate-password=$secret',
+          ],
+        );
+        expect(pubspec.readAsBytesSync(), before);
+      },
+    );
+    test('missing or blank environment keeps local development defaults', () {
+      expect(
+        build_tool.msixCreateArguments({'SCAVIUM_MSIX_CERT_PASSWORD': '   '}),
+        ['run', 'msix:create'],
+      );
+    });
+  });
   group('readVersionInfo', () {
     test('parses strict pubspec version format', () {
       final pubspecFile = _writePubspec(version: '1.2.3+45');

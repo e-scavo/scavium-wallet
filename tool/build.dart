@@ -508,63 +508,22 @@ void syncMsixVersion({
   success('Synchronized msix_config.msix_version to $msixVersion');
 }
 
-void syncMsixCiOverrides({required File pubspecFile}) {
-  var content = pubspecFile.readAsStringSync();
-
-  final certPath = Platform.environment['SCAVIUM_MSIX_CERT_PATH'];
-  final certPassword = Platform.environment['SCAVIUM_MSIX_CERT_PASSWORD'];
-  final logoPath = Platform.environment['SCAVIUM_MSIX_LOGO_PATH'];
-
-  if (logoPath != null && logoPath.trim().isNotEmpty) {
-    content = replaceOrInsertMsixField(
-      content: content,
-      fieldName: 'logo_path',
-      fieldValue: logoPath,
-    );
-    success('Applied CI override for msix_config.logo_path');
+// Keep CI signing overrides out of pubspec.yaml and out of build logs.
+List<String> msixCreateArguments(Map<String, String> environment) {
+  final arguments = ['run', 'msix:create'];
+  const overrides = {
+    'SCAVIUM_MSIX_LOGO_PATH': 'logo-path',
+    'SCAVIUM_MSIX_CERT_PATH': 'certificate-path',
+    'SCAVIUM_MSIX_CERT_PASSWORD': 'certificate-password',
+  };
+  for (final entry in overrides.entries) {
+    final value = environment[entry.key];
+    if (value != null && value.trim().isNotEmpty) {
+      // One argument per option preserves spaces and special characters.
+      arguments.add('--${entry.value}=$value');
+    }
   }
-
-  if (certPath != null && certPath.trim().isNotEmpty) {
-    content = replaceOrInsertMsixField(
-      content: content,
-      fieldName: 'certificate_path',
-      fieldValue: certPath,
-    );
-    success('Applied CI override for msix_config.certificate_path');
-  }
-
-  if (certPassword != null && certPassword.trim().isNotEmpty) {
-    content = replaceOrInsertMsixField(
-      content: content,
-      fieldName: 'certificate_password',
-      fieldValue: certPassword,
-    );
-    success('Applied CI override for msix_config.certificate_password');
-  }
-
-  pubspecFile.writeAsStringSync(content);
-}
-
-String replaceOrInsertMsixField({
-  required String content,
-  required String fieldName,
-  required String fieldValue,
-}) {
-  final fieldRegex = RegExp('^\\s*$fieldName\\s*:\\s*.*\$', multiLine: true);
-
-  if (fieldRegex.hasMatch(content)) {
-    return content.replaceFirst(fieldRegex, '  $fieldName: $fieldValue');
-  }
-
-  final msixConfigLineRegex = RegExp(
-    r'^(\s*msix_config\s*:\s*$)',
-    multiLine: true,
-  );
-
-  return content.replaceFirst(
-    msixConfigLineRegex,
-    'msix_config:\n  $fieldName: $fieldValue',
-  );
+  return arguments;
 }
 
 Future<void> buildWindowsMsix(VersionInfo version) async {
@@ -576,7 +535,6 @@ Future<void> buildWindowsMsix(VersionInfo version) async {
   }
 
   syncMsixVersion(pubspecFile: pubspecFile, version: version);
-  syncMsixCiOverrides(pubspecFile: pubspecFile);
 
   await buildWindows(version);
 
@@ -591,7 +549,11 @@ Future<void> buildWindowsMsix(VersionInfo version) async {
     fail('msix_config section not found in pubspec.yaml');
   }
 
-  await runCommand('dart', ['run', 'msix:create']);
+  await runPrivateCommand(
+    Platform.resolvedExecutable,
+    msixCreateArguments(Platform.environment),
+    'MSIX packaging',
+  );
 
   final isCi = isRunningInCi();
 
@@ -704,7 +666,7 @@ Future<void> trySignMsix() async {
 
   info('Signing MSIX with signtool: ${msixFile.path}');
 
-  await runCommand('signtool', [
+  await runPrivateCommand('signtool', [
     'sign',
     '/fd',
     'SHA256',
@@ -713,9 +675,29 @@ Future<void> trySignMsix() async {
     '/p',
     certPassword,
     msixFile.path,
-  ]);
+  ], 'MSIX signing');
 
   success('MSIX signed successfully with signtool');
+}
+
+/// The child may itself echo signing credentials, so never inherit or print
+/// its output or exception details. Arguments remain visible to privileged
+/// local process inspection; run signing only in a controlled environment.
+Future<void> runPrivateCommand(
+  String executable,
+  List<String> arguments,
+  String operation,
+) async {
+  info('Running: $operation (private arguments and output suppressed)');
+  ProcessResult result;
+  try {
+    result = await Process.run(executable, arguments, runInShell: false);
+  } catch (_) {
+    fail('$operation could not start');
+  }
+  if (result.exitCode != 0) {
+    fail('$operation failed with exit code ${result.exitCode}');
+  }
 }
 
 Future<void> runCommand(String command, List<String> arguments) async {

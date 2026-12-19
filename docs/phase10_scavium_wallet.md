@@ -264,3 +264,7 @@ See `docs/phase10_impl10_handoff.md` for exact status and operator verification.
 ## Phase 10 impl26.1 - transversal acceptance
 
 Faucet TESTNET 6572.1 deployed; contract 6572 r2 unchanged. See `phase10_impl26_1_transversal_acceptance.md` for current evidence and remaining gates.
+
+## Phase 10 impl26.4 — RC4 closed / artifact readiness (19 December 2026)
+
+The operator explicitly closed RC4 with two deferred evidence obligations (browser-only automated test and independent dual RPC confirmation of real wallet transfers). Windows, Linux, Web and Android functional acceptance retained, iOS deferred. The current record and remaining distribution scope are in [26.4 release readiness](phase10_impl26_4_release_readiness.md), superseding older pending statements only where evidence exists. No new economic behavior or Mainnet certification.

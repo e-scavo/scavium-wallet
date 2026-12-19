@@ -819,3 +819,27 @@ No repeated economic operations, platform smoke or full suite required. Android 
 fvm flutter test --no-pub --platform chrome --reporter expanded --plain-name "browser screenshot guard never calls native platform" --timeout 1m test/web_acceptance_26_2_test.dart
 ```
 The test timeout does not guarantee a compiler/browser startup timeout. If no useful progress after 3 minutes, cancel with Ctrl+C; record last console lines and phase if identifiable. Do not terminate unrelated Chrome processes or clear browser profiles. Not required for functional closure. For any later receipt audit use existing public hashes and unchanged verifier (26.3.1); never resend. Formal unconditional acceptance requires PASS or explicit operator acceptance of both residual evidence limitations. See closure note. No Mainnet acceptance.
+
+## Phase 10 impl26.4 — release tooling validation only
+RC4 closed with operator-authorized exceptions. Apply delta over full 26.3.3. From repo root (PowerShell):
+```powershell
+& {
+  python tool/verify_delivery_manifest.py docs/phase10_impl26_4_delivery_manifest.json
+  if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+  python tool/test_release_assets_26_4.py
+  if ($LASTEXITCODE -ne 0) { throw "Release asset tests failed" }
+  fvm dart tool/test_build_private_26_4.dart
+  if ($LASTEXITCODE -ne 0) { throw "Signing log boundary tests failed" }
+  fvm flutter analyze --no-pub
+  if ($LASTEXITCODE -ne 0) { throw "Analyze failed" }
+  fvm flutter test --no-pub --reporter expanded test/build_tool_version_test.dart
+  if ($LASTEXITCODE -ne 0) { throw "Focused test failed" }
+}
+```
+Linux, if accepted real bundle remains available (Python >= 3.11):
+```bash
+python3 tool/test_package_linux_26_4.py
+python3 tool/package_linux_26_4.py --bundle build/linux/x64/release/bundle --output /tmp/scavium-wallet-0.2.3+2-linux-x64.tar.gz
+sha256sum /tmp/scavium-wallet-0.2.3+2-linux-x64.tar.gz
+```
+Do not overwrite existing artifact; choose another path if it exists. Extract and smoke only when convenient; keep existing secure storage. No requirement to rebuild if accepted bundle already exists. For Android/MSIX candidate acceptance, use existing signing credentials and manual GitHub workflow branch dispatch only after operator agrees; no tag/public release, no store publication. The workflow retains verified flat candidate artifact set; verify downloaded files with python tool/release_assets_26_4.py verify --directory <directory> --version 0.2.3+2, and independently verify actual signatures. No mandatory fresh Web deploy or RC4 transfer/test repetition.
