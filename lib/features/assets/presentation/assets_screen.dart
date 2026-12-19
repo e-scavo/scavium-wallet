@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:scavium_wallet/shared/widgets/exact_asset_amount.dart';
+import 'package:scavium_wallet/shared/widgets/copyable_asset_balance.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -247,12 +247,12 @@ class _AssetTile extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: ExactAssetAmount(
+            child: CopyableAssetBalance(
+              enabled: !item.stale,
               units: item.rawBalance,
               decimals: item.decimals,
               symbol: item.symbol,
               suffix: item.stale ? ' (stale)' : '',
-              textAlign: TextAlign.end,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),

@@ -15,6 +15,7 @@ import 'package:scavium_wallet/features/blockchain/domain/erc20_contract_inspect
 import 'package:scavium_wallet/features/blockchain/domain/network_info.dart';
 import 'package:scavium_wallet/features/blockchain/domain/scavium_rpc_status.dart';
 import 'package:scavium_wallet/features/blockchain/domain/transaction_send_result.dart';
+import 'package:scavium_wallet/features/blockchain/domain/wallet_transfer_quote.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_campaign_funding.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_recovery.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_funding_transfer.dart';
@@ -45,6 +46,11 @@ final scaviumRpcServiceProvider = Provider<ScaviumRpcService>((ref) {
 /// invalidate the old quote, but any NEW attempt requires a new preview.
 class ContractDeploymentNotSent implements Exception {
   const ContractDeploymentNotSent();
+}
+
+class WalletTransferUncertain implements Exception {
+  final String hash;
+  const WalletTransferUncertain(this.hash);
 }
 
 class ScaviumRpcService {
@@ -573,6 +579,203 @@ class ScaviumRpcService {
       }
       return result;
     });
+  }
+
+  /// Read-only, pinned scope and pending balances. Null amount means MAX.
+  Future<WalletTransferQuote> quoteWalletTransfer({
+    required String owner,
+    required String recipient,
+    required String? contract,
+    required BigInt? amount,
+  }) async {
+    if (!validOwnerAddress(owner) ||
+        !validOwnerAddress(recipient) ||
+        (contract != null && !validOwnerAddress(contract)) ||
+        owner.toLowerCase() == recipient.toLowerCase()) {
+      throw StateError('Invalid transfer scope');
+    }
+    final chain = AppConfig.current.chainId;
+    final quote = await _executeReadWithFallback(
+      (web3) => _readWalletTransferQuote(
+        web3,
+        owner,
+        recipient,
+        contract,
+        amount,
+        chain,
+      ),
+    );
+    if ((await getCurrentAddress()).hex.toLowerCase() != owner.toLowerCase() ||
+        AppConfig.current.chainId != chain) {
+      throw StateError('Account or network changed');
+    }
+    return quote;
+  }
+
+  Future<WalletTransferQuote> _readWalletTransferQuote(
+    Web3Client web3,
+    String owner,
+    String recipient,
+    String? contractAddress,
+    BigInt? amount,
+    int chain,
+  ) async {
+    if (await web3.getChainId() != BigInt.from(chain)) {
+      throw StateError('Wrong chain');
+    }
+    final sender = EthereumAddress.fromHex(owner);
+    final receiver = EthereumAddress.fromHex(recipient);
+    final contract =
+        contractAddress == null ? null : _erc20Contract(contractAddress);
+    final nativeBalance =
+        (await web3.getBalance(
+          sender,
+          atBlock: const BlockNum.pending(),
+        )).getInWei;
+    final assetBalance =
+        contract == null
+            ? nativeBalance
+            : (await web3.call(
+                  contract: contract,
+                  function: contract.function('balanceOf'),
+                  params: [sender],
+                  atBlock: const BlockNum.pending(),
+                )).single
+                as BigInt;
+    final price = (await web3.getGasPrice()).getInWei;
+    final result = await calculateTransferAmount(
+      nativeBalance: nativeBalance,
+      assetBalance: assetBalance,
+      price: price,
+      native: contract == null,
+      requested: amount,
+      estimate:
+          (value) => web3.estimateGas(
+            sender: sender,
+            to: contract?.address ?? receiver,
+            value: EtherAmount.inWei(contract == null ? value : BigInt.zero),
+            gasPrice: EtherAmount.inWei(price),
+            data: contract?.function('transfer').encodeCall([receiver, value]),
+          ),
+    );
+    final quote = WalletTransferQuote(
+      owner: owner,
+      recipient: recipient,
+      contract: contractAddress,
+      chainId: chain,
+      amount: result.amount,
+      gas: result.gas,
+      price: price,
+      nativeBalance: nativeBalance,
+      assetBalance: assetBalance,
+    );
+    if (!quote.valid) throw StateError('Invalid quote');
+    return quote;
+  }
+
+  /// Send only the exact reviewed amount and fee cap. Recheck on the write
+  /// endpoint, sign explicitly, then recheck scope/nonce/funds before broadcast.
+  Future<TransactionSendResult> sendReviewedWalletTransfer(
+    WalletTransferQuote quote, {
+    required void Function() assertCurrent,
+  }) async {
+    if (!quote.valid ||
+        !validOwnerAddress(quote.owner) ||
+        !validOwnerAddress(quote.recipient) ||
+        quote.owner.toLowerCase() == quote.recipient.toLowerCase() ||
+        (quote.contract != null && !validOwnerAddress(quote.contract!)) ||
+        quote.chainId != AppConfig.current.chainId ||
+        _contractDeploymentInFlight) {
+      throw StateError('Review transfer again');
+    }
+    assertCurrent();
+    TransactionSendResult? acknowledged;
+    try {
+      return await _executeWriteOnActiveRpc((web3) async {
+        final sender = EthereumAddress.fromHex(quote.owner);
+        final receiver = EthereumAddress.fromHex(quote.recipient);
+        final contract =
+            quote.contract == null ? null : _erc20Contract(quote.contract!);
+        Future<void> check() async {
+          assertCurrent();
+          if (quote.chainId != AppConfig.current.chainId ||
+              (await getCurrentAddress()).hex.toLowerCase() !=
+                  quote.owner.toLowerCase()) {
+            throw StateError('Account or network changed');
+          }
+          final fresh = await _readWalletTransferQuote(
+            web3,
+            quote.owner,
+            quote.recipient,
+            quote.contract,
+            quote.amount,
+            quote.chainId,
+          );
+          if (!quote.covers(fresh)) {
+            throw StateError('Fee or balance changed; review again');
+          }
+          assertCurrent();
+        }
+
+        await check();
+        final nonce = await web3.getTransactionCount(
+          sender,
+          atBlock: const BlockNum.pending(),
+        );
+        final credentials =
+            await walletRepository.credentialsForActiveAccount();
+        if (credentials.address.hex.toLowerCase() !=
+            quote.owner.toLowerCase()) {
+          throw StateError('Signer changed');
+        }
+        assertCurrent();
+        final signed = await web3.signTransaction(
+          credentials,
+          Transaction(
+            from: sender,
+            to: contract?.address ?? receiver,
+            nonce: nonce,
+            value: EtherAmount.inWei(
+              contract == null ? quote.amount : BigInt.zero,
+            ),
+            data: contract?.function('transfer').encodeCall([
+              receiver,
+              quote.amount,
+            ]),
+            maxGas: quote.gas.toInt(),
+            gasPrice: EtherAmount.inWei(quote.price),
+          ),
+          chainId: quote.chainId,
+          fetchChainIdFromNetworkId: false,
+        );
+        await check();
+        if (await web3.getTransactionCount(
+              sender,
+              atBlock: const BlockNum.pending(),
+            ) !=
+            nonce) {
+          throw StateError('Nonce changed; review again');
+        }
+        assertCurrent();
+        final hash = '0x${bytesToHex(keccak256(signed))}';
+        try {
+          final returned = await web3.sendRawTransaction(signed);
+          if (returned.toLowerCase() != hash.toLowerCase()) {
+            throw WalletTransferUncertain(hash);
+          }
+        } catch (_) {
+          throw WalletTransferUncertain(hash);
+        }
+        // Return the submitted hash immediately; history refresh reconciles receipts.
+        return acknowledged = TransactionSendResult(
+          txHash: hash,
+          confirmed: false,
+        );
+      });
+    } catch (_) {
+      if (acknowledged != null) return acknowledged!;
+      rethrow;
+    }
   }
 
   Future<BigInt> estimateGasForNativeTransfer({

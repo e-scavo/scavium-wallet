@@ -54,11 +54,14 @@ class FaucetIntentRecoveryPanel6572 extends ConsumerStatefulWidget {
 class _FaucetIntentRecoveryPanel6572State
     extends ConsumerState<FaucetIntentRecoveryPanel6572> {
   bool _busy = false;
+  int _scopeRevision = 0;
+  int? _operationRevision;
   String? _note;
   List<OwnerIntentRecord6572>? _rows;
   final _status = <String, Map<String, dynamic>>{};
   void _require() {
     if (!mounted ||
+        _operationRevision != _scopeRevision ||
         ref.read(appLockStateControllerProvider) ||
         ref
                 .read(walletControllerProvider)
@@ -76,7 +79,12 @@ class _FaucetIntentRecoveryPanel6572State
     Future<void> Function(FaucetIntentService6572) action,
   ) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    final revision = _scopeRevision;
+    _operationRevision = revision;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
     try {
       _require();
       final s = ref.read(faucetIntentService6572Provider);
@@ -84,9 +92,9 @@ class _FaucetIntentRecoveryPanel6572State
       _require();
       final rows = await s.saved(widget.owner);
       _require();
-      setState(() => _rows = rows);
+      if (revision == _scopeRevision) setState(() => _rows = rows);
     } catch (_) {
-      if (mounted) {
+      if (mounted && revision == _scopeRevision) {
         setState(
           () =>
               _note =
@@ -94,6 +102,7 @@ class _FaucetIntentRecoveryPanel6572State
         );
       }
     } finally {
+      _operationRevision = null;
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -132,39 +141,76 @@ class _FaucetIntentRecoveryPanel6572State
     );
   });
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text('Managed owner operation recovery (6572)'),
-      OutlinedButton(
-        onPressed: _busy ? null : () => _run((_) async {}),
-        child: const Text('Load managed operation journal'),
-      ),
-      if (_busy) const LinearProgressIndicator(),
-      if (_note != null) Text(_note!),
-      if (_rows != null)
-        for (final r in _rows!) ...[
-          Text(
-            '${r.intent['operation']} • ${r.intent['resource_id']} • ${r.phase}',
+  Widget build(BuildContext context) {
+    final locked = ref.watch(appLockStateControllerProvider);
+    final profile = ref.watch(walletControllerProvider);
+    ref.listen(appLockStateControllerProvider, (a, b) {
+      if (a != b) {
+        _scopeRevision++;
+        _rows = null;
+        _note = null;
+        _status.clear();
+      }
+    });
+    ref.listen(walletControllerProvider, (a, b) {
+      if (b.isLoading ||
+          b.hasError ||
+          a?.valueOrNull?.activeAccount.address !=
+              b.valueOrNull?.activeAccount.address) {
+        _scopeRevision++;
+        _rows = null;
+        _note = null;
+        _status.clear();
+      }
+    });
+    if (locked ||
+        profile.isLoading ||
+        profile.hasError ||
+        profile.valueOrNull?.activeAccount.address.toLowerCase() !=
+            widget.owner.toLowerCase()) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Managed owner operation recovery (6572)'),
+        const Text(
+          'Local recovery journal for this installation; not synchronized across devices.',
+        ),
+        OutlinedButton(
+          onPressed: _busy ? null : () => _run((_) async {}),
+          child: const Text('Load managed operation journal'),
+        ),
+        if (_busy) const LinearProgressIndicator(),
+        if (_note != null) Text(_note!),
+        if (_rows?.isEmpty == true)
+          const Text(
+            'No managed operations saved on this device for this account and network.',
           ),
-          SelectableText('Key: ${r.intent['request_key']}'),
-          if (!r.terminal)
-            OutlinedButton(
-              onPressed: _busy ? null : () => _read(r),
-              child: const Text('Recover operation (read-only)'),
+        if (_rows != null)
+          for (final r in _rows!) ...[
+            Text(
+              '${r.intent['operation']} • ${r.intent['resource_id']} • ${r.phase}',
             ),
-          if (!r.terminal &&
-              !r.intent.deposit &&
-              _status[r.intent['request_key']]?['retry_eligible'] == true)
-            OutlinedButton(
-              onPressed: _busy ? null : () => _retry(r),
-              child: const Text('Prepare same intention with fence'),
-            ),
-          if (r.intent.deposit && !r.terminal)
-            const Text(
-              'Recover deposits from the campaign funding panel using the original hash; never resend funds.',
-            ),
-        ],
-    ],
-  );
+            SelectableText('Key: ${r.intent['request_key']}'),
+            if (!r.terminal)
+              OutlinedButton(
+                onPressed: _busy ? null : () => _read(r),
+                child: const Text('Recover operation (read-only)'),
+              ),
+            if (!r.terminal &&
+                !r.intent.deposit &&
+                _status[r.intent['request_key']]?['retry_eligible'] == true)
+              OutlinedButton(
+                onPressed: _busy ? null : () => _retry(r),
+                child: const Text('Prepare same intention with fence'),
+              ),
+            if (r.intent.deposit && !r.terminal)
+              const Text(
+                'Recover deposits from the campaign funding panel using the original hash; never resend funds.',
+              ),
+          ],
+      ],
+    );
+  }
 }

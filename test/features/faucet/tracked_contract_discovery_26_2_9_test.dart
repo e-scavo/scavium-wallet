@@ -301,4 +301,26 @@ void main() {
       expect((await watchlist.listFor(account: owner)).single.name, 'Manual');
     },
   );
+  testWidgets(
+    'saved contract requires signed publications check before register action',
+    (tester) async {
+      setup();
+      addTearDown(container.dispose);
+      await watchlist.saveInspection(inspection: observation(), account: owner);
+      await mount(tester, container);
+      expect(find.text('Saved contracts (1)'), findsOneWidget);
+      expect(find.text('Register with Faucet'), findsNothing);
+      expect(
+        find.text('Check my Faucet publications before registering.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Check my Faucet publications'));
+      await tester.pumpAndSettle();
+      expect(find.text('Register with Faucet'), findsNothing);
+      catalog.rows.clear();
+      await tester.tap(find.text('Check my Faucet publications'));
+      await tester.pumpAndSettle();
+      expect(find.text('Register with Faucet'), findsOneWidget);
+    },
+  );
 }

@@ -306,3 +306,8 @@ Authoritative applied 26.2.7 ZIP SHA256 5753a2f3a7175e5f4822ab4fec78c1bb1f89923b
 
 ## Phase 10 impl26.2.9 — RC3 owner contract discovery
 Applied 26.2.8 ZIP SHA256 4ceea0ff204f05608def6915da574563cac66e16dce4c5fe1d14b3ccc752caab. Operator deployment and served hashes PASS; Web A recovered address, two owner tokens, two approved registrations, four campaigns; B address and assets preserved. My contracts local watchlist independent of signed Faucet results; now display both independently and permit explicit read-only RPC inspection and non-destructive local save. No changes to Faucet 6574, proof contract, backup/PIN, CAPTCHA or economic logic. Focal regression 67 PASS, final discovery 6 PASS, analyze clean. See .agent/step10.26.2.9.md and docs/phase10_impl26_2_9_rc3_contract_discovery.md. RC3 real discovery, journal, full-balance B and platform gates remain; no repeat of previously accepted transfers or registrations.
+
+
+## Phase 10 impl26.3 — RC4 exact transfer review
+
+Base 26.2.9 SHA256 921c16fc7fe178616a312d2900ba36aa97d1f88c7f84e333cb71d8c5896993e1. RC3 functional acceptance recorded from operator evidence; full-balance UX/negative and platform/integral gates carried into RC4. Shared exact native/ERC20 review and MAX, copy amounts, fresh revalidation before signing, single raw submission and uncertain hash, explicit local journal and signed catalog gating. No backend, PIN/backup or frozen 6572 r2 changes. Real RC4 approval remains pending. See .agent/step10.26.3.md and docs/phase10_impl26_3_rc4_transfer_review.md.

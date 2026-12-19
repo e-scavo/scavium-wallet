@@ -1,3 +1,11 @@
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scavium_wallet/features/faucet/application/faucet_intent_service_6572.dart';
+import 'package:scavium_wallet/features/faucet/data/faucet_intent_journal_6572.dart';
+import 'package:scavium_wallet/features/wallet/application/wallet_controller.dart';
+import 'package:scavium_wallet/features/lock/application/app_lock_state_controller.dart';
+import 'faucet_policy_6564_integration_test.dart' show TestWalletController;
+import 'faucet_campaign_funding_test.dart' show owner;
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +13,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scavium_wallet/features/faucet/domain/faucet_intent_6572.dart';
 import 'package:scavium_wallet/features/faucet/presentation/faucet_intent_ui_6572.dart';
+
+class EmptyJournalService implements FaucetIntentService6572 {
+  int reads = 0;
+  Completer<List<OwnerIntentRecord6572>>? delayed;
+  @override
+  Future<List<OwnerIntentRecord6572>> saved(String address) async {
+    expect(address, owner);
+    reads++;
+    return delayed == null ? [] : delayed!.future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw StateError('Unexpected recovery operation');
+}
 
 void main() {
   final fixtures = object6572(
@@ -64,4 +87,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets(
+    'empty local journal is visible and a lock invalidates pending reads',
+    (tester) async {
+      final service = EmptyJournalService();
+      final container = ProviderContainer(
+        overrides: [
+          walletControllerProvider.overrideWith(TestWalletController.new),
+          faucetIntentService6572Provider.overrideWithValue(service),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(walletControllerProvider.future);
+      container.read(appLockStateControllerProvider.notifier).unlock();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: FaucetIntentRecoveryPanel6572(owner: owner)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(service.reads, 0);
+      final button = find.text('Load managed operation journal');
+      final empty = find.text(
+        'No managed operations saved on this device for this account and network.',
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(empty, findsOneWidget);
+      service.delayed = Completer();
+      await tester.tap(button);
+      await tester.pump();
+      container.read(appLockStateControllerProvider.notifier).lock();
+      await tester.pump();
+      expect(button, findsNothing);
+      container.read(appLockStateControllerProvider.notifier).unlock();
+      service.delayed!.complete([]);
+      await tester.pumpAndSettle();
+      expect(empty, findsNothing);
+      expect(service.reads, 2);
+    },
+  );
 }

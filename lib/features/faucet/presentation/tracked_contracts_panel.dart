@@ -690,6 +690,13 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                     )
                     .toList();
             final publication = owned.length == 1 ? owned.single : null;
+            final knownAddress =
+                (_ownedPublications ?? const <FaucetCatalogToken>[]).any(
+                  (t) =>
+                      t.type == 'erc20' &&
+                      t.address.toLowerCase() ==
+                          record.contractAddress.toLowerCase(),
+                );
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: ScaviumCard(
@@ -743,7 +750,10 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                               _busy ? null : () => _refreshContract(record),
                           child: const Text('Re-inspect'),
                         ),
-                        if (publication == null && catalogToken == null)
+                        if (_ownedPublications != null &&
+                            publication == null &&
+                            catalogToken == null &&
+                            !knownAddress)
                           OutlinedButton(
                             onPressed:
                                 _busy
@@ -752,6 +762,10 @@ class _TrackedContractsPanelState extends ConsumerState<TrackedContractsPanel> {
                                       record.contractAddress,
                                     ),
                             child: const Text('Register with Faucet'),
+                          ),
+                        if (_ownedPublications == null && catalogToken == null)
+                          const Text(
+                            'Check my Faucet publications before registering.',
                           ),
                         if (catalogToken != null ||
                             publication?.ownerLifecycle?.can(

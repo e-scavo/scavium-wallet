@@ -680,3 +680,52 @@ curl.exe -I https://wallet.testnet.scavium.network/wallet-release.txt
 ```
 
 Reload existing Chrome A and B normally; no backup restore, Faucet restart or economic operation. A: My contracts > Check my Faucet publications > inspect and explicitly save one or both verified records, reload and verify persistence; load managed journal. B: check publications (no A records); review full SCV balance without confirming. See RC3 acceptance report.
+
+
+## Phase 10 impl26.3 — RC4 first cut: exact transfer review
+
+Apply only to the complete 26.2.9 source. Run as one block from repository root; failure aborts all subsequent statements within the block. No Faucet restart or storage cleanup.
+
+```powershell
+& {
+  python tool/verify_delivery_manifest.py docs/phase10_impl26_3_delivery_manifest.json
+  if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+  python docs/faucet6572_contract/verify_contract_6572_fixtures.py
+  if ($LASTEXITCODE -ne 0) { throw "Contract fixtures failed" }
+  python tool/test_web_release_26_2_5.py
+  if ($LASTEXITCODE -ne 0) { throw "Release tests failed" }
+  python tool/test_web_deploy_26_2_6.py
+  if ($LASTEXITCODE -ne 0) { throw "Deploy tests failed" }
+  fvm flutter analyze --no-pub
+  if ($LASTEXITCODE -ne 0) { throw "Analyze failed" }
+  fvm flutter test --no-pub --reporter expanded test/wallet_transfer_rc4_26_3_test.dart test/send_token_review_26_2_5_test.dart test/features/faucet/faucet_funding_transfer_test.dart test/features/faucet/tracked_contract_discovery_26_2_9_test.dart test/exact_amount_26_2_5_test.dart test/native_preview_26_2_7_test.dart test/assets_exact_balance_6572_test.dart test/wallet_navigation_26_2_8_test.dart test/features/faucet/faucet_intent_ui_6572_test.dart test/features/faucet/faucet_intent_6572_test.dart test/features/faucet/faucet_owner_read_scope_26_2_6_test.dart
+  if ($LASTEXITCODE -ne 0) { throw "Focal tests failed" }
+  fvm flutter build web --release --pwa-strategy=none --dart-define=FAUCET_BASE_URL=https://faucet.testnet.scavium.network --dart-define=FAUCET_ENABLE_WALLET_PROOF=true --dart-define=FAUCET_CHALLENGE_RETRY_ON_EXPIRED=true
+  if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+  python tool/prepare_web_release_26_2_5.py build/web
+  if ($LASTEXITCODE -ne 0) { throw "Prepare failed" }
+  $archive = 'scavium-wallet-impl26.3-testnet-web.tar.gz'
+  tar -czf $archive -C build/web .
+  if ($LASTEXITCODE -ne 0) { throw "TAR failed" }
+  $sha = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+  $release = (Get-Content build/web/wallet-release.txt -Raw).Trim()
+  $jsSha = (Get-FileHash build/web/main.dart.js -Algorithm SHA256).Hash.ToLowerInvariant()
+  Write-Host "ARCHIVE SHA256: $sha; RELEASE HASH: $release; MAIN.DART.JS: $jsSha"
+  scp $archive deploy/wallet-web/deploy_testnet_26_2_5.sh usuario@wallet.testnet.scavium.network:/home/usuario/
+  if ($LASTEXITCODE -ne 0) { throw "Transfer failed" }
+  ssh -t usuario@wallet.testnet.scavium.network "sudo bash /home/usuario/deploy_testnet_26_2_5.sh /home/usuario/$archive $sha $release"
+  if ($LASTEXITCODE -ne 0) { throw "Deployment failed" }
+  $actual = curl.exe -fsS https://wallet.testnet.scavium.network/wallet-release.txt
+  if ($LASTEXITCODE -ne 0 -or $actual -ne $release) { throw "Release mismatch" }
+  curl.exe -fsS "https://wallet.testnet.scavium.network/main.dart.js?release=$release" -o "$env:TEMP\scavium-wallet-main-26.3.js"
+  if ($LASTEXITCODE -ne 0) { throw "JS download failed" }
+  $served = (Get-FileHash "$env:TEMP\scavium-wallet-main-26.3.js" -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($served -ne $jsSha) { throw "JS mismatch" }
+  Write-Host "RELEASE: $release; main.dart.js SHA256: $served"
+  curl.exe -I https://wallet.testnet.scavium.network/wallet-release.txt
+  if ($LASTEXITCODE -ne 0) { throw "Headers failed" }
+  Write-Host "DEPLOYMENT VERIFICATION: PASS"
+}
+```
+
+Reload A/B without resetting storage. A: load managed journal (local-only explanation), check publications before any registration; no mutation. B: copy full SCV balance, paste in Send SCV to A and review; must reject commission-inclusive insufficiency. MAX native and ERC-20: review then cancel, verify exact amounts, fee and total. No real send in this acceptance step. Actual broadcast acceptance is a separate RC4 gate. See docs/phase10_impl26_3_rc4_transfer_review.md.
