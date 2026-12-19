@@ -1,0 +1,65 @@
+{
+  "project": "SCAVIUM Wallet Flutter",
+  "phase": "10",
+  "implementation": "26.4.3",
+  "base_sha256": "d6bb0480513c0e8d594a4c8497290ef67b5991dd3b03b8fd9d9ec111d6d9b6ce",
+  "base_incremental_sha256": "803efe5abce9e8e6e6aca99112b5fb4dcd69a88b4ade7039cc02f7559403395c",
+  "faucet_base_sha256": "69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58",
+  "frozen_owner_contract": "6572 r2",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "6465666ead7f28da70153e9d4907bd9ab7a05627b077a3e4b7c127720a2b075b",
+      "size": 61462,
+      "normalized_sha256": "6465666ead7f28da70153e9d4907bd9ab7a05627b077a3e4b7c127720a2b075b",
+      "normalized_size": 61462
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "591077b8e8cadc9f057c3f7a67ed8e32e4d11b283a562841710a58b5ee586619",
+      "size": 37598,
+      "normalized_sha256": "591077b8e8cadc9f057c3f7a67ed8e32e4d11b283a562841710a58b5ee586619",
+      "normalized_size": 37598
+    },
+    {
+      "path": ".agent/step10.26.4.3.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "79985ef8a0099ce37b59cabaadbe01120a391ebe2cb5736d90b97e5c9b29c8fd",
+      "size": 665,
+      "normalized_sha256": "79985ef8a0099ce37b59cabaadbe01120a391ebe2cb5736d90b97e5c9b29c8fd",
+      "normalized_size": 665
+    },
+    {
+      "path": "docs/phase10_impl26_4_3_closure.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "bbf84718da76db2e83c83ee5133f014396e9a298a0f7484165e6966706631f76",
+      "size": 5952,
+      "normalized_sha256": "bbf84718da76db2e83c83ee5133f014396e9a298a0f7484165e6966706631f76",
+      "normalized_size": 5952
+    },
+    {
+      "path": "docs/phase10_scavium_wallet.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "bb429dd3b6ebc9ce7ecce6c65165908614296a89cc454a16a427dbb98857a789",
+      "size": 15457,
+      "normalized_sha256": "bb429dd3b6ebc9ce7ecce6c65165908614296a89cc454a16a427dbb98857a789",
+      "normalized_size": 15457
+    },
+    {
+      "path": "docs/release.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "cedee7bd1c7fc110b1f42ef97b983726be2bb9e5548deab21fbe5c562fcf70af",
+      "size": 25696,
+      "normalized_sha256": "c1d5bd5aee70f63c032e78a37f8f44cf50e6b595da0fee3f3d205fbcabb791b9",
+      "normalized_size": 25073
+    }
+  ]
+}

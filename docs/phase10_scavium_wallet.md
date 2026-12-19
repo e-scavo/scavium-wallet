@@ -272,3 +272,6 @@ The operator explicitly closed RC4 with two deferred evidence obligations (brows
 ## Phase 10 impl26.4.2 — CI compatibility checkpoint (19 December 2026)
 
 Android APK/AAB CI build and upload accepted from operator run 50504510821; Windows C++ failure before MSIX is addressed by pinning windows-2022 and checking VS17.x. Full signed candidate acceptance still pending; see [26.4.2 Windows CI](phase10_impl26_4_2_windows_ci.md). RC4 stays closed with agreed exceptions; no runtime or contract changes.
+
+## Phase 10 impl26.4.3 — scoped closure (19 December 2026)
+Phase 10 CLOSED WITH EXCEPTIONS for controlled TESTNET: RC1–RC4 and release-readiness package accepted (5/5). Candidate CI/integrity and Android signing identity validated by operator; MSIX certificate accepted by attestation despite target-trust failure; Linux packaging and functional evidence accepted with headless smoke limitation. Current complete acta: [26.4.3 closure](phase10_impl26_4_3_closure.md). No public/Mainnet certification. Linux CI/DEB proposed nonblocking 26.5; earlier deferrals preserved.

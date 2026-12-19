@@ -621,3 +621,6 @@ The flat candidate manifest is schema 2: APK/AAB/MSIX build reports contain the 
 ### Phase 10 impl26.4.2 — Windows CI compatibility
 
 Windows release job uses windows-2022 (VS2022) and requires VS17.x C++/CMake discovery before restoring the MSIX certificate. This addresses the observed VS18/MSVC14.52 experimental coroutine compiler failure; the real Windows build must still pass. Android/Windows signing, Flutter pin, artifact reports, tag/manual behavior and draft publication remain unchanged. Node20 action metadata warnings tracked for separate compatible migration; no downgrade or suppression. See docs/phase10_impl26_4_2_windows_ci.md.
+
+## Phase 10 impl26.4.3 — controlled TESTNET closure
+See docs/phase10_impl26_4_3_closure.md for operator evidence, candidate ZIP hash, exact signature results and restrictions. Manual run 50507545628 passed Windows/Android builds and candidate integrity. Android signer matches expected keystore; MSIX has self-issued signer/timestamp but SignTool trust failure, accepted by operator attestation for TESTNET only. Public distribution is not approved by this closure. No tag/version/publication changes. Linux CI and DEB remain proposed 26.5 follow-up.

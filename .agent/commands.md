@@ -881,3 +881,11 @@ Apply incremental over complete consolidated 26.4.1, main 6a03504. New manifest 
 }
 ```
 After verifying changes, commit the incremental on main and push main only (no tag), then manually dispatch Release on main. Require successful Windows toolchain preflight (VS17.x), Android APK/AAB, Windows MSIX, final flat assembly and candidate upload. The tag-specific checks/publication must be skipped on branch dispatch. Use artifacts from the same new run; do not mix the previous Android artifact with the new Windows build. Follow 26.4.1 candidate SHA256/signature verification and Linux packaging acceptance. No repeat RC4 transfers or app build locally solely for this CI fix. See docs/phase10_impl26_4_2_windows_ci.md.
+
+## Phase 10 impl26.4.3 — documentary closure
+Apply only over verified 26.4.2. From repository root:
+```powershell
+python tool/verify_delivery_manifest.py docs/phase10_impl26_4_3_delivery_manifest.json
+if ($LASTEXITCODE -ne 0) { throw "Manifest failed" }
+```
+New manifest only. No rebuild, redeploy, tag, public release or repeated transfers required for this closure. Retain the candidate archive/manifest and evidence. See docs/phase10_impl26_4_3_closure.md. Public distribution trust remains a separate gate; no bypass of MSIX trust policy. Linux CI/DEB proposed as 26.5, not a blocker.
