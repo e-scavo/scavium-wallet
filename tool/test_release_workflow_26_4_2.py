@@ -47,10 +47,12 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("if: startsWith(github.ref, 'refs/tags/')", self.jobs["validate"])
         self.assertIn("--check-version --expected-tag", self.jobs["validate"])
         publish = self.jobs["publish_release"]
-        self.assertRegex(publish, r"(?m)^      - name: Publish GitHub Release draft\n"
-                                 r"        if: startsWith\(github.ref, 'refs/tags/'\)\n"
-                                 r"        uses: softprops/action-gh-release@v2")
-        self.assertIn("draft: true", publish)
+        self.assertNotIn("contents: write", publish)
+        release = self.jobs["release_on_tag"]
+        self.assertIn("github.event_name == 'push'", release)
+        self.assertIn("github.event.created == true", release)
+        self.assertIn("needs: publish_release", release)
+        self.assertIn("publish_testnet_release_26_5_5.py", release)
 
     def test_android_preserved(self):
         android = self.jobs["build_android"]
@@ -73,7 +75,7 @@ class WorkflowTest(unittest.TestCase):
     def test_candidate_gate_preserved(self):
         publish = self.jobs["publish_release"]
         self.assertIn("needs:\n      - build_android\n      - build_windows_msix\n      - build_linux", publish)
-        for marker in ("tool/release_assets_26_5.py assemble", "tool/release_assets_26_5.py verify",
+        for marker in ("tool/release_assets_26_5_5.py assemble", "tool/release_assets_26_5_5.py verify",
                        "sha256sum -c SHA256SUMS.txt", "name: scavium-wallet-verified-draft-candidate"):
             self.assertIn(marker, publish)
 
@@ -86,7 +88,7 @@ class WorkflowTest(unittest.TestCase):
             "actions/upload-artifact@v4", "actions/checkout@v4", "subosito/flutter-action@v2",
             "actions/upload-artifact@v4", "actions/checkout@v4", "actions/download-artifact@v4",
             "actions/download-artifact@v4", "actions/download-artifact@v4",
-            "actions/upload-artifact@v4", "softprops/action-gh-release@v2",
+            "actions/upload-artifact@v4", "actions/checkout@v4", "actions/download-artifact@v4",
         ])
 
 

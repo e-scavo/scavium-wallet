@@ -23,9 +23,10 @@ class LinuxWorkflowTest(unittest.TestCase):
         publish = self.jobs['publish_release']
         self.assertIn('needs:\n      - build_android\n      - build_windows_msix\n      - build_linux', publish)
         self.assertIn('name: scavium-wallet-linux-release-artifacts\n          path: release-assets/linux', publish)
-        self.assertLess(publish.index('Download Linux artifacts'), publish.index('tool/release_assets_26_5.py assemble'))
-        self.assertLess(publish.index('tool/release_assets_26_5.py verify'), publish.index('Retain verified candidate artifacts'))
-        self.assertLess(publish.index('sha256sum -c SHA256SUMS.txt'), publish.index('Publish GitHub Release draft'))
+        self.assertLess(publish.index('Download Linux artifacts'), publish.index('tool/release_assets_26_5_5.py assemble'))
+        self.assertLess(publish.index('tool/release_assets_26_5_5.py verify'), publish.index('Retain verified candidate artifacts'))
+        self.assertLess(publish.index('sha256sum -c SHA256SUMS.txt'), publish.index('Retain verified candidate artifacts'))
+        self.assertIn('needs: publish_release', self.jobs['release_on_tag'])
         self.assertNotIn('continue-on-error', self.text)
 
 

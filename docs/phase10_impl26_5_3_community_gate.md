@@ -1,0 +1,6 @@
+# Wallet 26.5.3 — preparación externa TESTNET
+
+Phase10 5/5 = 100% del alcance acordado, Linux 100% alcance WSL validado; no reapertura. Base completa aplicada 26.5.2 y verificador 15/15 PASS. Analyze limpio y 311 focales PASS en Flutter 3.41.5/Dart 3.11.3, VM, sin runtime nuevo. Segundo ciclo 35 Flutter focales, 11 release matrix, 2 workflow PASS. No nuevo build Wallet/dispositivo/Chrome/live. W-16/W-17/J-09 y decisión W-18 pendientes antes del canal externo (o exclusión de destino no certificado por decisión explícita). MSIX histórico trust FAIL no sustituido. Reusar candidato 26.5 exacto y seguir guía compartida.
+
+## Entrada vigente — corte 26.5.3: puerta de salida TESTNET
+Leer `docs/scavium_coordination_register.md` (revisión 2 idéntica en ambos repos) y `docs/scavium_testnet_community_gate.md` (runbook/acta F-11). Prioridad acordada punto 4 externo TESTNET; punto 5 preparación Mainnet durante piloto autorizado. Formato de entrega coordinada: un ZIP con dos raíces sólo cuando corresponde, validación independiente. No reabrir Phase 10, no repetir SCPROV1/SCTEST1, no tags/publicación/deploy ni acciones económicas sin autorización. Verificar con `python -B tool/verify_delivery_26_5_3.py`; estados históricos no son órdenes actuales. No declarar PASS de tareas diferidas o no ejecutadas.
