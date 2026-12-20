@@ -1,5 +1,5 @@
 # SCAVIUM — Registro maestro coordinado de continuidad
-Revisión 4 — 20/12/2026 — Faucet Impl26/6580 y Wallet Phase10/26.5.5. Copia idéntica en ambos repositorios. No autorización RC externo ni reapertura Phase10.
+Revisión 5 — 20/12/2026 — Faucet Impl26/6581 y Wallet 26.5.6. Copia idéntica en ambos repositorios. No autorización RC externo ni reapertura Phase10.
 
 ## 1. Fuente de verdad y control de alcance
 
@@ -80,7 +80,7 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | F-08 | F | RC4/PX5.5 | INCOMPLETE | Operador 6576.2: 4628 completas, 4627 PASS, 1 skip nginx, exit 0. No PASS integral; conservar logs y cubrir prerrequisito acordado sin repetir toda suite ahora. | F-RUN |
 | F-09 | F | RC4/PX5.5 | FAIL | Operador 6576.2: 2549 completas, 2548 PASS, 2079 no completadas, 1 skip, exit 1, 2082 problemas; sin fallo de test individual reportado. Diagnosticar logs existentes, causa no demostrada. No repetir general ahora. | F-RUN |
 | F-10 | F | RC4 | CLOSED | PASS operador 20/12/2026 en alcance candidato DEV 6576: guard 323 archivos/50 paquetes, 17 ejecutables y 18 SHA verificados. No certifica nuevos bytes ni runtime remoto. | F-RUN |
-| F-11 | J | RC4 | PENDIENTE | Acta común 6580 no aprobada; evaluar F-01/03/04/05/07 y F-08/09, W-16/17/18, J-09 y P0/P1. No aprobar por tests offline, no tag hasta autorización del operador. | F-RC F-RUN W-LIN |
+| F-11 | J | RC4 | PENDIENTE | No aprobada. W-16/W-17 CI manual #12 bloqueados en verificadores; J-09 y alcance pendientes. F-08/09 conservan evidencias y no repetir integrales ahora. | F-RC F-RUN W-LIN |
 | F-12 | O | PX1 | DIFERIDO | No DB legacy genuina por primera instalación: no aplicable histórico; si aparece una DB real, plan/backup/migración/restore verificados. No inventar legacy. | F-X5 |
 | F-13 | O | PX1/PX5.4 | DIFERIDO | Recuperación operativa adicional cuando gate lo requiera: backup consistente, restore aislado, identidad/reconciliación, procedimiento autorizado; evidencia previa C-09 conservada. | F-X5 F-RUN |
 | F-14 | O | PX5.1/PX5.3 Mainnet | DIFERIDO | Custodia organizativa, roles/responsabilidades, hardware, custodios y autorizaciones reales, recuperación segura de claves; aprobar diseño y ejercicio controlado sin compartir secretos. Roles técnicos ya aceptados. | F-X5 F-RC |
@@ -112,9 +112,9 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | W-13 | W | Linux P3 | FUTURO | Firma DEB y repositorio APT propio, distribución/actualización segura si se aprueba. | W-LIN |
 | W-14 | W | Linux P2 | DIFERIDO | EGL/MESA/ZINK/cursor WSL: diagnóstico sólo si problema reproducible, no atribuir causa sin evidencia. | W-LIN |
 | W-15 | W | MSIX confianza | DIFERIDO | Comparar signer con PFX original autorizado en entorno seguro; SignTool /pa falló (exit1), self-issued CN=SCAVO Technologies thumbprint AB6C34C720320DDC815A19EA427CC9D56B7ED257, vigencia hasta 23/03/2027. Atestación operador limitada TESTNET, nunca PASS criptográfico. | W-SIGN |
-| W-16 | W | Distribución externa | PENDIENTE | Nuevo CI verifica MSIX exacto con SignTool y certificado TESTNET fijado en runner alojado y confianza temporal; confianza pública/destino NO certificada. Validación CI real y decisión destino/scope pendientes. | W-SIGN W-LIN |
-| W-17 | W | Android distribución | PENDIENTE | Nuevo CI verifica APK con apksigner y AAB con JarFile verificando payload y signer SHA256 fijado. CI real y prueba APK exacto pendientes; AAB no instalador directo. | W-SIGN W-LIN |
-| W-18 | O | Publicación | EVIDENCIA PARCIAL | Automatización implementada y probada offline: sólo push nuevo tag autorizado, versión coincidente, no históricos; candidato manual read-only; draft verificado por descarga antes de publicar prerelease TESTNET. CI real, alcance y autorización de tag pendientes. | W-REL W-LIN |
+| W-16 | W | Distribución externa | PENDIENTE | CI run #12: MSIX compilado, timeout 3m del verificador. 26.5.6 preidentifica PFX por huella y aplica confianza local machine temporal sólo runner alojado, SignTool y comprobación signer/estado; CI real y confianza de terceros pendientes. | W-SIGN W-LIN |
+| W-17 | W | Android distribución | PENDIENTE | CI run #12: AAB/APK compilados, parser APK rechazó comprobación de identidad, sin huella CI revelada. 26.5.6 preflight keystore + verificador SDK ApkVerifier directo, mismo pin y AAB JarFile. Esperar CI real y smoke APK exacto. | W-SIGN W-LIN |
+| W-18 | O | Publicación | EVIDENCIA PARCIAL | CI manual #12 no llega a candidato por W-16/W-17. Publicación por tag sigue implementada y no probada live; sin tag, no publish. Repetir sólo manual tras corrección; autorización F-11 pendiente. | W-REL W-LIN |
 | W-19 | O | Distribución P3 | FUTURO | Microsoft Store y Google Play/Apple distribución, metadata/políticas y revisión de firma cuando se apruebe alcance. | W-REL |
 | W-20 | W | Signing hardening P2 | DIFERIDO | CLI privada evita logs/persistencia; inspección privilegiada de procesos aún posible. Entorno aislado, revisar/rotar credenciales DEV reutilizadas si aplica, no exponer secrets. | W-RC |
 | J-01 | J | ECON-01 P3 | FUTURO | Retiros/devoluciones autónomos y resolución de rotación permanente incompatible requieren contrato económico separado, ledger/solvencia/autoridad y autorización; no parte de 6572 r2. | F-HIST F-AUD W-OWNER |
@@ -170,3 +170,5 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 - 20/12/2026: corte 6579 / 26.5.4. Fixture dedicado registrado; revisión de capturas y confirmaciones operador F-02..07. F-10 cerrado en alcance histórico, F-06 excepción TESTNET, F-08 INCOMPLETE y F-09 FAIL sin reejecución. No cambiar estados no demostrados ni aprobar RC externo. Ver evidencia común.
 
 - 20/12/2026 — 6580 / 26.5.5: evidencia funcional adicional F-01/F-02/F-07 y automatización W-18 offline; no nueva certificación runtime. Incidencia registro r2/r3 resuelta en entrega por reconciliación de bases, sin rebajar verificación. F-08/09 conservan estados; F-11 no aprobada.
+
+- 20/12/2026 — 6581 / 26.5.6: operador reporta verificación Wallet 28/28 y sellos históricos PASS, Faucet 6580 FAIL digest registro; sin SHA actual no determinar causa. CI manual #12 b720004: builds APK/AAB/MSIX PASS, validadores Android y Windows FAIL/timeout. Reparar verificación sin cambiar certificados, publicación ni versión. Contrato documental: títulos, orden histórico y preimágenes completos; restaurar 6579/6580. F-11 NO APROBADA. Ver `docs/scavium_testnet_rc_evidence_6581.md`.

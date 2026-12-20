@@ -1,9 +1,3 @@
-## Corte vigente 26.5.5
-
-Leer registro r4 y `docs/scavium_testnet_rc_evidence_6580.md`. Validar con `python -B tool/verify_delivery_26_5_5.py` (Linux python3). F-11 no aprobada; no tag ni integrales ahora.
-
-Workflow manual sólo candidato; publicación automática por push nuevo tag autorizado con comprobación de firmas e integridad y descarga del borrador. Ver acta 6580.
-
 # Phase 10 — SCAVIUM Faucet Phase 30 Wallet Proof Integration
 
 ## Overview
@@ -299,3 +293,14 @@ Leer `docs/scavium_coordination_register.md` (revisión 2 idéntica en ambos rep
 
 ## 26.5.4 — avance de aceptación comunitaria
 Phase10 sigue cerrada. Consultar registro común r3 y `docs/scavium_testnet_rc_evidence_6579.md`; no reconstruir candidato CI 26.5 por documentos. No publicar ni crear tags. W-16/17/J-09 pendientes; F-11 no aprobada.
+## Corte vigente 26.5.5
+
+Leer registro r4 y `docs/scavium_testnet_rc_evidence_6580.md`. Validar con `python -B tool/verify_delivery_26_5_5.py` (Linux python3). F-11 no aprobada; no tag ni integrales ahora.
+
+Workflow manual sólo candidato; publicación automática por push nuevo tag autorizado con comprobación de firmas e integridad y descarga del borrador. Ver acta 6580.
+
+
+
+## Corte 26.5.6 — validación de firma en CI y orden histórico
+
+Leer `docs/scavium_testnet_rc_evidence_6581.md`, registro r5 y gate. El run manual #12 falló en verificadores nuevos Android/MSIX, no en compilaciones. Corrección Wallet 26.5.6, sin nuevas operaciones Faucet ni tag. Respetar títulos originales y anexar cortes cronológicamente al final, no anteponer ni reordenar secciones. Verificador nuevo preserva sellos 6579/6580 vía preimágenes.

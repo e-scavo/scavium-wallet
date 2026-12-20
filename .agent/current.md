@@ -1,3 +1,7 @@
+# Entrada vigente — 26.5.6
+
+Leer primero `docs/scavium_testnet_rc_evidence_6581.md` y registro r5. Prioridad: corregir validadores CI, ejecutar manual sin tag; F-11 no aprobada, J-09 pendiente. No ejecutar integrales, no reabrir Phase10. Historial de prompts a continuación, no órdenes activas.
+
 ## Corte vigente 26.5.5
 
 Leer registro r4 y `docs/scavium_testnet_rc_evidence_6580.md`. Validar con `python -B tool/verify_delivery_26_5_5.py` (Linux python3). F-11 no aprobada; no tag ni integrales ahora.

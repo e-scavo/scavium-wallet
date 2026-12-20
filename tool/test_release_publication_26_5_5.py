@@ -129,8 +129,8 @@ class Publication(unittest.TestCase):
         self.assertIn("github.event_name == 'push'",j["release_on_tag"])
         self.assertIn("github.event.created == true",j["release_on_tag"])
         self.assertIn("needs: publish_release",j["release_on_tag"])
-        self.assertLess(j["build_android"].index("verify_android_release_26_5_5.py"),j["build_android"].index("Upload Android artifacts"))
-        self.assertLess(j["build_windows_msix"].index("verify_msix_release_26_5_5.ps1"),j["build_windows_msix"].index("Upload Windows artifact"))
+        self.assertLess(j["build_android"].index("verify_android_release_26_5_6.py verify"),j["build_android"].index("Upload Android artifacts"))
+        self.assertLess(j["build_windows_msix"].index("verify_msix_release_26_5_6.ps1"),j["build_windows_msix"].index("Upload Windows artifact"))
         self.assertNotIn("continue-on-error",text)
 
 if __name__=="__main__": unittest.main()

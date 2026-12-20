@@ -83,6 +83,10 @@ jobs:
           echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/keystores/scavium-wallet-upload.jks
           echo "$ANDROID_KEY_PROPERTIES_B64" | base64 -d > android/key.properties
 
+      - name: Verify configured Android signer before build
+        shell: bash
+        run: python3 tool/verify_android_release_26_5_6.py preflight android/key.properties
+
       - name: Build Android App Bundle
         run: dart run tool/build.dart --platform android-bundle --no-version-bump --skip-clean
 
@@ -108,7 +112,7 @@ jobs:
         shell: bash
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | tr -d '\r' | awk '{print $2}')
-          python3 tool/verify_android_release_26_5_5.py release-artifacts "$VERSION"
+          python3 tool/verify_android_release_26_5_6.py verify release-artifacts "$VERSION"
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
@@ -177,6 +181,15 @@ jobs:
 
           New-Item -ItemType Directory -Force -Path .ci | Out-Null
           [System.IO.File]::WriteAllBytes(".ci\scavium-release.pfx", [System.Convert]::FromBase64String($env:SCAVIUM_MSIX_CERT_B64))
+          # Extract only the public leaf from the original restored signing secret.
+          $password = ConvertTo-SecureString $env:SCAVIUM_MSIX_CERT_PASSWORD -AsPlainText -Force
+          $data = Get-PfxData -FilePath ".ci\scavium-release.pfx" -Password $password
+          $leaf = @($data.EndEntityCertificates)
+          if ($leaf.Count -ne 1 -or $leaf[0].Thumbprint -ne 'AB6C34C720320DDC815A19EA427CC9D56B7ED257') {
+            throw "MSIX configured signer differs from approved TESTNET certificate"
+          }
+          [System.IO.File]::WriteAllBytes(".ci\scavium-release.cer", $leaf[0].RawData)
+          Write-Host "MSIX configured signer identity PASS"
 
       - name: Build Windows MSIX
         shell: pwsh
@@ -218,12 +231,19 @@ jobs:
           }
 
       - name: Verify MSIX signature and pinned TESTNET signer
-        timeout-minutes: 3
+        timeout-minutes: 6
         shell: pwsh
         run: |
           $package = Get-ChildItem -LiteralPath release-artifacts -Filter *.msix -File
           if (@($package).Count -ne 1) { throw "Expected one MSIX" }
-          & ./tool/verify_msix_release_26_5_5.ps1 -Package $package.FullName
+          & ./tool/verify_msix_release_26_5_6.ps1 -PublicCertificate "$PWD/.ci/scavium-release.cer" -Package $package.FullName
+
+      - name: Ensure temporary MSIX trust removed
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          & ./tool/verify_msix_release_26_5_6.ps1 -PublicCertificate "$PWD/.ci/scavium-release.cer" -Cleanup
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
@@ -238,6 +258,9 @@ jobs:
         run: |
           if (Test-Path .ci\scavium-release.pfx) {
             Remove-Item -LiteralPath .ci\scavium-release.pfx -Force
+          }
+          if (Test-Path .ci\scavium-release.cer) {
+            Remove-Item -LiteralPath .ci\scavium-release.cer -Force
           }
 
   build_linux:

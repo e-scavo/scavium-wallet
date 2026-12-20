@@ -2,12 +2,6 @@
 Corte coordinado F6576 / W26.5.3 — 20/12/2026. **PREPARACIÓN, no autorización de publicación ni RC externo aprobado.**
 La Wallet Phase 10 conserva su cierre. Contrato 6572 r2 congelado. Prioridad acordada: terminar esta puerta para iniciar pruebas de terceros; durante ese período avanzar con punto 5 (Mainnet, preparación independiente, no activar Mainnet). No confundir los puntos estratégicos 4/5 con los pasos numerados de la hoja de ruta histórica ni con RC4.
 
-## Adenda vigente 6580 / 26.5.5
-Leer primero `docs/scavium_testnet_rc_evidence_6580.md` y registro r4. La evidencia F-01/F-02/F-07 adicional no implica cierre de criterios no observados. W-18 automatización implementada offline; manual CI solamente candidato, push nuevo tag autorizado publica automáticamente prerelease TESTNET tras firmas, integridad y descarga de borrador. No tag hasta F-11. No reiniciar integrales.
-
-## Adenda histórica 6579 / 26.5.4
-Consultar primero `docs/scavium_testnet_rc_evidence_6579.md` y registro r3. Fixture ya preparado, F-02 persistencia confirmada; F-03/04 historial reportado y F-05 lecturas aceptadas; F-06 excepción TESTNET aprobada, no recarga adicional; F-07 falta admin; F-08 INCOMPLETE, F-09 FAIL, F-10 PASS histórico. No ejecutar nuevamente suites generales ni operaciones ya aceptadas por seguir el runbook histórico. Los criterios de salida estricta no se rebajan. F-11 NO APROBADA.
-
 ## 1. Orden de ejecución, una sola ronda coordinada
 - Carril A (DEV Faucet): F-08, F-09, F-10/F-20. Normal, race, guard y staging; ejecutar en local, sin credenciales/productivo, sin filtrar tests, sin redeploy. Si un carril falla, conservar logs y ejecutar los independientes.
 - Carril B (TESTNET operador): F-01..05 y F-07, sesión aislada según sección 3. F-06 requiere autorización económica separada o excepción explícita en acta F-11; **no** es PASS por haber pruebas sintéticas. No volver a intervenir SCPROV1/SCTEST1.
@@ -107,3 +101,15 @@ Fecha/UTC: ___; operador responsable: ___; identidad Faucet DEV y desplegada (ve
 | F-11 | Dictamen, referencias a evidencias, excepciones/diferidos, responsable | NO APROBADA |
 
 No marcar pruebas diferidas PASS. Estado externo final: ___ (NO APROBADA hasta decisión explícita). Punto 5: ver J-02/F-14..16 y backlog; iniciar preparación coordinada durante pilotaje comunitario autorizado, no habilitar Mainnet. No nueva versión/tag/deploy por este corte.
+
+
+## Adenda vigente 6579 / 26.5.4
+Consultar primero `docs/scavium_testnet_rc_evidence_6579.md` y registro r3. Fixture ya preparado, F-02 persistencia confirmada; F-03/04 historial reportado y F-05 lecturas aceptadas; F-06 excepción TESTNET aprobada, no recarga adicional; F-07 falta admin; F-08 INCOMPLETE, F-09 FAIL, F-10 PASS histórico. No ejecutar nuevamente suites generales ni operaciones ya aceptadas por seguir el runbook histórico. Los criterios de salida estricta no se rebajan. F-11 NO APROBADA.
+
+
+## Adenda vigente 6580 / 26.5.5
+Leer primero `docs/scavium_testnet_rc_evidence_6580.md` y registro r4. La evidencia F-01/F-02/F-07 adicional no implica cierre de criterios no observados. W-18 automatización implementada offline; manual CI solamente candidato, push nuevo tag autorizado publica automáticamente prerelease TESTNET tras firmas, integridad y descarga de borrador. No tag hasta F-11. No reiniciar integrales.
+
+
+## Adenda 6581 / 26.5.6
+CI #12 falló en verificadores después de compilar. Ver acta 6581 y registro r5; repetir únicamente workflow manual tras aplicar. No tag hasta F-11. No aprobar por tests de fixture.

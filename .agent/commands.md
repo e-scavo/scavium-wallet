@@ -1,17 +1,3 @@
-## Corte vigente 26.5.5
-
-Leer registro r4 y `docs/scavium_testnet_rc_evidence_6580.md`. Validar con `python -B tool/verify_delivery_26_5_5.py` (Linux python3). F-11 no aprobada; no tag ni integrales ahora.
-
-Workflow manual sólo candidato; publicación automática por push nuevo tag autorizado con comprobación de firmas e integridad y descarga del borrador. Ver acta 6580.
-
-## Corte vigente 26.5.4 — verificación documental
-
-```bash
-python3 -B tool/verify_delivery_26_5_4.py
-```
-
-Windows: usar python en lugar de python3. Leer acta común 6579; no repetir integrales ni publicar.
-
 # Phase 10 impl26.1 - transversal
 
 See `.agent/step10.26.1.md` and `docs/phase10_impl26_1_transversal_acceptance.md`. Verify with `python tool/verify_phase10_impl26_1_contract.py --check-delivery`. No economic replay.
@@ -942,3 +928,22 @@ Leer obligatoriamente `docs/scavium_coordination_register.md` antes de seleccion
 
 ## Entrada vigente — corte 26.5.3: puerta de salida TESTNET
 Leer `docs/scavium_coordination_register.md` (revisión 2 idéntica en ambos repos) y `docs/scavium_testnet_community_gate.md` (runbook/acta F-11). Prioridad acordada punto 4 externo TESTNET; punto 5 preparación Mainnet durante piloto autorizado. Formato de entrega coordinada: un ZIP con dos raíces sólo cuando corresponde, validación independiente. No reabrir Phase 10, no repetir SCPROV1/SCTEST1, no tags/publicación/deploy ni acciones económicas sin autorización. Verificar con `python -B tool/verify_delivery_26_5_3.py`; estados históricos no son órdenes actuales. No declarar PASS de tareas diferidas o no ejecutadas.
+## Corte vigente 26.5.4 — verificación documental
+
+```bash
+python3 -B tool/verify_delivery_26_5_4.py
+```
+
+Windows: usar python en lugar de python3. Leer acta común 6579; no repetir integrales ni publicar.
+
+## Corte vigente 26.5.5
+
+Leer registro r4 y `docs/scavium_testnet_rc_evidence_6580.md`. Validar con `python -B tool/verify_delivery_26_5_5.py` (Linux python3). F-11 no aprobada; no tag ni integrales ahora.
+
+Workflow manual sólo candidato; publicación automática por push nuevo tag autorizado con comprobación de firmas e integridad y descarga del borrador. Ver acta 6580.
+
+
+
+## Corte 26.5.6 — validación de firma en CI y orden histórico
+
+Leer `docs/scavium_testnet_rc_evidence_6581.md`, registro r5 y gate. El run manual #12 falló en verificadores nuevos Android/MSIX, no en compilaciones. Corrección Wallet 26.5.6, sin nuevas operaciones Faucet ni tag. Respetar títulos originales y anexar cortes cronológicamente al final, no anteponer ni reordenar secciones. Verificador nuevo preserva sellos 6579/6580 vía preimágenes.
