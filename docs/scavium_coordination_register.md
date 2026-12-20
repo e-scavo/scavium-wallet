@@ -1,12 +1,12 @@
 # SCAVIUM — Registro maestro coordinado de continuidad
-Revisión 1 — 19/12/2026 — Faucet Impl26/6575 y Wallet Phase10/26.5.2. Copia idéntica en ambos repositorios, `docs/scavium_coordination_register.md`. Aprobación de la consolidación documental por el operador en esta conversación; la adopción de cada incremental requiere aplicación/verificación local. No reabre Phase 10 ni autoriza acciones remotas.
+Revisión 2 — 20/12/2026 — Faucet Impl26/6576 y Wallet Phase10/26.5.3. Copia idéntica en ambos repositorios, `docs/scavium_coordination_register.md`. Aprobación de la consolidación documental por el operador en esta conversación; la adopción de cada incremental requiere aplicación/verificación local. No reabre Phase 10 ni autoriza acciones remotas.
 
 ## 1. Fuente de verdad y control de alcance
 
 | Repositorio | Base completa recibida | SHA256 |
 |---|---|---|
-| Faucet | scavium-netgen-phaseX.impl26.iter6574.implementado.zip | 69222ab71abd8561416ead050501cb98f9b4917ad872ead18801f7fa42a24e58 |
-| Wallet | scavium-wallet-phaseX.impl26.5.1(1).zip | ec1535a0afc8dc7c62a8c6b2895dcb34f72e35c0408d5673f4d6118dd6eaefb1 |
+| Faucet | scavium-netgen-phaseX.impl26.iter6575.implementado.zip | 2a8093197f527bd8a9272b31e000de82e9f4ce69b03957aab1965ecdb22a9dc9 |
+| Wallet | scavium-wallet-impl26.5.2.implementado.zip | 39f8bea2c3ffe8fdeac351d0cc756a36290fa04886cd12eca0aae07f1a8585dd |
 
 Contrato congelado 6572 r2, SHA256 9e292cfa66df0207ecba84963f674a98275126c023fac66905d2a7119b7df973. TESTNET chain 1987374788 (0x7674eec4), R01/R02 HTTPS, Faucet HTTPS y Wallet Web HTTPS ya autorizada. Wallet 0.2.3+2 / MSIX 0.2.3.2; SDK Flutter 3.41.5/Dart 3.11.3. No autorizar cambios de URL/origin, seguridad, versiones, tags, claves o infraestructura por esta acta. El operador confirma commit Wallet a main; no se verificó Git remoto de ninguno. Los ZIP son fuente de verdad del código; este registro coordina estado, no reemplaza contratos, hechos históricos ni manifiestos. Si hay discrepancia, conservar evidencia, registrar conflicto y resolver con operador antes de cambiar estado.
 
@@ -119,6 +119,8 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | J-09 | J | RC4 | PENDIENTE | Identificar documentación de uso/soporte, respaldo cifrado Wallet restore probado en fixture y backup/rollback Faucet. No copiar SQLite activa ni revertir DB tras posibles commits; no pedir secrets a testers. | F-RUN W-REL |
 
 ## 5. Hoja de ruta obligatoria (no autorización de acciones)
+
+**Prioridad operativa revisión 2:** punto estratégico 4 = candidato conjunto TESTNET para comunidad; punto estratégico 5 = preparación Mainnet en paralelo al pilotaje comunitario autorizado. Estos puntos no son los números de los pasos técnicos siguientes. Ejecutar los carriles A/B/C de `docs/scavium_testnet_community_gate.md` y completar F-11 antes de entregar a terceros. No bloquear TESTNET por HA/Mainnet/iOS ni por P2/P3; no omitir criterios de seguridad o distribución exacta. La guía externa es un borrador hasta aprobación. El staging DEV 6576 reemplaza sólo el uso operativo del staging histórico 6574, no su evidencia.
 1. Aplicar y verificar esta consolidación en ambos repositorios, comprobar igualdad del registro. Si uno falta, registrar desfase; no declarar sincronizado.
 2. Cerrar primero F-01 a F-07 (sesión única aislada, cubrir sólo huecos; F-06 requiere autorización aparte). Mantener C-01/C-02 inmutados. No esperar F-15/F-16/iOS. Si se detecta P0/P1, detener flujo afectado, conservar evidencia y corregir en repo responsable.
 3. En paralelo, F-08/F-09/F-10/F-20 y J-09 en DEV operador; no hacer integral/race por cada parche focal. Comandos históricos F-RUN vigentes en alcance, no repetir despliegue ni CORS ya evidenciado. Flutter integral histórico C-06 retenido; correr nuevamente sólo si cambia runtime o se exige evidencia del candidato exacto, no por docs.
@@ -138,6 +140,7 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | Custodia, segunda VPS, independencia y Mainnet | Operador + ambos | F-14/15/16, J-02 independientes del cierre funcional; no operaciones no autorizadas. |
 
 ## 7. Protocolo de continuidad (obligatorio en cada corte)
+- Entregas coordinadas: si una tarea modifica legítimamente ambos repositorios, generar **un único ZIP incremental**, con raíces `scavium-netgen/` y `scavium-wallet/`, sin rutas cruzadas, manifiesto/verificador independiente por repo y SHA256 global del ZIP. Aplicar cada raíz únicamente al checkout correspondiente. Si sólo un repo necesita intervención, mantener ZIP individual; no forzar modificaciones cruzadas. Registro compartido idéntico y verificación de ambos tras aplicación; no crear tags ni publicar automáticamente.
 - Leer reglas activas del repo, este registro y handoff local, documento normativo F-RC, fuentes aplicables y ZIP completos últimos. Verificar SHA/manifest y contrato r2. Consultar otro repo por hash/versión, no mezclar árboles.
 - En cada sesión declarar ID(s) objetivo, estado inicial, alcance y evidencia. Si no hay fuente o hubo edición fuera de base, registrar bloqueo; no fabricar ni inferir. No ampliar alcance sin autorización.
 - Iteraciones internas reales: reproducir/leer, implementar si procede, pruebas focales, corregir, auditar, repetir hasta cubrir alcance. Mantener dif. incremental acumulativa, preimágenes y verificador; nunca cambiar tests para ocultar error. No nuevo corte del otro repo por obligación si no necesita intervención.
@@ -152,3 +155,5 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 - 19/12/2026, W-SIGN: MSIX autofirmado aceptado por atestación del operador para TESTNET, trust FAIL conservado; no aprobación pública.
 - 19/12/2026, W-LIN: 26.5 Linux cierre controlado CI/DEB/TAR.GZ/WSL; distribución general y firmas nuevas no certificadas.
 - 19/12/2026, solicitud actual: consolidación documental 6575/26.5.2, sin código funcional, sin reapertura ni nuevos tags. Revisiones futuras preservan esta entrada.
+- 20/12/2026: operador aporta ambos ZIP completos aplicados y logs de verificación documental: Faucet 22/22, Wallet 15/15 EXACT, registro compartido. Verificadores base repetidos localmente PASS. Se aprueba formato ZIP coordinado cuando corresponda y prioridad inmediata del punto estratégico 4; punto 5 avanza durante pruebas comunitarias autorizadas. No se aprueba aún RC externo ni publicación. Todos los IDs mantienen su estado; evidencias focales locales adicionales no sustituyen flujos live ni suites integrales.
+- 20/12/2026: pruebas internas en bases completas F6575/W26.5.2: dos pasadas de runner focal F6574, cada una 30 top-level Go + 101 subtests, sin skips; 3 pruebas edge por pasada y checks JS/contrato. Wallet Flutter 3.41.5/Dart 3.11.3 offline, analyze sin issues, 311 pruebas focales PASS. No nueva aceptación operativa. F-10: nuevo staging local para sello 6576 y procedencia honesta (Git limpio o sello del delta), pendiente validación DEV operador; primer ensayo interno guard PASS (323 archivos/50 paquetes), 17 binarios y 18 SHA PASS, sello preliminar fa90d9d429bedd8508a25c2ee43c52bcbb3a7bb4c18f2b0ee864f98d9425224f, sin Git en ZIP. Segunda regresión Wallet 35 Flutter + 11 matrix + 2 workflow PASS; ver logs del corte. Se conservan las limitaciones 82/18 y 100% alcance Wallet cerrado.
