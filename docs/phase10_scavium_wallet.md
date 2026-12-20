@@ -281,3 +281,7 @@ Phase 10 scoped closure remains intact. Linux CI/portable/DEB and mandatory cand
 
 ## Phase 10 impl26.5.1 — complementary distribution accepted (19 December 2026)
 CI, schema-3 candidate hash/integrity, DEB install and portable/installed WSL graphical launch accepted. Scoped 26.5 100%; Phase 10 remains closed with exceptions. See [26.5.1 distribution closure](phase10_impl26_5_1_distribution_closure.md). No public/Mainnet certification, native clean-host installation claim or new signature validation.
+
+
+## Coordinación documental 26.5.2 — entrada vigente
+Leer obligatoriamente `docs/scavium_coordination_register.md` antes de seleccionar cualquier tarea. Registro revisión 1 compartido Wallet 26.5.2 / Faucet 6575; los procedimientos y restricciones de seguridad históricos se conservan. En caso de estados históricos incompatibles prevalece evidencia más reciente únicamente en el alcance acreditado; nunca convertir diferidos en PASS. IDs permanentes, etapas, dependencias, criterios de retorno y protocolo de continuidad allí definidos. No reabrir Phase 10, no repetir SCPROV1/SCTEST1, no tags/deploy/publicación/operaciones económicas por este corte. Verificar el incremental documental con `python -B tool/verify_delivery_26_5_2.py`. Antes de modificar runtime identificar ID y autorización, actualizar estado con evidencia y reconciliar contraparte antes de acta conjunta. Las tareas anteriores son historia, no nuevas órdenes de ejecución.
