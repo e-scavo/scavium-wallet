@@ -1,3 +1,9 @@
+## Corte vigente 26.5.5
+
+Leer registro r4 y `docs/scavium_testnet_rc_evidence_6580.md`. Validar con `python -B tool/verify_delivery_26_5_5.py` (Linux python3). F-11 no aprobada; no tag ni integrales ahora.
+
+Workflow manual sólo candidato; publicación automática por push nuevo tag autorizado con comprobación de firmas e integridad y descarga del borrador. Ver acta 6580.
+
 ## Corte vigente 26.5.4 — verificación documental
 
 ```bash

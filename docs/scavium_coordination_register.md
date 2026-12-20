@@ -1,5 +1,5 @@
 # SCAVIUM — Registro maestro coordinado de continuidad
-Revisión 3 — 20/12/2026 — Faucet Impl26/6579 y Wallet Phase10/26.5.4. Copia idéntica en ambos repositorios. Consolidación de evidencia operativa del operador, no autorización RC externo ni reapertura Phase10.
+Revisión 4 — 20/12/2026 — Faucet Impl26/6580 y Wallet Phase10/26.5.5. Copia idéntica en ambos repositorios. No autorización RC externo ni reapertura Phase10.
 
 ## 1. Fuente de verdad y control de alcance
 
@@ -16,6 +16,10 @@ Contrato congelado 6572 r2, SHA256 9e292cfa66df0207ecba84963f674a98275126c023fac
 - Faucet: reconstrucción exacta del ZIP completo 6577 (SHA256 bb75c45180a161a39254a891656336670fd54a2ec75d1e930834af6eb6aacb7c) + incremental 6578 (SHA256 a3dad6858455ae82b8171c04a26a5a0c9927a9b35559b277872878260834a9c1). Operador confirmó verificador 6578 23/23; no se recibió ZIP completo posterior a 6578. No se afirma identidad de cambios locales no entregados.
 - Wallet: ZIP completo 26.5.3 SHA256 296d5e4cae1ced75e777763a008aa61182486daf59f5766e6c1b9aa3e1e5fc9f.
 - Evidencia nueva y siguiente sesión: `docs/scavium_testnet_rc_evidence_6579.md` en ambos repositorios; precede a instrucciones históricas de repetición. Verificadores previos y contrato congelado conservados. 
+
+### Base del corte 6580 / 26.5.5
+Reconstrucción acumulada 6579 / 26.5.4 desde incremental coordinado SHA256 56d2fbb7b63d881a37d75d7451f8528de8702dbf4e557f405ffd8306fa9b5f3f. Wallet operador PASS 16/16 y 17/17 histórico. Faucet operador FAIL en registro activo: SHA256 57a2f834b63fc9049e79009aa674462bb53664f159f1c5b4cd28cbe140e6c19c coincide exactamente con preimagen r2, no CRLF. El ZIP anterior contiene r3 válida a5b58baee31593391eb1eedf27974f0949a5d8cb35bfcaa23163f9d9a4be4624. El corte actual instala r4, recoge r3 original del ZIP sellado y conserva r2 original en histórico 6579. No se afirma identidad de ediciones locales no aportadas ni PASS de instalación 6579 Faucet. Verificar 6580 tras copiar archivos, no cambiar hashes históricos.
+Evidencia vigente: `docs/scavium_testnet_rc_evidence_6580.md`.
 
 ### Progreso y evidencia
 - Wallet Phase10: 5/5 paquetes aceptados (100% alcance funcional y release-readiness TESTNET controlada con excepciones); 26.5 complementaria 100% en alcance acordado. No implica certificación pública, Mainnet o iOS.
@@ -66,17 +70,17 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 
 | ID | Dueño | Gate / prioridad | Estado | Pendiente y criterio de retorno/cierre | Fuente |
 |---|---|---|---|---|---|
-| F-01 | J | RC1, evidencia | PENDIENTE | Fixture creado y publicado provisional, distribución false. Falta edición metadata confirmada, cancelación sin mutación, versión/receipt/GET. No repetir alta. | F-MAT F-RUN |
-| F-02 | J | RC1, evidencia | EVIDENCIA PARCIAL | PASS funcional operador: edit scope público/nombre/presupuesto 3 tokens, cambio persistido al reabrir, enabled false; preview CAS visible. Falta referencia receipt/versión final si se exige criterio estricto; no repetir operación. | F-MAT F-RUN |
+| F-01 | J | RC1, evidencia | EVIDENCIA PARCIAL | PASS funcional edición observada: descripción Modificando RC Fixture 6578, published true, provisional, distribution false, preparation. Cancelación/receipt/GET independiente no acreditados; no repetir mutación. | F-MAT F-RUN |
+| F-02 | J | RC1, evidencia | EVIDENCIA PARCIAL | PASS funcional operador y HTTP 200 listado de campañas: public, invite, allowlist, 3 tokens de 18 decimales cada una, enabled false. Persistencia confirmada; no inventar CAS/receipt final. | F-MAT F-RUN |
 | F-03 | J | RC1, evidencia | EVIDENCIA PARCIAL | Operador confirma prueba histórica satisfactoria de invitaciones; capturas actuales Load/Create y límite 1, no prueban revocación persistida. Reusar referencias existentes; no repetir sin necesidad. | F-MAT F-RUN |
 | F-04 | J | RC1, evidencia | EVIDENCIA PARCIAL | Operador confirma prueba histórica satisfactoria allowlist; capturas actuales Load/Add, no prueban ambas mutaciones persistidas. Reusar referencias existentes; no repetir sin necesidad. | F-MAT F-RUN |
 | F-05 | J | RC1, evidencia | EVIDENCIA PARCIAL | PASS lectura operador: A ve 3 borradores, B ninguno, discovery público muestra sólo borrador público deshabilitado. Complementar con referencia negativa local histórica, sin mutación ajena. | F-MAT F-RUN |
 | F-06 | J | RC1, evidencia | DIFERIDO | Excepción TESTNET expresamente aceptada por operador; funcionalidad confirmada por operador. Recarga SCV real adicional no certificada, refill ERC20 histórico y SCV local conservados; no repetir ni autorizar gasto. Excepción no Mainnet. | F-MAT F-HIST |
-| F-07 | J | RC2, evidencia | EVIDENCIA PARCIAL | Wallet muestra SCPROV1 curated/published true, distribution false, resume_required. Falta contraste admin read-only de estado efectivo/hold. No modificar piloto. | F-MAT |
+| F-07 | J | RC2, evidencia | EVIDENCIA PARCIAL | Wallet SCPROV1 curated/published true, distribution false, resume_required; admin registro approved verified_owner_onchain y listado scprov1-pilot-1 disabled, presupuesto 2e18. Hold/resume_required administrativo no expuesto en respuesta recibida. No mutar. | F-MAT |
 | F-08 | F | RC4/PX5.5 | INCOMPLETE | Operador 6576.2: 4628 completas, 4627 PASS, 1 skip nginx, exit 0. No PASS integral; conservar logs y cubrir prerrequisito acordado sin repetir toda suite ahora. | F-RUN |
 | F-09 | F | RC4/PX5.5 | FAIL | Operador 6576.2: 2549 completas, 2548 PASS, 2079 no completadas, 1 skip, exit 1, 2082 problemas; sin fallo de test individual reportado. Diagnosticar logs existentes, causa no demostrada. No repetir general ahora. | F-RUN |
 | F-10 | F | RC4 | CLOSED | PASS operador 20/12/2026 en alcance candidato DEV 6576: guard 323 archivos/50 paquetes, 17 ejecutables y 18 SHA verificados. No certifica nuevos bytes ni runtime remoto. | F-RUN |
-| F-11 | J | RC4 | PENDIENTE | Acta final RC0–RC4, sin P0/P1 abiertos, hashes, instalación/actualización y respaldo/rollback/guía tester; registrar excepciones explícitas y alcance; operador autoriza candidato externo. | F-RC F-RUN W-LIN |
+| F-11 | J | RC4 | PENDIENTE | Acta común 6580 no aprobada; evaluar F-01/03/04/05/07 y F-08/09, W-16/17/18, J-09 y P0/P1. No aprobar por tests offline, no tag hasta autorización del operador. | F-RC F-RUN W-LIN |
 | F-12 | O | PX1 | DIFERIDO | No DB legacy genuina por primera instalación: no aplicable histórico; si aparece una DB real, plan/backup/migración/restore verificados. No inventar legacy. | F-X5 |
 | F-13 | O | PX1/PX5.4 | DIFERIDO | Recuperación operativa adicional cuando gate lo requiera: backup consistente, restore aislado, identidad/reconciliación, procedimiento autorizado; evidencia previa C-09 conservada. | F-X5 F-RUN |
 | F-14 | O | PX5.1/PX5.3 Mainnet | DIFERIDO | Custodia organizativa, roles/responsabilidades, hardware, custodios y autorizaciones reales, recuperación segura de claves; aprobar diseño y ejercicio controlado sin compartir secretos. Roles técnicos ya aceptados. | F-X5 F-RC |
@@ -108,9 +112,9 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | W-13 | W | Linux P3 | FUTURO | Firma DEB y repositorio APT propio, distribución/actualización segura si se aprueba. | W-LIN |
 | W-14 | W | Linux P2 | DIFERIDO | EGL/MESA/ZINK/cursor WSL: diagnóstico sólo si problema reproducible, no atribuir causa sin evidencia. | W-LIN |
 | W-15 | W | MSIX confianza | DIFERIDO | Comparar signer con PFX original autorizado en entorno seguro; SignTool /pa falló (exit1), self-issued CN=SCAVO Technologies thumbprint AB6C34C720320DDC815A19EA427CC9D56B7ED257, vigencia hasta 23/03/2027. Atestación operador limitada TESTNET, nunca PASS criptográfico. | W-SIGN |
-| W-16 | W | Distribución externa | PENDIENTE | Verificar firma y confianza MSIX exacto candidato definitivo, instalar/actualizar en equipo autorizado; resolver confianza/renovación antes de distribución general. No saltar checks ni instalar raíz no verificada. | W-SIGN W-LIN |
-| W-17 | W | Android distribución | PENDIENTE | APK/AAB nuevos: verificar apksigner/jarsigner, comparar certificado original (SHA256 3f6f193361d15e169233af97a3a34609a6baf5f0f9bb2dad784a37b37dc3d1aa); instalar/actualizar exacto y preservación de datos. C-07 no demuestra bytes C-08. | W-SIGN W-LIN |
-| W-18 | O | Publicación | PENDIENTE | Decidir versión nueva, verificar candidato exacto, autorizar nuevo tag/draft y publicación manual. No mover v0.2.3; branch dispatch manual no publica. | W-REL W-LIN |
+| W-16 | W | Distribución externa | PENDIENTE | Nuevo CI verifica MSIX exacto con SignTool y certificado TESTNET fijado en runner alojado y confianza temporal; confianza pública/destino NO certificada. Validación CI real y decisión destino/scope pendientes. | W-SIGN W-LIN |
+| W-17 | W | Android distribución | PENDIENTE | Nuevo CI verifica APK con apksigner y AAB con JarFile verificando payload y signer SHA256 fijado. CI real y prueba APK exacto pendientes; AAB no instalador directo. | W-SIGN W-LIN |
+| W-18 | O | Publicación | EVIDENCIA PARCIAL | Automatización implementada y probada offline: sólo push nuevo tag autorizado, versión coincidente, no históricos; candidato manual read-only; draft verificado por descarga antes de publicar prerelease TESTNET. CI real, alcance y autorización de tag pendientes. | W-REL W-LIN |
 | W-19 | O | Distribución P3 | FUTURO | Microsoft Store y Google Play/Apple distribución, metadata/políticas y revisión de firma cuando se apruebe alcance. | W-REL |
 | W-20 | W | Signing hardening P2 | DIFERIDO | CLI privada evita logs/persistencia; inspección privilegiada de procesos aún posible. Entorno aislado, revisar/rotar credenciales DEV reutilizadas si aplica, no exponer secrets. | W-RC |
 | J-01 | J | ECON-01 P3 | FUTURO | Retiros/devoluciones autónomos y resolución de rotación permanente incompatible requieren contrato económico separado, ledger/solvencia/autoridad y autorización; no parte de 6572 r2. | F-HIST F-AUD W-OWNER |
@@ -121,7 +125,7 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | J-06 | F | Stage4 P3 | FUTURO | Multi-network/multi-wallet, multi-instance, locks distribuidos, Redis/PostgreSQL; diseñar compatibilidad y HA, no asumir que PostgreSQL es requisito del RC. Relacionado F-15. | F-ROAD |
 | J-07 | F | Stage4 P3 | FUTURO | Hot/cold automation, refill tesorería, replacement avanzado de tx; política de riesgos y cadena primero. | F-ROAD |
 | J-08 | F | Stage4 P3 | FUTURO | Webhooks, audit tamper-evident, reporting/export y analítica, observabilidad externa y retención/rotación logs; auditar capacidades ya implementadas antes de definir huecos. | F-ROAD |
-| J-09 | J | RC4 | PENDIENTE | Identificar documentación de uso/soporte, respaldo cifrado Wallet restore probado en fixture y backup/rollback Faucet. No copiar SQLite activa ni revertir DB tras posibles commits; no pedir secrets a testers. | F-RUN W-REL |
+| J-09 | J | RC4 | PENDIENTE | Preservar respaldo/restore Faucet histórico, confirmar disponibilidad/identidad y rollback seguro; Wallet backup cifrado y restore aislado de fixture, misma dirección y acceso, sin secretos. Sin restaurar live. | F-RUN W-REL |
 
 ## 5. Hoja de ruta obligatoria (no autorización de acciones)
 
@@ -164,3 +168,5 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 - 20/12/2026: pruebas internas en bases completas F6575/W26.5.2: dos pasadas de runner focal F6574, cada una 30 top-level Go + 101 subtests, sin skips; 3 pruebas edge por pasada y checks JS/contrato. Wallet Flutter 3.41.5/Dart 3.11.3 offline, analyze sin issues, 311 pruebas focales PASS. No nueva aceptación operativa. F-10: nuevo staging local para sello 6576 y procedencia honesta (Git limpio o sello del delta), pendiente validación DEV operador; primer ensayo interno guard PASS (323 archivos/50 paquetes), 17 binarios y 18 SHA PASS, sello preliminar fa90d9d429bedd8508a25c2ee43c52bcbb3a7bb4c18f2b0ee864f98d9425224f, sin Git en ZIP. Segunda regresión Wallet 35 Flutter + 11 matrix + 2 workflow PASS; ver logs del corte. Se conservan las limitaciones 82/18 y 100% alcance Wallet cerrado.
 
 - 20/12/2026: corte 6579 / 26.5.4. Fixture dedicado registrado; revisión de capturas y confirmaciones operador F-02..07. F-10 cerrado en alcance histórico, F-06 excepción TESTNET, F-08 INCOMPLETE y F-09 FAIL sin reejecución. No cambiar estados no demostrados ni aprobar RC externo. Ver evidencia común.
+
+- 20/12/2026 — 6580 / 26.5.5: evidencia funcional adicional F-01/F-02/F-07 y automatización W-18 offline; no nueva certificación runtime. Incidencia registro r2/r3 resuelta en entrega por reconciliación de bases, sin rebajar verificación. F-08/09 conservan estados; F-11 no aprobada.
