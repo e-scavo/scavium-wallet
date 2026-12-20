@@ -1,3 +1,11 @@
+# Entrada vigente — 26.5.4 (post cierre Phase10)
+
+Leer `docs/scavium_testnet_rc_evidence_6579.md`, registro común r3 y gate. Próximos F-01 edición metadata, F-07 admin read-only y W-16/17/J-09. No repetir F-02..06 ni rehacer builds por documentación. F-11 no aprobada. Verificar con `python -B tool/verify_delivery_26_5_4.py`.
+
+---
+
+## Histórico — corte anterior
+
 # Entrada vigente — 26.5.3 (post cierre Phase10)
 
 ## Entrada vigente — corte 26.5.3: puerta de salida TESTNET

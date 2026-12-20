@@ -1,3 +1,11 @@
+## Corte vigente 26.5.4 — verificación documental
+
+```bash
+python3 -B tool/verify_delivery_26_5_4.py
+```
+
+Windows: usar python en lugar de python3. Leer acta común 6579; no repetir integrales ni publicar.
+
 # Phase 10 impl26.1 - transversal
 
 See `.agent/step10.26.1.md` and `docs/phase10_impl26_1_transversal_acceptance.md`. Verify with `python tool/verify_phase10_impl26_1_contract.py --check-delivery`. No economic replay.
