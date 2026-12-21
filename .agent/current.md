@@ -1,3 +1,8 @@
+## Corte 6584 / 26.5.9 — 21/12/2026
+Punto 4, publicación TESTNET v0.2.4 verificada por captura; piloto autorizado, limitaciones conservadas. Punto 5 preparación Mainnet: intake offline F-14/15/16/J-02. Wallet sincroniza version y msix_version desde tag en CI, sin modificar pubspec local ni tags. Consultar docs/scavium_testnet_rc_evidence_6584.md y docs/scavium_mainnet_readiness_6584.md; registro r8 en docs/. X.5 82/18 histórico, Phase10 100% alcance cerrado. No repetir integrales, no activar Mainnet, no crear tag por esta entrega.
+
+Priorizar F-14 y F-16 preparación técnica; F-15 requiere segundo host. No nueva publicación en este corte.
+
 # Entrada vigente — 26.5.8
 
 ## Corte 6583 / Wallet 26.5.8 — avance hacia piloto TESTNET

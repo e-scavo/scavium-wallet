@@ -959,3 +959,8 @@ CI manual 50689521924 PASS, publicación omitida. Ver docs/scavium_testnet_rc_ev
 Leer primero docs/scavium_testnet_rc_evidence_6583.md y registro r7 (en docs/). F-09 y comprobación independiente candidato CI diferidas por operador, no PASS. Propuesta de acceso restringido Web TESTNET, ya aceptada históricamente; no abrir acceso externo hasta decisión expresa y confirmar identidad actual, respaldo, ventana/cupos, soporte y ausencia de P0/P1. Instaladores y publicación de tags quedan fuera de ese primer alcance provisional. F-11: NO APROBADA todavía; autorización del canal y preflight operativo pendientes. J-09 restaura únicamente snapshot offline mediante ensayos focales. X.5 82/18 histórico; Wallet Phase10 100% alcance cerrado. No modificación runtime, versión, workflow ni tags.
 
 Verificador: python -B tool/verify_delivery_26_5_8.py.
+
+
+## Corte 6584 / 26.5.9 — 21/12/2026
+Punto 4, publicación TESTNET v0.2.4 verificada por captura; piloto autorizado, limitaciones conservadas. Punto 5 preparación Mainnet: intake offline F-14/15/16/J-02. Wallet sincroniza version y msix_version desde tag en CI, sin modificar pubspec local ni tags. Consultar docs/scavium_testnet_rc_evidence_6584.md y docs/scavium_mainnet_readiness_6584.md; registro r8 en docs/. X.5 82/18 histórico, Phase10 100% alcance cerrado. No repetir integrales, no activar Mainnet, no crear tag por esta entrega.
+En CI: N=2+(GITHUB_RUN_NUMBER-14), tag vX.Y.Z, versión X.Y.Z+N y MSIX X.Y.Z.N. Publicación push nuevo tag autorizado; manual sólo candidato. Rerun conserva número, no sobrescribe release existente. Próxima release sólo cuando operador decida, no retag v0.2.4. No editar version a mano para próximo tag; mantener release.yml en misma ruta/workflow.

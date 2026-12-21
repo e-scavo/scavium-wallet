@@ -122,3 +122,7 @@ Leer primero docs/scavium_testnet_rc_evidence_6582.md y registro r6. CI manual r
 ## Adenda 6583 / 26.5.8
 
 F-08, autorización del primer canal comunitario y confirmación J-09 se consultaron separadamente; no inferir aceptación por silencio. F-09 y comprobación independiente ZIP candidato diferidas sin bloqueo TESTNET, no PASS. Propuesta de acceso restringido Web TESTNET, ya aceptada históricamente; no abrir acceso externo hasta decisión expresa y confirmar identidad actual, respaldo, ventana/cupos, soporte y ausencia de P0/P1. Instaladores y publicación de tags quedan fuera de ese primer alcance provisional. F-11: NO APROBADA todavía; autorización del canal y preflight operativo pendientes. Ver docs/scavium_testnet_rc_evidence_6583.md. Las demás condiciones siguen vigentes; no repetir integrales ni crear tags por este corte.
+
+
+## Adenda 6584 / 26.5.9 — publicación y piloto
+Consultar primero acta 6584 y registro r8. W-18 CLOSED (prerelease visible v0.2.4, 0.2.4+2, Windows/Android/Linux). Web ya aceptada. Operador autoriza continuar piloto TESTNET con los canales publicados; no certificar F-08/F-09/J-09 ni confianza pública, respetar avisos del instalador y recursos TESTNET. No repetir integrales ni economía por este corte. Punto 5 activo en paralelo, docs/scavium_mainnet_readiness_6584.md. La plantilla histórica conserva sus requisitos para certificación completa, no extrapolar excepciones a Mainnet.
