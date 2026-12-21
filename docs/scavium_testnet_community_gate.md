@@ -117,3 +117,8 @@ CI #12 falló en verificadores después de compilar. Ver acta 6581 y registro r5
 
 ## Adenda 6582 / 26.5.7
 Leer primero docs/scavium_testnet_rc_evidence_6582.md y registro r6. CI manual run 50689521924 PASS y publicación omitida; candidato SHA256 1e9d8b91f8553f7a6555eae281b389bdb91021e916ff4dceab9ebafa67e43f95. Usar verificador exacto nuevo, no repetir CI ni transferencia. J-09 local focal PASS, confirmación operativa pendiente. F-08 INCOMPLETE, F-09 FAIL, F-11 NO APROBADA. Los requisitos del acta original no se modifican. Se corrige ubicación real de cinco docs compartidos Faucet; no borrar ni sustituir preimágenes.
+
+
+## Adenda 6583 / 26.5.8
+
+F-08, autorización del primer canal comunitario y confirmación J-09 se consultaron separadamente; no inferir aceptación por silencio. F-09 y comprobación independiente ZIP candidato diferidas sin bloqueo TESTNET, no PASS. Propuesta de acceso restringido Web TESTNET, ya aceptada históricamente; no abrir acceso externo hasta decisión expresa y confirmar identidad actual, respaldo, ventana/cupos, soporte y ausencia de P0/P1. Instaladores y publicación de tags quedan fuera de ese primer alcance provisional. F-11: NO APROBADA todavía; autorización del canal y preflight operativo pendientes. Ver docs/scavium_testnet_rc_evidence_6583.md. Las demás condiciones siguen vigentes; no repetir integrales ni crear tags por este corte.
