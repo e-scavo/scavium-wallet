@@ -1,3 +1,10 @@
+# Entrada vigente — 26.5.7
+
+CI manual 50689521924 PASS, publicación omitida. Ver docs/scavium_testnet_rc_evidence_6582.md, registro r6, verificador del ZIP tool/verify_community_candidate_26_5_7.py. F-11 no aprobada, J-09 operativo y smoke candidato pendientes; no cambio workflow, firma ni runtime; Phase10 cerrada.
+Verificar: python -B tool/verify_delivery_26_5_7.py.
+
+---
+
 # Entrada vigente — 26.5.6
 
 Leer primero `docs/scavium_testnet_rc_evidence_6581.md` y registro r5. Prioridad: corregir validadores CI, ejecutar manual sin tag; F-11 no aprobada, J-09 pendiente. No ejecutar integrales, no reabrir Phase10. Historial de prompts a continuación, no órdenes activas.

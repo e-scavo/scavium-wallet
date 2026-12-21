@@ -304,3 +304,8 @@ Workflow manual sólo candidato; publicación automática por push nuevo tag aut
 ## Corte 26.5.6 — validación de firma en CI y orden histórico
 
 Leer `docs/scavium_testnet_rc_evidence_6581.md`, registro r5 y gate. El run manual #12 falló en verificadores nuevos Android/MSIX, no en compilaciones. Corrección Wallet 26.5.6, sin nuevas operaciones Faucet ni tag. Respetar títulos originales y anexar cortes cronológicamente al final, no anteponer ni reordenar secciones. Verificador nuevo preserva sellos 6579/6580 vía preimágenes.
+
+
+## Corte 26.5.7 — candidato CI verificado por jobs y recuperación
+
+CI manual 50689521924 PASS, publicación omitida. Ver docs/scavium_testnet_rc_evidence_6582.md, registro r6, verificador del ZIP tool/verify_community_candidate_26_5_7.py. F-11 no aprobada, J-09 operativo y smoke candidato pendientes; no cambio workflow, firma ni runtime; Phase10 cerrada.
