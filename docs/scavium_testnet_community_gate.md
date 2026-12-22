@@ -130,3 +130,15 @@ Consultar primero acta 6584 y registro r8. W-18 CLOSED (prerelease visible v0.2.
 
 ## Adenda 6585 / 26.5.10
 Conservar alcance y limitaciones del piloto 6584; sin cambios de release, sin nuevas pruebas operativas, ni aprobación de Mainnet. Ver docs/scavium_mainnet_readiness_6585.md.
+
+
+## Adenda 6586 / 26.5.11
+No se cambia alcance TESTNET ni evidencia de publicación. Preparación offline de Mainnet no implica aceptación real.
+
+
+## Adenda 6587 / 26.5.12
+F-15: frontera local efectiva integrada en el sender productivo; no aceptación distribuida. F-14, F-16 y J-02 conservan pendientes reales. Piloto TESTNET 6584 y Phase10 sin reapertura. Los diferimientos TESTNET no equivalen a aceptación Mainnet.
+
+
+## Adenda 6588 / 26.5.13
+F-14 cotejo criptográfico antes/después, F-16 capturador RPC de sólo lectura, J-02 cotejo de identidad y originales; no aceptación real. F-15 conserva frontera local 6587. Piloto TESTNET y Phase10 sin reapertura. Los diferimientos TESTNET no equivalen a aceptación Mainnet.

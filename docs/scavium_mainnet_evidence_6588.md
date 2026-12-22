@@ -1,0 +1,13 @@
+# Acta coordinada — Faucet 6588 / Wallet 26.5.13 — 22/12/2026
+
+## Bases y alcance
+Operador reportó PASS Faucet 6587 (34 entradas) y Wallet 26.5.12 (17 entradas). Wallet ZIP completo SHA256 9287825ced4283328df172e49703308be45573ef26169336d76228866413cb54. Faucet completo 6587 no disponible en este turno; base reconstruida del ZIP completo 6586 SHA256 123164ed247d27a9ee8a1b13b126d18d329bee1281818a51a0dc6cbe80605309 más incremental coordinado 6587 SHA256 a25edc28286578887e3f6fa83d6dd5b7286cf0088a2c866bbb6b9ad67a8d0b44, con sellos y paridad verificados. No se afirma identidad de archivos externos al sello respecto de la copia local del operador. `--base-zip` de Faucet comprueba el incremental anterior, no un supuesto ZIP completo.
+
+## Implementación real
+- F-16: captura opt-in HTTPS de dos orígenes y administraciones declaradas, configuración y anchor con pins externos. Sólo tres métodos de lectura; sin proxy, redirects ni bypass TLS. Comprueba chainId y hash de genesis declarados, captura 2–32 alturas desde checkpoint, reconsulta ambos extremos y cada header y membership, verifica firmas QBFT y continuidad vía instrumento 6586. Destino nuevo privado, sin sobreescritura. No prueba independencia administrativa/física ni autenticidad histórica del anchor.
+- F-14: auditoría retrospectiva de dos recibos de consumo 6586 con SHA independientes, identidad, desafío, dos firmas Ed25519 por muestra, instante y secuencia no repetida. No consume nuevamente, no toca claves, no ejecuta revocación ni verifica recuperación física. Requiere testigo externo que apruebe los pins de recibos.
+- J-02: coteja bytes de genesis, binario Faucet y manifiesto Wallet contra identidad del dossier y fuentes originales bajo el mismo lock cooperativo. No certifica contenido semántico ni autoridad; no modifica el expediente.
+- F-15: se conserva código de frontera local 6587. No convertir ensayo local en certificación distribuida.
+
+## Evidencias y límites
+Pruebas Go focalizadas con fixtures criptográficos, TLS local y negativas; pruebas Python de bytes alterados, enlaces y fuentes. La primera corrida F-16 encontró test de ruta incorrecto (normalización por Path Join), corregido y vuelta a probar; se reforzó reconsulta de header y permisos de salida. Log externo incluye resultados y toolchain real. Sin acceso a los RPC Mainnet, custodios, hardware ni binarios operativos objetivo; sin pruebas integrales, sin cambios de contratos, app, firmas de Wallet, workflows, tags ni despliegue. Wallet sólo continuidad documental. Mainnet 0/4 gates certificados. X.5 82/18 histórico y Phase10 100% alcance cerrado; no recalcular sin denominador. 
