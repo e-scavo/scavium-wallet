@@ -126,3 +126,7 @@ F-08, autorización del primer canal comunitario y confirmación J-09 se consult
 
 ## Adenda 6584 / 26.5.9 — publicación y piloto
 Consultar primero acta 6584 y registro r8. W-18 CLOSED (prerelease visible v0.2.4, 0.2.4+2, Windows/Android/Linux). Web ya aceptada. Operador autoriza continuar piloto TESTNET con los canales publicados; no certificar F-08/F-09/J-09 ni confianza pública, respetar avisos del instalador y recursos TESTNET. No repetir integrales ni economía por este corte. Punto 5 activo en paralelo, docs/scavium_mainnet_readiness_6584.md. La plantilla histórica conserva sus requisitos para certificación completa, no extrapolar excepciones a Mainnet.
+
+
+## Adenda 6585 / 26.5.10
+Conservar alcance y limitaciones del piloto 6584; sin cambios de release, sin nuevas pruebas operativas, ni aprobación de Mainnet. Ver docs/scavium_mainnet_readiness_6585.md.

@@ -1,5 +1,5 @@
 # SCAVIUM — Registro maestro coordinado de continuidad
-Revisión 8 — 21/12/2026 — Faucet Impl26/6584 y Wallet 26.5.9. Copia idéntica en ambos repositorios. Phase10 cerrada; acta 6584 actualiza alcance del piloto y preparación Mainnet.
+Revisión 9 — 21/12/2026 — Faucet Impl26/6585 y Wallet 26.5.10. Copia idéntica en ambos repositorios. Phase10 cerrada; actas 6584/6585 mantienen piloto y preparación Mainnet.
 
 ## 1. Fuente de verdad y control de alcance
 
@@ -83,9 +83,9 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | F-11 | J | RC4 | EVIDENCIA PARCIAL | Piloto TESTNET autorizado (Web y releases publicadas v0.2.4 Windows/Android/Linux); distribución disponible, no certificación integral. Límites F-08/F-09/J-09 y confianza pública conservados, ver acta 6584. | F-RC F-RUN W-LIN |
 | F-12 | O | PX1 | DIFERIDO | No DB legacy genuina por primera instalación: no aplicable histórico; si aparece una DB real, plan/backup/migración/restore verificados. No inventar legacy. | F-X5 |
 | F-13 | O | PX1/PX5.4 | DIFERIDO | Recuperación operativa adicional cuando gate lo requiera: backup consistente, restore aislado, identidad/reconciliación, procedimiento autorizado; evidencia previa C-09 conservada. | F-X5 F-RUN |
-| F-14 | O | PX5.1/PX5.3 Mainnet | PENDIENTE | Intake offline implementado 6584; preparar custodia organizativa, roles/hardware, dual-proof y recuperación con dos custodios. Evidencia humana real pendiente. | F-X5 F-RC |
+| F-14 | O | PX5.1/PX5.3 Mainnet | PENDIENTE | Tool offline de reto dual 6585 con pin y expiración; prueba de posesión condicional. Custodia/roles/hardware y recuperación reales pendientes. | F-X5 F-RC |
 | F-15 | O | PX5.4 Mainnet | BLOQUEADO | Intake 6584 listo. Segunda VPS Faucet real, diseño HA/fencing, ensayo pérdida/failover, reconciliación/backup y ausencia doble pago; dos RPC no sustituyen segunda VPS. | F-X5 F-RC |
-| F-16 | O | PX6.1 Mainnet | PENDIENTE | Intake offline 6584 listo; independencia administrativa, autoridad y finalidad QBFT en red objetivo pendientes. No reciclar prueba TESTNET. | F-X5 F-RC |
+| F-16 | O | PX6.1 Mainnet | PENDIENTE | Modo Mainnet QBFT offline 6585 contra checkpoint aprobado; autoridad histórica, procedencia e independencia de RPC, finalidad real pendientes. | F-X5 F-RC |
 | F-17 | O | HIST-01/PX6.1 | BLOQUEADO | Autoridad retrospectiva bloque 9419950 no disponible; conseguir evidencia histórica genuina o retener limitación, sin reconstrucción ficticia. | F-HIST F-X5 |
 | F-18 | F | HIST-01 | BLOQUEADO | Audit original 6571.1 ausente; recuperar bytes originales contra seal, no reescribir manifests ni inventar audit. Shadow 6572.1 PASS sólo tras reparación autenticada de imports. | F-AUD F-X5 |
 | F-19 | F | OPS-01 P2 | DIFERIDO | context canceled durante shutdown solicitado; clarificar logging si procede; elevar si caída espontánea. | F-HIST |
@@ -118,7 +118,7 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | W-19 | O | Distribución P3 | FUTURO | Microsoft Store y Google Play/Apple distribución, metadata/políticas y revisión de firma cuando se apruebe alcance. | W-REL |
 | W-20 | W | Signing hardening P2 | DIFERIDO | CLI privada evita logs/persistencia; inspección privilegiada de procesos aún posible. Entorno aislado, revisar/rotar credenciales DEV reutilizadas si aplica, no exponer secrets. | W-RC |
 | J-01 | J | ECON-01 P3 | FUTURO | Retiros/devoluciones autónomos y resolución de rotación permanente incompatible requieren contrato económico separado, ledger/solvencia/autoridad y autorización; no parte de 6572 r2. | F-HIST F-AUD W-OWNER |
-| J-02 | J | Mainnet | PENDIENTE | Mainnet intake offline 6584 listo; 0/4 gates certificados; F-14/15/16, economía, integrales, trust y decisión operativa pendientes. Preparar sin activar. | F-RC W-SIGN |
+| J-02 | J | Mainnet | PENDIENTE | Workspace privado 6585 con hashes/revisiones humanas; 0/4 gates certificados. F-14/15/16, economía, integrales, trust y decisión operativa pendientes. | F-RC W-SIGN |
 | J-03 | W | P3 | FUTURO | WalletConnect/dApps, nuevo alcance y modelo de permisos/firma. | W-RC W-REL |
 | J-04 | W | P3 | FUTURO | Besu/RPC local desktop: propuesta del operador en conversación, no requisito de Phase10; diseño recursos/seguridad/actualización separado. | W-RC |
 | J-05 | W | P3 | FUTURO | Actualización automática, telemetría/diagnóstico remoto: alcance, privacidad y consentimiento separados. | W-REL |
@@ -179,3 +179,6 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 
 
 - 21/12/2026 — 6584 / 26.5.9: publicación v0.2.4 TESTNET probada por captura de release y tag, W-18 CLOSED; piloto autorizado en las cuatro plataformas, con límites explícitos; no afirmar aprobación integral F-11. Nueva automatización de versionado (W-18.V) e intake Mainnet J-02/F-14..16. Desde este corte seguir punto 5 en paralelo, no volver a hacer pruebas integrales TESTNET. Ver docs/scavium_testnet_rc_evidence_6584.md y docs/scavium_mainnet_readiness_6584.md. X.5 82/18 histórico y Phase10 100% sin reapertura.
+
+
+- 21/12/2026 — 6585 / 26.5.10: operador verificó ambos sellos 6584/26.5.9. Implementación offline F-14/F-16/J-02, sin aprobación Mainnet, sin reabrir Phase10, sin cambiar publicación. F-15 sigue bloqueado; mantener las limitaciones TESTNET. Ver docs/scavium_mainnet_readiness_6585.md y docs/scavium_mainnet_evidence_6585.md. X.5 82/18 histórico.

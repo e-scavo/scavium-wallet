@@ -1,3 +1,6 @@
+## Corte 6585 / 26.5.10 — 21/12/2026
+Operador sellos previos PASS. Continuar punto 5: workspace privado, reto dual de custodia y verificación QBFT condicionada a anchor independiente. F-14/F-16/J-02 pendientes de evidencia real; F-15 bloqueado por segundo host. Phase10 cerrada, v0.2.4 TESTNET publicada, próximo tag sólo por operador; no cambiar release.yml ni repetir integrales. Ver docs/scavium_mainnet_readiness_6585.md y docs/scavium_mainnet_evidence_6585.md. X.5 82/18 histórico, Mainnet 0/4 gates certificados.
+
 ## Corte 6584 / 26.5.9 — 21/12/2026
 Punto 4, publicación TESTNET v0.2.4 verificada por captura; piloto autorizado, limitaciones conservadas. Punto 5 preparación Mainnet: intake offline F-14/15/16/J-02. Wallet sincroniza version y msix_version desde tag en CI, sin modificar pubspec local ni tags. Consultar docs/scavium_testnet_rc_evidence_6584.md y docs/scavium_mainnet_readiness_6584.md; registro r8 en docs/. X.5 82/18 histórico, Phase10 100% alcance cerrado. No repetir integrales, no activar Mainnet, no crear tag por esta entrega.
 
