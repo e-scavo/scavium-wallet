@@ -331,3 +331,11 @@ Uso de tag automatizado y comandos: docs/scavium_mainnet_readiness_6585.md secci
 ## Corte 6586 / 26.5.11 — 21/12/2026
 Bases completas y sellos previos PASS. Punto 5: F-14 consumo local de prueba dual, F-16 ventana QBFT, F-15 witness fencing local, J-02 cotejo bytes originales. No certificación real, sin cambios productivos, sin publicar ni integrales. Ver docs/scavium_mainnet_readiness_6586.md y docs/scavium_mainnet_evidence_6586.md. X.5 82/18 histórico, Phase10 cerrada.
 Wallet sólo continuidad documental; no cambios de release.
+
+
+## Corte 26.5.12 — 22/12/2026
+Sólo documentación coordinada con 6587. Copiar raíz scavium-wallet.
+```powershell
+python -B tool/verify_delivery_26_5_12.py
+```
+No recompilar, ni publicar, ni crear tag por este corte. F-15: frontera local efectiva integrada en el sender productivo; no aceptación distribuida. F-14, F-16 y J-02 conservan pendientes reales. Piloto TESTNET 6584 y Phase10 sin reapertura.

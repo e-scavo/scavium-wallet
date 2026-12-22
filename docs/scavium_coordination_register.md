@@ -1,5 +1,5 @@
 # SCAVIUM — Registro maestro coordinado de continuidad
-Revisión 10 — 21/12/2026 — Faucet Impl26/6586 y Wallet 26.5.11 (sólo documentación). Copia idéntica en ambos repositorios. Phase10 cerrada; piloto TESTNET y preparación Mainnet conservados.
+Revisión 11 — 22/12/2026 — Faucet Impl26/6587 y Wallet 26.5.12 (sólo documentación Wallet). Copia idéntica en ambos repositorios. Phase10 cerrada; piloto TESTNET y preparación Mainnet conservados.
 
 ## 1. Fuente de verdad y control de alcance
 
@@ -84,7 +84,7 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | F-12 | O | PX1 | DIFERIDO | No DB legacy genuina por primera instalación: no aplicable histórico; si aparece una DB real, plan/backup/migración/restore verificados. No inventar legacy. | F-X5 |
 | F-13 | O | PX1/PX5.4 | DIFERIDO | Recuperación operativa adicional cuando gate lo requiera: backup consistente, restore aislado, identidad/reconciliación, procedimiento autorizado; evidencia previa C-09 conservada. | F-X5 F-RUN |
 | F-14 | O | PX5.1/PX5.3 Mainnet | PENDIENTE | Recibo de ensayo dual de uso único local 6586, durable y sin autorización; aceptación de custodia, promoción/revocación y recuperación real pendiente. | F-X5 F-RC |
-| F-15 | O | PX5.4 Mainnet | BLOQUEADO | Modelo witness SQLite offline 6586 con epoch/CAS, subprocess crash y rechazo stale; segunda VPS, fencing de sender efectivo y aceptación distribuida pendientes. | F-X5 F-RC |
+| F-15 | O | PX5.4 Mainnet | BLOQUEADO | Modelo witness SQLite offline 6586; 6587 frontera local efectiva del sender productivo con identidad signer/DB/inode, journal durable y fail-stop. Segunda VPS, autoridad consistente, fencing distribuido de efectos externos y aceptación operacional pendientes. | F-X5 F-RC |
 | F-16 | O | PX6.1 Mainnet | PENDIENTE | Ventana QBFT 6586: continuidad de certificados con autoridades fijas; red objetivo, autoridad histórica, independencia y finalidad operacional pendientes. | F-X5 F-RC |
 | F-17 | O | HIST-01/PX6.1 | BLOQUEADO | Autoridad retrospectiva bloque 9419950 no disponible; conseguir evidencia histórica genuina o retener limitación, sin reconstrucción ficticia. | F-HIST F-X5 |
 | F-18 | F | HIST-01 | BLOQUEADO | Audit original 6571.1 ausente; recuperar bytes originales contra seal, no reescribir manifests ni inventar audit. Shadow 6572.1 PASS sólo tras reparación autenticada de imports. | F-AUD F-X5 |
@@ -185,3 +185,6 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 
 
 - 21/12/2026 — 6586 / 26.5.11: bases completas verificadas; F-14 recibo de uso único local, F-16 continuidad QBFT, F-15 modelo SQLite de fencing en laboratorio y J-02 cotejo fuentes. Ninguna certificación Mainnet; no modificar Wallet funcional, publicación ni contrato congelado. Ver docs/scavium_mainnet_readiness_6586.md y docs/scavium_mainnet_evidence_6586.md. X.5 82/18 histórico.
+
+
+- 22/12/2026 — 6587 / 26.5.12: operador PASS 6586/26.5.11. F-15 frontera local integrada en sender, ver acta 6587; no certificación distribuida. Clasificación de bloqueos en docs/scavium_mainnet_readiness_6587.md. Mantener X.5 82/18 histórico y Phase10 100% alcance cerrado. No integral ni despliegue.
