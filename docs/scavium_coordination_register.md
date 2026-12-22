@@ -1,5 +1,5 @@
 # SCAVIUM — Registro maestro coordinado de continuidad
-Revisión 11 — 22/12/2026 — Faucet Impl26/6587 y Wallet 26.5.12 (sólo documentación Wallet). Copia idéntica en ambos repositorios. Phase10 cerrada; piloto TESTNET y preparación Mainnet conservados.
+Revisión 12 — 22/12/2026 — Faucet Impl26/6588 y Wallet 26.5.13 (sólo documentación Wallet). Copia idéntica en ambos repositorios. Phase10 cerrada; piloto TESTNET y preparación Mainnet conservados.
 
 ## 1. Fuente de verdad y control de alcance
 
@@ -83,9 +83,9 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | F-11 | J | RC4 | EVIDENCIA PARCIAL | Piloto TESTNET autorizado (Web y releases publicadas v0.2.4 Windows/Android/Linux); distribución disponible, no certificación integral. Límites F-08/F-09/J-09 y confianza pública conservados, ver acta 6584. | F-RC F-RUN W-LIN |
 | F-12 | O | PX1 | DIFERIDO | No DB legacy genuina por primera instalación: no aplicable histórico; si aparece una DB real, plan/backup/migración/restore verificados. No inventar legacy. | F-X5 |
 | F-13 | O | PX1/PX5.4 | DIFERIDO | Recuperación operativa adicional cuando gate lo requiera: backup consistente, restore aislado, identidad/reconciliación, procedimiento autorizado; evidencia previa C-09 conservada. | F-X5 F-RUN |
-| F-14 | O | PX5.1/PX5.3 Mainnet | PENDIENTE | Recibo de ensayo dual de uso único local 6586, durable y sin autorización; aceptación de custodia, promoción/revocación y recuperación real pendiente. | F-X5 F-RC |
+| F-14 | O | PX5.1/PX5.3 Mainnet | PENDIENTE | Recibo dual 6586 y cotejo antes/después 6588 de firmas y recibos anclados; aceptación de custodia, promoción/revocación y recuperación real pendiente. | F-X5 F-RC |
 | F-15 | O | PX5.4 Mainnet | BLOQUEADO | Modelo witness SQLite offline 6586; 6587 frontera local efectiva del sender productivo con identidad signer/DB/inode, journal durable y fail-stop. Segunda VPS, autoridad consistente, fencing distribuido de efectos externos y aceptación operacional pendientes. | F-X5 F-RC |
-| F-16 | O | PX6.1 Mainnet | PENDIENTE | Ventana QBFT 6586: continuidad de certificados con autoridades fijas; red objetivo, autoridad histórica, independencia y finalidad operacional pendientes. | F-X5 F-RC |
+| F-16 | O | PX6.1 Mainnet | PENDIENTE | Ventana QBFT 6586 + captura y reconsulta read-only 6588 de dos RPC con identidad y configuración fijadas; red objetivo, autoridad histórica, independencia y finalidad operacional pendientes. | F-X5 F-RC |
 | F-17 | O | HIST-01/PX6.1 | BLOQUEADO | Autoridad retrospectiva bloque 9419950 no disponible; conseguir evidencia histórica genuina o retener limitación, sin reconstrucción ficticia. | F-HIST F-X5 |
 | F-18 | F | HIST-01 | BLOQUEADO | Audit original 6571.1 ausente; recuperar bytes originales contra seal, no reescribir manifests ni inventar audit. Shadow 6572.1 PASS sólo tras reparación autenticada de imports. | F-AUD F-X5 |
 | F-19 | F | OPS-01 P2 | DIFERIDO | context canceled durante shutdown solicitado; clarificar logging si procede; elevar si caída espontánea. | F-HIST |
@@ -118,7 +118,7 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 | W-19 | O | Distribución P3 | FUTURO | Microsoft Store y Google Play/Apple distribución, metadata/políticas y revisión de firma cuando se apruebe alcance. | W-REL |
 | W-20 | W | Signing hardening P2 | DIFERIDO | CLI privada evita logs/persistencia; inspección privilegiada de procesos aún posible. Entorno aislado, revisar/rotar credenciales DEV reutilizadas si aplica, no exponer secrets. | W-RC |
 | J-01 | J | ECON-01 P3 | FUTURO | Retiros/devoluciones autónomos y resolución de rotación permanente incompatible requieren contrato económico separado, ledger/solvencia/autoridad y autorización; no parte de 6572 r2. | F-HIST F-AUD W-OWNER |
-| J-02 | J | Mainnet | PENDIENTE | Cotejo bytes originales 6586 contra sobres revisados y dossier; 0/4 gates certificados; pruebas, trust y decisión operativa pendientes. | F-RC W-SIGN |
+| J-02 | J | Mainnet | PENDIENTE | Cotejo bytes originales 6586 y artefactos de identidad 6588 bajo lock; 0/4 gates certificados; pruebas, trust y decisión operativa pendientes. | F-RC W-SIGN |
 | J-03 | W | P3 | FUTURO | WalletConnect/dApps, nuevo alcance y modelo de permisos/firma. | W-RC W-REL |
 | J-04 | W | P3 | FUTURO | Besu/RPC local desktop: propuesta del operador en conversación, no requisito de Phase10; diseño recursos/seguridad/actualización separado. | W-RC |
 | J-05 | W | P3 | FUTURO | Actualización automática, telemetría/diagnóstico remoto: alcance, privacidad y consentimiento separados. | W-REL |
@@ -188,3 +188,6 @@ Cada fila tiene ID permanente, dueño primario (W=Wallet, F=Faucet, J=conjunto, 
 
 
 - 22/12/2026 — 6587 / 26.5.12: operador PASS 6586/26.5.11. F-15 frontera local integrada en sender, ver acta 6587; no certificación distribuida. Clasificación de bloqueos en docs/scavium_mainnet_readiness_6587.md. Mantener X.5 82/18 histórico y Phase10 100% alcance cerrado. No integral ni despliegue.
+
+
+- 22/12/2026 — 6588 / 26.5.13: operador PASS 6587/26.5.12; F-14/F-16/J-02 instrumentos de evidencia, no certificación real; F-15 sin cambio. Base Faucet reconstruida de 6586 + 6587; ver docs/scavium_mainnet_evidence_6588.md. X.5 82/18 histórico y Phase10 100% alcance cerrado. No integral ni despliegue.

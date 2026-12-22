@@ -688,3 +688,11 @@ Sólo documentación coordinada con 6587. Copiar raíz scavium-wallet.
 python -B tool/verify_delivery_26_5_12.py
 ```
 No recompilar, ni publicar, ni crear tag por este corte. F-15: frontera local efectiva integrada en el sender productivo; no aceptación distribuida. F-14, F-16 y J-02 conservan pendientes reales. Piloto TESTNET 6584 y Phase10 sin reapertura.
+
+
+## Corte 26.5.13 — 22/12/2026
+Sólo documentación coordinada con 6588. Copiar raíz scavium-wallet.
+```powershell
+python -B tool/verify_delivery_26_5_13.py
+```
+No recompilar, ni publicar, ni crear tag por este corte. F-14 cotejo criptográfico antes/después, F-16 capturador RPC de sólo lectura, J-02 cotejo de identidad y originales; no aceptación real. F-15 conserva frontera local 6587. Piloto TESTNET y Phase10 sin reapertura.
