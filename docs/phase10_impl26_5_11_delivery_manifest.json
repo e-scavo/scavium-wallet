@@ -1,0 +1,175 @@
+{
+  "project": "scavium-wallet",
+  "cut": "26.5.11",
+  "base_sha256": "1ac16569b730eac2d278a24070fd2780a9e03367f3701d30e5d8df4b77104d31",
+  "base_provenance": "full operator 26.5.10 ZIP",
+  "frozen_owner_contract": "6572 r2",
+  "register_sha256": "a3a18f3382ae01c03f0123fa627482ad8e520f90be39dc1897b455680407792e",
+  "files": [
+    {
+      "path": ".agent/commands.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "a723597893b9a75f8a8f5f3c29fa7c37d1b160f43724fda8a29773c128312106",
+      "size": 69062,
+      "normalized_sha256": "a723597893b9a75f8a8f5f3c29fa7c37d1b160f43724fda8a29773c128312106",
+      "normalized_size": 69062,
+      "preimage": "docs/history/26.5.11/.agent/commands.md.original.txt",
+      "previous_sha256": "74788e031517bfa163661df4cf01e2e8f27a49f177fd8c0b9b6b405e4409cb03"
+    },
+    {
+      "path": ".agent/current.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "27a1b48d33e5123b7b04b1f49985833c964168e8b6be278cba32010b66721769",
+      "size": 44518,
+      "normalized_sha256": "27a1b48d33e5123b7b04b1f49985833c964168e8b6be278cba32010b66721769",
+      "normalized_size": 44518,
+      "preimage": "docs/history/26.5.11/.agent/current.md.original.txt",
+      "previous_sha256": "1532b5189a0609eb5de27f9081345485ac3b33718e682b70abdda3b59ae8a121"
+    },
+    {
+      "path": ".agent/step10.26.5.11.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "012431ea4d4dfcd18bb71ddf148dc187ca417a329c44f459740020ebe221e9bd",
+      "size": 6359,
+      "normalized_sha256": "012431ea4d4dfcd18bb71ddf148dc187ca417a329c44f459740020ebe221e9bd",
+      "normalized_size": 6359
+    },
+    {
+      "path": "docs/history/26.5.11/.agent/commands.md.original.txt",
+      "action": "added",
+      "kind": "text",
+      "sha256": "74788e031517bfa163661df4cf01e2e8f27a49f177fd8c0b9b6b405e4409cb03",
+      "size": 68601,
+      "normalized_sha256": "74788e031517bfa163661df4cf01e2e8f27a49f177fd8c0b9b6b405e4409cb03",
+      "normalized_size": 68601
+    },
+    {
+      "path": "docs/history/26.5.11/.agent/current.md.original.txt",
+      "action": "added",
+      "kind": "text",
+      "sha256": "1532b5189a0609eb5de27f9081345485ac3b33718e682b70abdda3b59ae8a121",
+      "size": 44118,
+      "normalized_sha256": "1532b5189a0609eb5de27f9081345485ac3b33718e682b70abdda3b59ae8a121",
+      "normalized_size": 44118
+    },
+    {
+      "path": "docs/history/26.5.11/docs/phase10_scavium_wallet.md.original.txt",
+      "action": "added",
+      "kind": "text",
+      "sha256": "1e2160d64d2750af48ba4d0c1bc428c3762e06240a64ce8aa62ad2cd28a3bb5d",
+      "size": 21699,
+      "normalized_sha256": "1e2160d64d2750af48ba4d0c1bc428c3762e06240a64ce8aa62ad2cd28a3bb5d",
+      "normalized_size": 21699
+    },
+    {
+      "path": "docs/history/26.5.11/docs/release.md.original.txt",
+      "action": "added",
+      "kind": "text",
+      "sha256": "be7453a78aa12a602d5f2dd878c85a1f115f56c3e1aaa62adfd981ec652f4a47",
+      "size": 31376,
+      "normalized_sha256": "be7453a78aa12a602d5f2dd878c85a1f115f56c3e1aaa62adfd981ec652f4a47",
+      "normalized_size": 31376
+    },
+    {
+      "path": "docs/history/26.5.11/docs/scavium_coordination_register.md.original.txt",
+      "action": "added",
+      "kind": "text",
+      "sha256": "a8e60a117c51d891336ab876e2fce1b2c1a52d013d302663c4e15a598e313e16",
+      "size": 32963,
+      "normalized_sha256": "a8e60a117c51d891336ab876e2fce1b2c1a52d013d302663c4e15a598e313e16",
+      "normalized_size": 32963
+    },
+    {
+      "path": "docs/history/26.5.11/docs/scavium_testnet_community_gate.md.original.txt",
+      "action": "added",
+      "kind": "text",
+      "sha256": "b13a4e8b8ffd15f10b1b87f4dd19ee9966a455f0fab5e99d5460cbabd60820dd",
+      "size": 16915,
+      "normalized_sha256": "b13a4e8b8ffd15f10b1b87f4dd19ee9966a455f0fab5e99d5460cbabd60820dd",
+      "normalized_size": 16915
+    },
+    {
+      "path": "docs/phase10_impl26_5_11_coordination.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "012431ea4d4dfcd18bb71ddf148dc187ca417a329c44f459740020ebe221e9bd",
+      "size": 6359,
+      "normalized_sha256": "012431ea4d4dfcd18bb71ddf148dc187ca417a329c44f459740020ebe221e9bd",
+      "normalized_size": 6359
+    },
+    {
+      "path": "docs/phase10_scavium_wallet.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "59bc5122fa9943e4c689efde5208c9e6ea8eee252f46bf1360863ff5dcf2a72d",
+      "size": 22160,
+      "normalized_sha256": "59bc5122fa9943e4c689efde5208c9e6ea8eee252f46bf1360863ff5dcf2a72d",
+      "normalized_size": 22160,
+      "preimage": "docs/history/26.5.11/docs/phase10_scavium_wallet.md.original.txt",
+      "previous_sha256": "1e2160d64d2750af48ba4d0c1bc428c3762e06240a64ce8aa62ad2cd28a3bb5d"
+    },
+    {
+      "path": "docs/release.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "091c73b4c8279c0bac8feb5dd9f7d38bf7ab7f229196eb463db94411d9305516",
+      "size": 31837,
+      "normalized_sha256": "091c73b4c8279c0bac8feb5dd9f7d38bf7ab7f229196eb463db94411d9305516",
+      "normalized_size": 31837,
+      "preimage": "docs/history/26.5.11/docs/release.md.original.txt",
+      "previous_sha256": "be7453a78aa12a602d5f2dd878c85a1f115f56c3e1aaa62adfd981ec652f4a47"
+    },
+    {
+      "path": "docs/scavium_coordination_register.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "a3a18f3382ae01c03f0123fa627482ad8e520f90be39dc1897b455680407792e",
+      "size": 33372,
+      "normalized_sha256": "a3a18f3382ae01c03f0123fa627482ad8e520f90be39dc1897b455680407792e",
+      "normalized_size": 33372,
+      "preimage": "docs/history/26.5.11/docs/scavium_coordination_register.md.original.txt",
+      "previous_sha256": "a8e60a117c51d891336ab876e2fce1b2c1a52d013d302663c4e15a598e313e16"
+    },
+    {
+      "path": "docs/scavium_mainnet_evidence_6586.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "b2fd9edb7e349670662807cf6763a85e48250754983969cfb3d110081d47ccad",
+      "size": 2669,
+      "normalized_sha256": "b2fd9edb7e349670662807cf6763a85e48250754983969cfb3d110081d47ccad",
+      "normalized_size": 2669
+    },
+    {
+      "path": "docs/scavium_mainnet_readiness_6586.md",
+      "action": "added",
+      "kind": "text",
+      "sha256": "c9b74ac488a58e7db866e0412379e17c7b8cbbed1403ac339218e79489fe1620",
+      "size": 3689,
+      "normalized_sha256": "c9b74ac488a58e7db866e0412379e17c7b8cbbed1403ac339218e79489fe1620",
+      "normalized_size": 3689
+    },
+    {
+      "path": "docs/scavium_testnet_community_gate.md",
+      "action": "modified",
+      "kind": "text",
+      "sha256": "e1a0939691eec3be34c08a9edb72ffcc93767b7fc6c4b8d113043f5f794a405b",
+      "size": 17062,
+      "normalized_sha256": "e1a0939691eec3be34c08a9edb72ffcc93767b7fc6c4b8d113043f5f794a405b",
+      "normalized_size": 17062,
+      "preimage": "docs/history/26.5.11/docs/scavium_testnet_community_gate.md.original.txt",
+      "previous_sha256": "b13a4e8b8ffd15f10b1b87f4dd19ee9966a455f0fab5e99d5460cbabd60820dd"
+    },
+    {
+      "path": "tool/verify_delivery_26_5_11.py",
+      "action": "added",
+      "kind": "text",
+      "sha256": "c79bb87b974d5bff0f2dcbac2de7d1ff8c1b7de8dd93ee7dccda56abb1d9ad92",
+      "size": 11100,
+      "normalized_sha256": "c79bb87b974d5bff0f2dcbac2de7d1ff8c1b7de8dd93ee7dccda56abb1d9ad92",
+      "normalized_size": 11100
+    }
+  ]
+}

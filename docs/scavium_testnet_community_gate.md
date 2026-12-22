@@ -130,3 +130,7 @@ Consultar primero acta 6584 y registro r8. W-18 CLOSED (prerelease visible v0.2.
 
 ## Adenda 6585 / 26.5.10
 Conservar alcance y limitaciones del piloto 6584; sin cambios de release, sin nuevas pruebas operativas, ni aprobación de Mainnet. Ver docs/scavium_mainnet_readiness_6585.md.
+
+
+## Adenda 6586 / 26.5.11
+No se cambia alcance TESTNET ni evidencia de publicación. Preparación offline de Mainnet no implica aceptación real.

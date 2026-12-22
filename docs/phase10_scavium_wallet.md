@@ -326,3 +326,8 @@ En CI: N=2+(GITHUB_RUN_NUMBER-14), tag vX.Y.Z, versión X.Y.Z+N y MSIX X.Y.Z.N. 
 ## Corte 6585 / 26.5.10 — 21/12/2026
 Operador sellos previos PASS. Continuar punto 5: workspace privado, reto dual de custodia y verificación QBFT condicionada a anchor independiente. F-14/F-16/J-02 pendientes de evidencia real; F-15 bloqueado por segundo host. Phase10 cerrada, v0.2.4 TESTNET publicada, próximo tag sólo por operador; no cambiar release.yml ni repetir integrales. Ver docs/scavium_mainnet_readiness_6585.md y docs/scavium_mainnet_evidence_6585.md. X.5 82/18 histórico, Mainnet 0/4 gates certificados.
 Uso de tag automatizado y comandos: docs/scavium_mainnet_readiness_6585.md sección 1. Sin modificar toolchain o pubspec.
+
+
+## Corte 6586 / 26.5.11 — 21/12/2026
+Bases completas y sellos previos PASS. Punto 5: F-14 consumo local de prueba dual, F-16 ventana QBFT, F-15 witness fencing local, J-02 cotejo bytes originales. No certificación real, sin cambios productivos, sin publicar ni integrales. Ver docs/scavium_mainnet_readiness_6586.md y docs/scavium_mainnet_evidence_6586.md. X.5 82/18 histórico, Phase10 cerrada.
+Wallet sólo continuidad documental; no cambios de release.
